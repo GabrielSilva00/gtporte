@@ -249,7 +249,7 @@ export default function Motoristas() {
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold">Motoristas</h1>
+          <h1 className="titulo-pagina">Motoristas</h1>
           <div className="mt-1 text-[13px] text-muted">
             Equipe operacional · {motoristas?.length ?? 0} cadastrados · {filtrados.length} no
             filtro

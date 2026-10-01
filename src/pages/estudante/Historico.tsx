@@ -61,7 +61,7 @@ export default function Historico() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Histórico</h1>
+        <h1 className="titulo-pagina">Histórico</h1>
         <div className="mt-1 text-[13px] text-muted">Suas viagens e alocações anteriores.</div>
       </div>
 

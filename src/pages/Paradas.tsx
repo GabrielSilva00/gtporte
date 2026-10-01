@@ -5,7 +5,8 @@ import { useUniversidades } from '../hooks/useCadastros'
 import { Modal } from '../components/ui/Modal'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
-import { IconeMais } from '../components/icons'
+import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
+import { IconeAlerta, IconeChevron, IconeMais, IconePino } from '../components/icons'
 
 interface Parada {
   id: string
@@ -170,46 +171,61 @@ export default function Paradas() {
   const semCoordenada = (paradas ?? []).filter((p) => p.latitude === null || p.longitude === null)
   const valido = form.nome.trim().length > 1
 
+  const rotaAtual = rotas?.find((r) => r.id === rotaId)
+
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="eyebrow mb-2">Operação</div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.01em]">Pontos de parada</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Onde o ônibus para ao longo do trajeto. É o que o estudante vê no mapa do aplicativo.
-          </p>
-        </div>
-        <button onClick={abrirNovo} disabled={!rotaId} className="btn-primary shrink-0 px-4 py-2.5">
-          <span className="flex items-center gap-1.5">
+    <div>
+      <CabecalhoPagina
+        secao="Operação"
+        titulo="Pontos de parada"
+        descricao="Onde o ônibus para ao longo do trajeto. É o que o estudante vê no mapa do aplicativo."
+        acoes={
+          <button onClick={abrirNovo} disabled={!rotaId} className="btn-primary px-4 py-2.5">
             <IconeMais size={15} />
             Nova parada
-          </span>
-        </button>
+          </button>
+        }
+      />
+
+      <div className="card mb-4 flex animate-entrada flex-col gap-3 p-4 sm:flex-row sm:items-end">
+        <label className="block flex-1 sm:max-w-md">
+          <span className="field-label">Rota</span>
+          <select className="field" value={rotaId} onChange={(e) => setRotaId(e.target.value)}>
+            {rotas?.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.codigo} — {r.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        {paradas && (
+          <div className="flex gap-2 text-[12px]">
+            <span className="rounded-full bg-primary/10 px-3 py-1.5 font-medium text-primary">
+              {paradas.length} parada(s)
+            </span>
+            {semCoordenada.length > 0 && (
+              <span className="rounded-full bg-bg-warn px-3 py-1.5 font-medium text-fg-warn">
+                {semCoordenada.length} sem coordenada
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      <label className="mt-5 block max-w-md">
-        <span className="field-label">Rota</span>
-        <select className="field" value={rotaId} onChange={(e) => setRotaId(e.target.value)}>
-          {rotas?.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.codigo} — {r.nome}
-            </option>
-          ))}
-        </select>
-      </label>
-
       {semCoordenada.length > 0 && (
-        <div className="mt-4 rounded-card border border-warn/30 bg-bg-warn px-4 py-3 text-[12.5px]">
-          <b className="text-warn">
-            {semCoordenada.length} parada(s) sem coordenada.
-          </b>{' '}
-          Paradas sem latitude e longitude aparecem na lista do aplicativo, mas não são desenhadas
-          no mapa.
+        <div className="mb-4 flex animate-entrada items-start gap-2.5 rounded-card border border-warn/30 bg-bg-warn px-4 py-3 text-[12.5px]">
+          <span className="mt-px shrink-0 text-warn">
+            <IconeAlerta size={15} />
+          </span>
+          <div>
+            <b className="text-fg-warn">{semCoordenada.length} parada(s) sem coordenada.</b>{' '}
+            Paradas sem latitude e longitude aparecem na lista do aplicativo, mas não são
+            desenhadas no mapa.
+          </div>
         </div>
       )}
 
-      <div className="mt-5">
+      <div>
         {isLoading ? (
           <CarregandoCards />
         ) : error ? (
@@ -220,58 +236,106 @@ export default function Paradas() {
             descricao="Adicione os pontos em que o ônibus para, na ordem do trajeto."
           />
         ) : (
-          <div className="flex flex-col gap-2">
-            {paradas.map((p, i) => (
-              <div key={p.id} className="card flex items-center gap-3 p-3.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-[12px] text-primary-fg">
-                  {p.ordem}
+          <div className="card animate-entrada p-4 sm:p-5">
+            {rotaAtual && (
+              <div className="mb-4 flex items-center gap-2 text-[12.5px] text-muted">
+                <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono font-semibold text-primary">
+                  {rotaAtual.codigo}
                 </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-medium">{p.nome}</div>
-                  <div className="truncate text-[12px] text-muted">
-                    {p.endereco || 'Sem endereço'}
-                    {p.minutos_partida !== null && ` · ${p.minutos_partida} min da partida`}
-                    {p.universidade_id &&
-                      ` · ${universidades?.find((u) => u.id === p.universidade_id)?.nome ?? ''}`}
-                  </div>
-                  <div className="mt-0.5 font-mono text-[11px] text-soft">
-                    {p.latitude !== null && p.longitude !== null
-                      ? `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`
-                      : 'sem coordenada'}
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    onClick={() => mover.mutate({ id: p.id, direcao: -1 })}
-                    disabled={i === 0 || mover.isPending}
-                    className="btn-ghost px-2 py-1 text-[12px]"
-                    aria-label="Mover para cima"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    onClick={() => mover.mutate({ id: p.id, direcao: 1 })}
-                    disabled={i === paradas.length - 1 || mover.isPending}
-                    className="btn-ghost px-2 py-1 text-[12px]"
-                    aria-label="Mover para baixo"
-                  >
-                    ↓
-                  </button>
-                  <button onClick={() => abrirEdicao(p)} className="btn-ghost px-3 py-1.5 text-[12px]">
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => remover.mutate(p.id)}
-                    disabled={remover.isPending}
-                    className="btn-ghost px-3 py-1.5 text-[12px] text-danger"
-                  >
-                    Remover
-                  </button>
-                </div>
+                Trajeto na ordem em que o ônibus passa
               </div>
-            ))}
+            )}
+            <ol className="escalonado relative">
+              {paradas.map((p, i) => {
+                const primeira = i === 0
+                const ultima = i === paradas.length - 1
+                const semCoord = p.latitude === null || p.longitude === null
+                return (
+                  <li key={p.id} className="group relative flex gap-4 pb-3 last:pb-0">
+                    {/* Trilho da linha do tempo */}
+                    {!ultima && (
+                      <span className="absolute left-[17px] top-9 h-[calc(100%-28px)] w-[2px] bg-gradient-to-b from-primary/40 to-primary/10" />
+                    )}
+                    <span
+                      className={`relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-semibold shadow-sm ring-4 ring-surface transition-transform duration-200 group-hover:scale-110 ${
+                        ultima
+                          ? 'bg-accent text-white'
+                          : primeira
+                            ? 'bg-success text-white'
+                            : 'bg-primary text-primary-fg'
+                      }`}
+                    >
+                      {ultima && paradas.length > 1 ? <IconePino size={15} /> : p.ordem}
+                    </span>
+
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 rounded-btn border border-line px-3.5 py-2.5 transition-colors group-hover:border-edge group-hover:bg-panel">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[13.5px] font-medium">{p.nome}</span>
+                          {primeira && (
+                            <span className="rounded-full bg-bg-success px-2 py-px text-[10.5px] text-success">
+                              início
+                            </span>
+                          )}
+                          {p.minutos_partida !== null && (
+                            <span className="rounded-full bg-tint px-2 py-px font-mono text-[10.5px] text-muted">
+                              +{p.minutos_partida} min
+                            </span>
+                          )}
+                        </div>
+                        <div className="truncate text-[12px] text-muted">
+                          {p.endereco || 'Sem endereço'}
+                          {p.universidade_id &&
+                            ` · ${universidades?.find((u) => u.id === p.universidade_id)?.nome ?? ''}`}
+                        </div>
+                        <div
+                          className={`mt-0.5 font-mono text-[11px] ${semCoord ? 'text-warn' : 'text-soft'}`}
+                        >
+                          {!semCoord
+                            ? `${p.latitude!.toFixed(5)}, ${p.longitude!.toFixed(5)}`
+                            : 'sem coordenada'}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <div className="flex overflow-hidden rounded-btn border border-edge">
+                          <button
+                            onClick={() => mover.mutate({ id: p.id, direcao: -1 })}
+                            disabled={i === 0 || mover.isPending}
+                            className="flex h-8 w-8 items-center justify-center text-muted transition-colors hover:bg-tint hover:text-ink disabled:opacity-30"
+                            aria-label="Mover para cima"
+                            title="Mover para cima"
+                          >
+                            <span className="rotate-180">
+                              <IconeChevron size={14} />
+                            </span>
+                          </button>
+                          <button
+                            onClick={() => mover.mutate({ id: p.id, direcao: 1 })}
+                            disabled={ultima || mover.isPending}
+                            className="flex h-8 w-8 items-center justify-center border-l border-edge text-muted transition-colors hover:bg-tint hover:text-ink disabled:opacity-30"
+                            aria-label="Mover para baixo"
+                            title="Mover para baixo"
+                          >
+                            <IconeChevron size={14} />
+                          </button>
+                        </div>
+                        <button onClick={() => abrirEdicao(p)} className="btn-ghost px-3 py-1.5 text-[12px]">
+                          Editar
+                        </button>
+                        <button
+                          onClick={() => remover.mutate(p.id)}
+                          disabled={remover.isPending}
+                          className="btn px-3 py-1.5 text-[12px] text-danger hover:bg-bg-danger"
+                        >
+                          Remover
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
           </div>
         )}
       </div>

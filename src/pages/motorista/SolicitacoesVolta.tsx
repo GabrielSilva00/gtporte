@@ -97,7 +97,7 @@ export default function SolicitacoesVolta() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Solicitações de volta</h1>
+        <h1 className="titulo-pagina">Solicitações de volta</h1>
         <div className="mt-1 text-[13px] text-muted">
           Estudantes que não embarcaram na ida e pedem para voltar no seu veículo.
         </div>

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthProvider'
-import { supabase } from '../lib/supabase'
-import { CATEGORIAS, PAGINAS, type ChavePagina } from '../lib/paginas'
+import { CATEGORIAS, GRUPOS, PAGINAS, type ChavePagina, type Pagina } from '../lib/paginas'
+import { useContadoresNav } from '../hooks/useContadoresNav'
+import { useTema } from '../lib/tema'
 import { Avatar } from '../components/ui/Avatar'
 import { Notificacoes } from '../components/Notificacoes'
 import { ROTULO_TIPO_PERFIL } from '../lib/types'
@@ -11,8 +11,10 @@ import {
   IconeBarras,
   IconeBusca,
   IconeChevron,
+  IconeLua,
   IconeOnibus,
   IconeSair,
+  IconeSol,
 } from '../components/icons'
 
 const CHAVE_RECOLHIDO = 'gtporte:menu-recolhido'
@@ -40,6 +42,7 @@ export default function AppShell() {
   const [busca, setBusca] = useState('')
   const [recolhido, setRecolhido] = useState(lerRecolhido)
   const [abertos, setAbertos] = useState<Set<string>>(lerAbertos)
+  const [tema, setTema] = useTema()
 
   useEffect(() => {
     localStorage.setItem(CHAVE_RECOLHIDO, recolhido ? '1' : '0')
@@ -49,42 +52,7 @@ export default function AppShell() {
     localStorage.setItem(CHAVE_ABERTOS, JSON.stringify([...abertos]))
   }, [abertos])
 
-  // Badges do menu: documentos pendentes, estudantes sem rota e mensagens não lidas
-  const { data: contadores } = useQuery({
-    queryKey: ['contadores-nav'],
-    queryFn: async () => {
-      const [docs, semRota, solicitacoes, mensagens, conversas] = await Promise.all([
-        supabase.from('documento').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
-        supabase
-          .from('alocacao_estudante')
-          .select('id', { count: 'exact', head: true })
-          .eq('ativa', true)
-          .in('situacao', ['fila_espera', 'sem_rota']),
-        supabase
-          .from('mensagem')
-          .select('id', { count: 'exact', head: true })
-          .eq('tipo', 'solicitacao')
-          .eq('status', 'aberta'),
-        supabase
-          .from('mensagem')
-          .select('id', { count: 'exact', head: true })
-          .eq('tipo', 'mensagem')
-          .is('lida_em', null),
-        // conversas do app com a secretaria cuja última fala é do estudante
-        supabase.rpc('conversas_atendimento', { p_destino: 'secretaria' }),
-      ])
-      return {
-        documentos: docs.count ?? 0,
-        alocacao: semRota.count ?? 0,
-        solicitacoes: solicitacoes.count ?? 0,
-        mensagens: mensagens.count ?? 0,
-        conversas: ((conversas.data ?? []) as { aguardando: boolean; situacao: string }[]).filter(
-          (c) => c.aguardando && c.situacao !== 'encerrada',
-        ).length,
-      }
-    },
-    refetchInterval: 60_000,
-  })
+  const { data: contadores } = useContadoresNav()
 
   const badges: Partial<Record<ChavePagina, number | undefined>> = useMemo(
     () => ({
@@ -97,13 +65,28 @@ export default function AppShell() {
     [contadores],
   )
 
-  // Menu montado a partir do catálogo, filtrado pelas permissões do usuário
+  // Menu montado a partir do catálogo, filtrado pelas permissões do usuário.
+  // Páginas do mesmo grupo viram uma entrada só, que leva à primeira aba liberada.
   const secoes = useMemo(
     () =>
-      CATEGORIAS.map((titulo) => ({
-        titulo,
-        itens: PAGINAS.filter((p) => p.categoria === titulo && podeAcessar(p.chave)),
-      })).filter((s) => s.itens.length > 0),
+      CATEGORIAS.map((titulo) => {
+        const itens: ItemMenu[] = []
+        PAGINAS.filter((p) => p.categoria === titulo && podeAcessar(p.chave)).forEach((p) => {
+          if (!p.grupo) {
+            itens.push({ ...p, caminhos: [p.caminho], chaves: [p.chave] })
+            return
+          }
+          const existente = itens.find((i) => i.grupo === p.grupo)
+          if (existente) {
+            existente.caminhos.push(p.caminho)
+            existente.chaves.push(p.chave)
+          } else {
+            const { rotulo, Icone } = GRUPOS[p.grupo]
+            itens.push({ ...p, rotulo, Icone, caminhos: [p.caminho], chaves: [p.chave] })
+          }
+        })
+        return { titulo, itens }
+      }).filter((s) => s.itens.length > 0),
     [podeAcessar],
   )
 
@@ -127,26 +110,29 @@ export default function AppShell() {
     navegar('/login', { replace: true })
   }
 
-  const titulo = PAGINAS.find((p) => p.caminho === local.pathname)?.rotulo ?? ''
+  const paginaAtual = PAGINAS.find((p) => p.caminho === local.pathname)
+  const titulo = paginaAtual?.grupo ? GRUPOS[paginaAtual.grupo].rotulo : (paginaAtual?.rotulo ?? '')
+  // Abas da mesma central não refazem a animação de entrada da página.
+  const chaveTransicao = paginaAtual?.grupo ?? local.pathname
 
   return (
     <div className="flex min-h-screen">
       {/* SIDEBAR */}
       <aside
-        className="sticky top-0 hidden h-screen shrink-0 flex-col bg-primary text-[#DDD8CB] transition-[width] duration-200 md:flex"
-        style={{ width: recolhido ? 62 : 236 }}
+        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-edge bg-nav text-nav-fg transition-[width] duration-300 ease-out md:flex"
+        style={{ width: recolhido ? 68 : 244 }}
       >
         <div
-          className={`flex items-center gap-2.5 border-b border-white/10 pb-[18px] pt-[22px] ${
-            recolhido ? 'justify-center px-2' : 'px-5'
-          }`}
+          className={`flex items-center gap-2.5 pb-4 pt-5 ${recolhido ? 'justify-center px-2' : 'px-4'}`}
         >
           {!recolhido && (
             <>
-              <IconeOnibus size={26} />
-              <div className="min-w-0 flex-1">
-                <div className="text-[14.5px] font-semibold tracking-[0.01em]">GTPORTE</div>
-                <div className="mt-px font-mono text-[10px] uppercase tracking-[0.06em] opacity-55">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-realce-de to-realce-ate text-white shadow-md">
+                <IconeOnibus size={19} />
+              </span>
+              <div className="min-w-0 flex-1 animate-esmaecer">
+                <div className="text-[14.5px] font-semibold tracking-[0.01em] text-ink">GTPORTE</div>
+                <div className="mt-px font-mono text-[9.5px] uppercase tracking-[0.1em] text-soft">
                   Painel de Controle
                 </div>
               </div>
@@ -156,13 +142,13 @@ export default function AppShell() {
             onClick={() => setRecolhido((v) => !v)}
             title={recolhido ? 'Expandir menu' : 'Recolher menu'}
             aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white/10"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-tint hover:text-ink"
           >
             <IconeBarras size={16} />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-2.5">
+        <nav className="flex-1 overflow-y-auto px-2.5 pb-3">
           {secoes.map((sec) => {
             const aberta = recolhido || abertos.has(sec.titulo)
             return (
@@ -171,11 +157,11 @@ export default function AppShell() {
                   <button
                     onClick={() => alternarCategoria(sec.titulo)}
                     aria-expanded={aberta}
-                    className="flex w-full items-center gap-1.5 rounded-field px-2.5 pb-1.5 pt-3 text-left text-[10px] font-medium uppercase tracking-[0.14em] opacity-50 transition-opacity hover:opacity-80"
+                    className="flex w-full items-center gap-1.5 rounded-field px-2.5 pb-1.5 pt-4 text-left text-[10px] font-medium uppercase tracking-[0.14em] text-soft transition-colors hover:text-ink"
                   >
                     <span className="flex-1">{sec.titulo}</span>
                     <span
-                      className="transition-transform"
+                      className="transition-transform duration-200"
                       style={{ transform: aberta ? 'rotate(0deg)' : 'rotate(-90deg)' }}
                     >
                       <IconeChevron size={12} />
@@ -184,35 +170,42 @@ export default function AppShell() {
                 )}
 
                 {aberta && (
-                  <div className={`flex flex-col gap-px ${recolhido ? 'py-1.5' : ''}`}>
-                    {sec.itens.map(({ chave, caminho, rotulo, Icone }) => {
-                      const badge = badges[chave]
+                  <div className={`flex animate-esmaecer flex-col gap-0.5 ${recolhido ? 'py-1.5' : ''}`}>
+                    {sec.itens.map((item) => {
+                      const { caminho, caminhos, chaves, rotulo, Icone } = item
+                      const badge = chaves.reduce((t, c) => t + (badges[c] ?? 0), 0)
+                      const ativo = caminhos.includes(local.pathname)
                       return (
                         <NavLink
                           key={caminho}
                           to={caminho}
                           end={caminho === '/'}
                           title={recolhido ? rotulo : undefined}
-                          className={({ isActive }) =>
-                            `flex items-center gap-[11px] rounded-field py-2 text-left text-[13.5px] transition-colors ${
-                              recolhido ? 'justify-center px-0' : 'px-2.5'
-                            } ${
-                              isActive
-                                ? 'bg-accent/15 font-semibold text-[#F5F3EE]'
-                                : 'font-normal text-[#DDD8CB] hover:bg-white/5'
-                            }`
-                          }
+                          className={`group relative flex items-center gap-[11px] rounded-[9px] py-2 text-left text-[13.5px] transition-all duration-150 ${
+                            recolhido ? 'justify-center px-0' : 'px-2.5'
+                          } ${
+                            ativo
+                              ? 'bg-primary/10 font-semibold text-nav-ativo'
+                              : 'font-normal hover:bg-tint hover:text-ink'
+                          }`}
                         >
-                          <span className="relative flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+                          {ativo && (
+                            <span className="absolute -left-2.5 top-1/2 h-5 w-[3px] -translate-y-1/2 animate-esmaecer rounded-r-full bg-primary" />
+                          )}
+                          <span
+                            className={`relative flex h-[18px] w-[18px] shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110 ${
+                              ativo ? 'text-primary' : ''
+                            }`}
+                          >
                             <Icone size={17} />
-                            {recolhido && !!badge && badge > 0 && (
+                            {recolhido && badge > 0 && (
                               <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-accent" />
                             )}
                           </span>
                           {!recolhido && (
                             <>
-                              <span className="flex-1">{rotulo}</span>
-                              {!!badge && badge > 0 && (
+                              <span className="flex-1 truncate">{rotulo}</span>
+                              {badge > 0 && (
                                 <span className="rounded-full bg-accent px-1.5 py-px font-mono text-[10.5px] font-medium text-white">
                                   {badge}
                                 </span>
@@ -230,16 +223,16 @@ export default function AppShell() {
         </nav>
 
         <div
-          className={`flex items-center gap-2.5 border-t border-white/10 py-3.5 ${
-            recolhido ? 'justify-center px-2' : 'px-4'
+          className={`m-2.5 flex items-center gap-2.5 rounded-card border border-line bg-panel py-2.5 ${
+            recolhido ? 'justify-center px-1' : 'px-3'
           }`}
         >
           {!recolhido && (
             <>
-              <Avatar nome={perfil?.nome ?? '?'} tamanho={32} cor="#C4633A" />
+              <Avatar nome={perfil?.nome ?? '?'} tamanho={32} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[12.5px] font-medium">{perfil?.nome ?? '—'}</div>
-                <div className="text-[10.5px] opacity-60">
+                <div className="truncate text-[12.5px] font-medium text-ink">{perfil?.nome ?? '—'}</div>
+                <div className="text-[10.5px] text-soft">
                   {perfil ? ROTULO_TIPO_PERFIL[perfil.tipo] : ''}
                 </div>
               </div>
@@ -249,7 +242,7 @@ export default function AppShell() {
             onClick={sairDoSistema}
             title="Sair"
             aria-label="Sair"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#DDD8CB] hover:bg-white/10"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-bg-danger hover:text-danger"
           >
             <IconeSair size={16} />
           </button>
@@ -258,13 +251,15 @@ export default function AppShell() {
 
       {/* MAIN */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-[60px] items-center gap-4 border-b border-edge bg-bg px-5 md:px-[30px]">
-          <div className="text-[14px] font-semibold">{titulo}</div>
+        <header className="sticky top-0 z-10 flex h-[60px] items-center gap-3 border-b border-edge bg-surface/80 px-5 backdrop-blur-md md:px-[30px]">
+          <div key={titulo} className="animate-esmaecer text-[14px] font-semibold">
+            {titulo}
+          </div>
           <div className="flex-1" />
 
           <form
             onSubmit={submeterBusca}
-            className="hidden w-[280px] items-center gap-2 rounded-btn border border-edge bg-surface px-[11px] py-1.5 lg:flex"
+            className="hidden w-[280px] items-center gap-2 rounded-btn border border-edge bg-bg px-[11px] py-1.5 transition-all focus-within:w-[320px] focus-within:border-primary/40 focus-within:bg-surface focus-within:ring-[3px] focus-within:ring-primary/10 lg:flex"
           >
             <span className="text-soft">
               <IconeBusca size={14} />
@@ -277,13 +272,28 @@ export default function AppShell() {
             />
           </form>
 
+          <button
+            onClick={() => setTema(tema === 'escuro' ? 'claro' : 'escuro')}
+            title={tema === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'}
+            aria-label={tema === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'}
+            className="flex h-9 w-9 items-center justify-center rounded-btn border border-edge bg-surface text-muted transition-colors hover:bg-tint hover:text-ink"
+          >
+            <span key={tema} className="animate-surgir">
+              {tema === 'escuro' ? <IconeSol size={16} /> : <IconeLua size={16} />}
+            </span>
+          </button>
+
           <Notificacoes />
         </header>
 
         <div className="flex-1 overflow-auto px-5 pb-16 pt-6 md:px-[30px]">
-          <Outlet />
+          <div key={chaveTransicao} className="animate-entrada">
+            <Outlet />
+          </div>
         </div>
       </main>
     </div>
   )
 }
+
+type ItemMenu = Pagina & { caminhos: string[]; chaves: ChavePagina[] }

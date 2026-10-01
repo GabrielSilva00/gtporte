@@ -13,7 +13,6 @@ import Dashboard from './pages/Dashboard'
 import Estudantes from './pages/Estudantes'
 import Documentos from './pages/Documentos'
 import AlteracoesCadastrais from './pages/AlteracoesCadastrais'
-import Comunicados from './pages/Comunicados'
 import Paradas from './pages/Paradas'
 import Alocacao from './pages/Alocacao'
 import Rotas from './pages/Rotas'
@@ -24,7 +23,7 @@ import Presenca from './pages/Presenca'
 import Relatorios from './pages/Relatorios'
 import Funcionarios from './pages/Funcionarios'
 import Mensagens from './pages/Mensagens'
-import Conversas from './pages/Conversas'
+import CentralMensagens from './pages/CentralMensagens'
 import Configuracoes from './pages/Configuracoes'
 
 // Estudante
@@ -151,7 +150,7 @@ export default function App() {
           path="comunicados"
           element={
             <RotaProtegida perfis={[...STAFF]} pagina="comunicados">
-              <Comunicados />
+              <CentralMensagens aba="comunicados" />
             </RotaProtegida>
           }
         />
@@ -183,7 +182,7 @@ export default function App() {
           path="mensagens"
           element={
             <RotaProtegida perfis={[...STAFF]} pagina="mensagens">
-              <Mensagens tipo="mensagem" />
+              <CentralMensagens aba="mensagens" />
             </RotaProtegida>
           }
         />
@@ -191,7 +190,7 @@ export default function App() {
           path="conversas"
           element={
             <RotaProtegida perfis={[...STAFF]} pagina="conversas">
-              <Conversas />
+              <CentralMensagens aba="conversas" />
             </RotaProtegida>
           }
         />

@@ -28,9 +28,9 @@ export function Modal({ aberto, titulo, descricao, largura = 640, onFechar, chil
   if (!aberto) return null
 
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-ink/25 p-6 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-40 flex animate-esmaecer items-start justify-center overflow-y-auto bg-[rgb(var(--c-sombra)/0.35)] p-6 backdrop-blur-[2px]">
       <div
-        className="my-auto w-full rounded-card border border-edge bg-surface shadow-xl"
+        className="my-auto w-full animate-surgir rounded-card border border-edge bg-surface shadow-elevado"
         style={{ maxWidth: largura }}
         role="dialog"
         aria-modal="true"
@@ -41,7 +41,7 @@ export function Modal({ aberto, titulo, descricao, largura = 640, onFechar, chil
             <h2 className="text-[16px] font-semibold">{titulo}</h2>
             {descricao && <p className="mt-1 text-[12.5px] text-muted">{descricao}</p>}
           </div>
-          <button onClick={onFechar} className="text-soft hover:text-ink" aria-label="Fechar">
+          <button onClick={onFechar} className="rounded-md p-1 text-soft transition-colors hover:bg-tint hover:text-ink" aria-label="Fechar">
             <IconeFechar size={16} />
           </button>
         </div>

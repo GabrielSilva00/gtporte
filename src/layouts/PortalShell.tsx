@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/ui/Avatar'
 import { IconeOnibus, IconeSair } from '../components/icons'
@@ -22,6 +22,7 @@ export default function PortalShell({
 }) {
   const { perfil, sair } = useAuth()
   const navegar = useNavigate()
+  const local = useLocation()
 
   async function sairDoSistema() {
     await sair()
@@ -30,7 +31,7 @@ export default function PortalShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 bg-primary text-primary-fg">
+      <header className="sticky top-0 z-10 bg-gradient-to-r from-realce-de to-realce-ate text-primary-fg shadow-md">
         <div className="mx-auto flex w-full max-w-4xl items-center gap-3 px-5 py-3.5">
           <IconeOnibus size={24} />
           <div className="min-w-0 flex-1">
@@ -45,7 +46,7 @@ export default function PortalShell({
             </div>
             <div className="text-[10.5px] opacity-60">{perfil?.email}</div>
           </div>
-          <Avatar nome={perfil?.nome ?? '?'} tamanho={32} cor="#C4633A" />
+          <Avatar nome={perfil?.nome ?? '?'} tamanho={32} cor="rgb(var(--c-accent))" />
           <button
             onClick={sairDoSistema}
             title="Sair"
@@ -79,7 +80,9 @@ export default function PortalShell({
       </header>
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 pb-16 pt-6">
-        <Outlet />
+        <div key={local.pathname} className="animate-entrada">
+          <Outlet />
+        </div>
       </main>
     </div>
   )

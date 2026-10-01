@@ -159,7 +159,7 @@ export default function Passageiros() {
     <div>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold">Passageiros da rota</h1>
+          <h1 className="titulo-pagina">Passageiros da rota</h1>
           <div className="mt-1 text-[13px] text-muted">{dataExtenso()}</div>
         </div>
         {rotas && rotas.length > 1 && (

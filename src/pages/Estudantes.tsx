@@ -293,7 +293,7 @@ export default function Estudantes() {
     <div>
       <div className="mb-5 flex items-end justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold">Estudantes</h1>
+          <h1 className="titulo-pagina">Estudantes</h1>
           <div className="mt-1 text-[13px] text-muted">
             {numero(estudantes?.length)} cadastrados
             {filtrados.length !== estudantes?.length && ` · ${filtrados.length} no filtro`}

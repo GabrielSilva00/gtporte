@@ -25,7 +25,7 @@ describe('corAvatar', () => {
   })
 
   it('devolve uma cor da paleta', () => {
-    const paleta = ['#1F3A2E', '#8A5A15', '#9E3E3E', '#2E7D5A', '#C4633A']
+    const paleta = ['#2563EB', '#B45309', '#DC2626', '#15803D', '#EA6A36', '#7C3AED']
     expect(paleta).toContain(corAvatar('Qualquer Nome'))
   })
 })
@@ -62,15 +62,15 @@ describe('percentual', () => {
 
 describe('corOcupacao', () => {
   it('fica verde até 75%', () => {
-    expect(corOcupacao(75)).toBe('#2E7D5A')
+    expect(corOcupacao(75)).toBe('#16A34A')
   })
 
   it('fica âmbar a partir de 76%', () => {
-    expect(corOcupacao(76)).toBe('#B8862B')
+    expect(corOcupacao(76)).toBe('#D97706')
   })
 
   it('fica vermelho a partir de 95%', () => {
-    expect(corOcupacao(95)).toBe('#9E3E3E')
+    expect(corOcupacao(95)).toBe('#DC2626')
   })
 })
 

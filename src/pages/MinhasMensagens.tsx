@@ -10,9 +10,9 @@ import { IconeEnviar } from '../components/icons'
 import type { Mensagem, StatusMensagem, TipoMensagem } from '../lib/types'
 
 const BADGE_STATUS: Record<StatusMensagem, { rotulo: string; bg: string; fg: string }> = {
-  aberta: { rotulo: 'Aguardando resposta', bg: '#FBEEDA', fg: '#8A5A15' },
-  respondida: { rotulo: 'Respondida', bg: '#EAF3EC', fg: '#2E7D5A' },
-  encerrada: { rotulo: 'Encerrada', bg: '#EEF1EF', fg: '#6B7570' },
+  aberta: { rotulo: 'Aguardando resposta', bg: 'rgb(var(--c-bg-warn))', fg: 'rgb(var(--c-fg-warn))' },
+  respondida: { rotulo: 'Respondida', bg: 'rgb(var(--c-bg-success))', fg: 'rgb(var(--c-success))' },
+  encerrada: { rotulo: 'Encerrada', bg: 'rgb(var(--c-tint))', fg: 'rgb(var(--c-muted))' },
 }
 
 /**
@@ -81,7 +81,7 @@ export default function MinhasMensagens() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Mensagens</h1>
+        <h1 className="titulo-pagina">Mensagens</h1>
         <div className="mt-1 text-[13px] text-muted">
           Fale com o setor de transporte e acompanhe as respostas.
         </div>

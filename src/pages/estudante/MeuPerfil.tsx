@@ -128,7 +128,7 @@ export default function MeuPerfil() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Meus dados</h1>
+        <h1 className="titulo-pagina">Meus dados</h1>
         <div className="mt-1 text-[13px] text-muted">
           Mantenha seu horário de aulas atualizado, é o que define sua rota.
         </div>

@@ -6,7 +6,7 @@ import { Avatar } from '../components/ui/Avatar'
 import { Tabs } from '../components/ui/Tabs'
 import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
-import { IconeEnviar } from '../components/icons'
+import { IconeChevron, IconeEnviar, IconeFechar } from '../components/icons'
 
 type Aba = 'secretaria' | 'motorista' | 'grupo' | 'motivos'
 type Destino = 'secretaria' | 'motorista'
@@ -56,7 +56,7 @@ interface Motivo {
  * grupos das rotas, e mantém a lista de motivos que o aluno escolhe ao abrir
  * uma conversa.
  */
-export default function Conversas() {
+export default function Conversas({ embutida = false }: { embutida?: boolean }) {
   const [aba, setAba] = useState<Aba>('secretaria')
   const qc = useQueryClient()
 
@@ -90,14 +90,17 @@ export default function Conversas() {
 
   return (
     <div>
-      <div className="mb-4">
-        <h1 className="text-[22px] font-semibold">Conversas do app</h1>
-        <div className="mt-1 text-[13px] text-muted">
-          Atendimento aos estudantes pelo aplicativo, conversas com motoristas e grupos das rotas.
+      {!embutida && (
+        <div className="mb-4">
+          <h1 className="titulo-pagina">Conversas do app</h1>
+          <div className="mt-1 text-[13px] text-muted">
+            Atendimento aos estudantes pelo aplicativo, conversas com motoristas e grupos das rotas.
+          </div>
         </div>
-      </div>
+      )}
 
       <Tabs
+        variante="pilulas"
         abas={[
           { chave: 'secretaria', rotulo: 'Atendimento', contador: aguardando || undefined },
           { chave: 'motorista', rotulo: 'Com motoristas' },
@@ -108,7 +111,7 @@ export default function Conversas() {
         onMudar={setAba}
       />
 
-      <div className="mt-4">
+      <div key={aba} className="mt-4 animate-entrada">
         {aba === 'motivos' ? <Motivos /> : <Caixa key={aba} tipo={aba} />}
       </div>
     </div>
@@ -175,57 +178,82 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,360px)_1fr]">
-          <div className="card divide-y divide-line overflow-hidden">
-            {lista.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setSelecionadaId(c.id)}
-                className={`flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors ${
-                  c.id === selecionadaId ? 'bg-tint' : 'hover:bg-bg'
-                }`}
-              >
-                <Avatar nome={tituloConversa(c)} tamanho={30} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[12.5px] font-medium">{tituloConversa(c)}</span>
-                    <span className="shrink-0 font-mono text-[10.5px] text-soft">
-                      {dataHoraBR(c.ultima_em)}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1.5">
-                    {c.aguardando && c.situacao !== 'encerrada' && tipo === 'secretaria' && (
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="Aguardando resposta" />
+        <div
+          className={`grid grid-cols-1 gap-3.5 ${
+            selecionada ? 'lg:grid-cols-[minmax(0,360px)_1fr]' : ''
+          }`}
+        >
+          {/* Lista — no celular some quando uma conversa está aberta */}
+          <div
+            className={`card h-fit divide-y divide-line overflow-hidden ${
+              selecionada ? 'hidden lg:block' : ''
+            }`}
+          >
+            {lista.map((c) => {
+              const ativa = c.id === selecionadaId
+              const aguardando = c.aguardando && c.situacao !== 'encerrada' && tipo === 'secretaria'
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setSelecionadaId(ativa ? null : c.id)}
+                  className={`group relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors ${
+                    ativa ? 'bg-primary/[0.07]' : 'hover:bg-tint'
+                  }`}
+                >
+                  {ativa && <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" />}
+                  <span className="relative">
+                    <Avatar nome={tituloConversa(c)} tamanho={34} />
+                    {aguardando && (
+                      <span
+                        className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-accent ring-2 ring-surface"
+                        title="Aguardando resposta"
+                      />
                     )}
-                    <span className="truncate text-[12px] font-medium text-primary">
-                      {c.tipo === 'grupo' ? `Motorista: ${c.motorista ?? '—'}` : (c.assunto ?? 'Sem motivo')}
-                    </span>
-                    {c.situacao === 'encerrada' && (
-                      <span className="text-[10.5px] text-soft">· encerrada</span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className={`truncate text-[13px] ${aguardando ? 'font-semibold' : 'font-medium'}`}>
+                        {tituloConversa(c)}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10.5px] text-soft">
+                        {dataHoraBR(c.ultima_em)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      <span className="truncate text-[12px] font-medium text-primary">
+                        {c.tipo === 'grupo' ? `Motorista: ${c.motorista ?? '—'}` : (c.assunto ?? 'Sem motivo')}
+                      </span>
+                      {c.situacao === 'encerrada' && (
+                        <span className="shrink-0 rounded-full bg-tint px-1.5 text-[10px] text-soft">
+                          encerrada
+                        </span>
+                      )}
+                    </div>
+                    {!selecionada && (
+                      <div className="mt-0.5 truncate text-[11.5px] text-muted">{c.ultima_msg ?? '—'}</div>
                     )}
                   </div>
-                  <div className="mt-1 truncate text-[11.5px] text-muted">{c.ultima_msg ?? '—'}</div>
-                </div>
-              </button>
-            ))}
+                  <span className="shrink-0 -rotate-90 text-soft">
+                    <IconeChevron size={13} />
+                  </span>
+                </button>
+              )
+            })}
           </div>
 
-          <div className="card flex min-h-[420px] flex-col p-0">
-            {!selecionada ? (
-              <div className="py-16 text-center text-[12.5px] text-muted">
-                Selecione uma conversa para ler.
-              </div>
-            ) : (
-              <Fio conversa={selecionada} />
-            )}
-          </div>
+          {/* Fio da conversa: só aparece depois de clicar no nome */}
+          {selecionada && (
+            <div key={selecionada.id} className="card flex min-h-[420px] animate-deslizar flex-col overflow-hidden p-0">
+              <Fio conversa={selecionada} onFechar={() => setSelecionadaId(null)} />
+            </div>
+          )}
         </div>
       )}
     </>
   )
 }
 
-function Fio({ conversa }: { conversa: ConversaAtendimento }) {
+function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const [resposta, setResposta] = useState('')
@@ -281,8 +309,9 @@ function Fio({ conversa }: { conversa: ConversaAtendimento }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-5 py-3.5">
-        <div className="min-w-0">
+      <div className="flex items-start gap-3 border-b border-line bg-panel px-5 py-4">
+        <Avatar nome={tituloConversa(conversa)} tamanho={40} />
+        <div className="min-w-0 flex-1">
           <div className="text-[15px] font-semibold">
             {conversa.tipo === 'grupo' ? conversa.rota : conversa.assunto ?? 'Conversa'}
           </div>
@@ -305,6 +334,14 @@ function Fio({ conversa }: { conversa: ConversaAtendimento }) {
             Encerrar
           </button>
         )}
+        <button
+          onClick={onFechar}
+          title="Fechar conversa"
+          aria-label="Fechar conversa"
+          className="rounded-lg p-1.5 text-soft transition-colors hover:bg-tint hover:text-ink"
+        >
+          <IconeFechar size={16} />
+        </button>
       </div>
 
       <div className="flex max-h-[520px] flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
@@ -324,12 +361,12 @@ function Fio({ conversa }: { conversa: ConversaAtendimento }) {
             return (
               <div
                 key={m.id}
-                className={`max-w-[80%] rounded-btn px-3.5 py-2.5 ${
+                className={`max-w-[80%] animate-entrada rounded-2xl px-4 py-2.5 ${
                   daSecretaria
-                    ? 'self-end bg-primary text-primary-fg'
+                    ? 'self-end rounded-tr-sm bg-primary text-primary-fg'
                     : doMotorista
-                      ? 'self-start border-2 border-warn/50 bg-bg-warn'
-                      : 'self-start bg-tint'
+                      ? 'self-start rounded-tl-sm border-2 border-warn/50 bg-bg-warn'
+                      : 'self-start rounded-tl-sm bg-tint'
                 }`}
               >
                 <div
@@ -351,7 +388,7 @@ function Fio({ conversa }: { conversa: ConversaAtendimento }) {
         <div ref={fimRef} />
       </div>
 
-      <div className="border-t border-line px-5 py-4">
+      <div className="border-t border-line bg-panel px-5 py-4">
         <textarea
           rows={3}
           value={resposta}
@@ -359,14 +396,19 @@ function Fio({ conversa }: { conversa: ConversaAtendimento }) {
           placeholder={conversa.tipo === 'grupo' ? 'Mensagem para o grupo…' : 'Escreva a resposta…'}
           className="field resize-none"
         />
-        <button
-          onClick={() => responder.mutate()}
-          disabled={!resposta.trim() || responder.isPending}
-          className="btn-primary mt-2.5"
-        >
-          <IconeEnviar size={14} />
-          {responder.isPending ? 'Enviando…' : 'Enviar'}
-        </button>
+        <div className="mt-2.5 flex justify-end gap-2">
+          <button onClick={onFechar} className="btn-ghost lg:hidden">
+            Voltar
+          </button>
+          <button
+            onClick={() => responder.mutate()}
+            disabled={!resposta.trim() || responder.isPending}
+            className="btn-primary"
+          >
+            <IconeEnviar size={14} />
+            {responder.isPending ? 'Enviando…' : 'Enviar'}
+          </button>
+        </div>
       </div>
     </>
   )

@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GTPORTE · Painel administrativo</title>
+    <script>
+      // Aplica o tema salvo antes do primeiro paint (ver src/lib/tema.ts)
+      try {
+        document.documentElement.dataset.tema =
+          localStorage.getItem('gtporte:tema') === 'escuro' ? 'escuro' : 'claro'
+      } catch (e) {
+        document.documentElement.dataset.tema = 'claro'
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

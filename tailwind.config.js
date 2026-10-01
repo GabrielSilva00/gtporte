@@ -1,30 +1,42 @@
 /** @type {import('tailwindcss').Config} */
-// Tokens extraidos literalmente do :root do prototipo (_prototipo/GTPORTE.dc.html)
+// As cores vivem como variáveis CSS (canais RGB) em src/index.css, uma
+// definição por tema (claro / escuro). Assim o mesmo `bg-surface` vira
+// branco no tema claro e azul-marinho no escuro, e os modificadores de
+// opacidade do Tailwind (`bg-primary/10`) continuam funcionando.
+const cor = (nome) => `rgb(var(--c-${nome}) / <alpha-value>)`
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        bg: '#F5F3EE',
-        surface: '#FFFFFF',
-        ink: '#1B1D1E',
-        muted: '#6B7570',
-        soft: '#8B948E',
-        line: '#EEEAE0',
-        edge: '#E5E1D6',
-        primary: { DEFAULT: '#1F3A2E', hover: '#152820', fg: '#F5F3EE' },
-        accent: '#C4633A',
-        success: '#2E7D5A',
-        warn: '#B8862B',
-        danger: '#9E3E3E',
-        tint: '#EEF1EF',
-        // fundos de badge usados no prototipo
-        'bg-success': '#EAF3EC',
-        'bg-warn': '#FBEEDA',
-        'bg-danger': '#FBECEC',
-        'bg-accent': '#F4EAE1',
-        'fg-warn': '#8A5A15',
-        panel: '#FBF9F3',
+        bg: cor('bg'),
+        surface: cor('surface'),
+        ink: cor('ink'),
+        muted: cor('muted'),
+        soft: cor('soft'),
+        line: cor('line'),
+        edge: cor('edge'),
+        primary: { DEFAULT: cor('primary'), hover: cor('primary-hover'), fg: cor('primary-fg') },
+        accent: cor('accent'),
+        success: cor('success'),
+        warn: cor('warn'),
+        danger: cor('danger'),
+        tint: cor('tint'),
+        // fundos de badge
+        'bg-success': cor('bg-success'),
+        'bg-warn': cor('bg-warn'),
+        'bg-danger': cor('bg-danger'),
+        'bg-accent': cor('bg-accent'),
+        'fg-warn': cor('fg-warn'),
+        panel: cor('panel'),
+        // menu lateral
+        nav: cor('nav'),
+        'nav-fg': cor('nav-fg'),
+        'nav-ativo': cor('nav-ativo'),
+        // degradê do banner e do logotipo
+        'realce-de': cor('realce-de'),
+        'realce-ate': cor('realce-ate'),
       },
       fontFamily: {
         sans: ['Sohne', '"Helvetica Neue"', 'Helvetica', 'Arial', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
@@ -35,9 +47,70 @@ export default {
         '3xs': '9.5px',
       },
       borderRadius: {
-        card: '11px',
-        field: '7px',
-        btn: '8px',
+        card: '12px',
+        field: '8px',
+        btn: '9px',
+      },
+      boxShadow: {
+        card: '0 1px 2px rgb(var(--c-sombra) / 0.04), 0 1px 1px rgb(var(--c-sombra) / 0.03)',
+        elevado: '0 10px 28px -12px rgb(var(--c-sombra) / 0.22), 0 2px 6px rgb(var(--c-sombra) / 0.06)',
+      },
+      keyframes: {
+        entrada: {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          // `none` no fim: transform residual criaria um bloco de contenção e
+          // quebraria modais `fixed` renderizados dentro da página.
+          to: { opacity: '1', transform: 'none' },
+        },
+        surgir: {
+          from: { opacity: '0', transform: 'scale(0.97) translateY(6px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
+        deslizar: {
+          from: { opacity: '0.4', transform: 'translateX(32px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
+        esmaecer: {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+        crescer: {
+          from: { transform: 'scaleX(0)' },
+          to: { transform: 'scaleX(1)' },
+        },
+        pulsar: {
+          '0%': { transform: 'scale(1)' },
+          '40%': { transform: 'scale(1.18)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        anel: {
+          '0%': { boxShadow: '0 0 0 0 rgb(var(--c-success) / 0.45)' },
+          '100%': { boxShadow: '0 0 0 9px rgb(var(--c-success) / 0)' },
+        },
+        tracejado: {
+          to: { strokeDashoffset: '-12' },
+        },
+        fluir: {
+          from: { backgroundPosition: '0 0' },
+          to: { backgroundPosition: '16px 0' },
+        },
+        desenhar: {
+          from: { strokeDashoffset: '24' },
+          to: { strokeDashoffset: '0' },
+        },
+      },
+      animation: {
+        // fill-mode `backwards`: depois de terminar a animação não deixa transform no elemento
+        entrada: 'entrada .38s cubic-bezier(.2,.7,.2,1) backwards',
+        surgir: 'surgir .22s cubic-bezier(.2,.7,.2,1) backwards',
+        deslizar: 'deslizar .26s cubic-bezier(.2,.7,.2,1) backwards',
+        esmaecer: 'esmaecer .2s ease-out both',
+        crescer: 'crescer .7s cubic-bezier(.2,.7,.2,1) both',
+        pulsar: 'pulsar .35s ease-out',
+        anel: 'anel .6s ease-out',
+        tracejado: 'tracejado 1s linear infinite',
+        fluir: 'fluir .8s linear infinite',
+        desenhar: 'desenhar .45s .1s cubic-bezier(.65,0,.35,1) both',
       },
     },
   },

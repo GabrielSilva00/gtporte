@@ -7,7 +7,9 @@ import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
 import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
-import { IconeEnviar } from '../components/icons'
+import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
+import { Tabs } from '../components/ui/Tabs'
+import { IconeBusca, IconeChevron, IconeEnviar, IconeFechar } from '../components/icons'
 import {
   ROTULO_MOTIVO_MENSAGEM,
   ROTULO_TIPO_PERFIL,
@@ -18,9 +20,9 @@ import {
 } from '../lib/types'
 
 const BADGE_STATUS: Record<StatusMensagem, { rotulo: string; bg: string; fg: string }> = {
-  aberta: { rotulo: 'Aberta', bg: '#FBEEDA', fg: '#8A5A15' },
-  respondida: { rotulo: 'Respondida', bg: '#EAF3EC', fg: '#2E7D5A' },
-  encerrada: { rotulo: 'Encerrada', bg: '#EEF1EF', fg: '#6B7570' },
+  aberta: { rotulo: 'Aberta', bg: 'rgb(var(--c-bg-warn))', fg: 'rgb(var(--c-fg-warn))' },
+  respondida: { rotulo: 'Respondida', bg: 'rgb(var(--c-bg-success))', fg: 'rgb(var(--c-success))' },
+  encerrada: { rotulo: 'Encerrada', bg: 'rgb(var(--c-tint))', fg: 'rgb(var(--c-muted))' },
 }
 
 const SELECT_MENSAGEM = `
@@ -34,7 +36,14 @@ const SELECT_MENSAGEM = `
  * (tipo = 'mensagem') e as solicitações (tipo = 'solicitacao'). O que muda
  * entre as duas telas é apenas o filtro.
  */
-export default function Mensagens({ tipo = 'mensagem' }: { tipo?: TipoMensagem }) {
+export default function Mensagens({
+  tipo = 'mensagem',
+  embutida = false,
+}: {
+  tipo?: TipoMensagem
+  /** Dentro da central de mensagens: sem título próprio. */
+  embutida?: boolean
+}) {
   const { perfil } = useAuth()
   const qc = useQueryClient()
   const toast = useToast()
@@ -42,6 +51,7 @@ export default function Mensagens({ tipo = 'mensagem' }: { tipo?: TipoMensagem }
   const [filtro, setFiltro] = useState<'' | StatusMensagem>('')
   const [selecionadaId, setSelecionadaId] = useState<string | null>(null)
   const [resposta, setResposta] = useState('')
+  const [busca, setBusca] = useState('')
 
   const solicitacoes = tipo === 'solicitacao'
 
@@ -94,10 +104,22 @@ export default function Mensagens({ tipo = 'mensagem' }: { tipo?: TipoMensagem }
     },
   })
 
-  const filtradas = useMemo(
-    () => (mensagens ?? []).filter((m) => !filtro || m.status === filtro),
-    [mensagens, filtro],
-  )
+  const filtradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase()
+    return (mensagens ?? []).filter(
+      (m) =>
+        (!filtro || m.status === filtro) &&
+        (!termo ||
+          (m.remetente?.nome ?? '').toLowerCase().includes(termo) ||
+          m.assunto.toLowerCase().includes(termo)),
+    )
+  }, [mensagens, filtro, busca])
+
+  const contagem = useMemo(() => {
+    const c = { aberta: 0, respondida: 0, encerrada: 0 }
+    ;(mensagens ?? []).forEach((m) => (c[m.status] += 1))
+    return c
+  }, [mensagens])
 
   // A primeira leitura marca a mensagem como lida — sem isso o badge do menu
   // nunca zeraria.
@@ -166,29 +188,42 @@ export default function Mensagens({ tipo = 'mensagem' }: { tipo?: TipoMensagem }
     onError: (e) => toast.erro(mensagemErro(e)),
   })
 
+  const nomeItem = solicitacoes ? 'solicitação' : 'mensagem'
+
   return (
     <div>
-      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold">
-            {solicitacoes ? 'Solicitações' : 'Mensagens'}
-          </h1>
-          <div className="mt-1 text-[13px] text-muted">
-            {solicitacoes
-              ? 'Pedidos abertos por estudantes e motoristas aguardando análise do setor.'
-              : 'Caixa de entrada do setor de transporte.'}
-          </div>
-        </div>
-        <select
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value as '' | StatusMensagem)}
-          className="rounded-btn border border-edge bg-surface px-3 py-2 text-[12.5px]"
-        >
-          <option value="">Todas as situações</option>
-          <option value="aberta">Abertas</option>
-          <option value="respondida">Respondidas</option>
-          <option value="encerrada">Encerradas</option>
-        </select>
+      {!embutida && (
+        <CabecalhoPagina
+          secao="Comunicação"
+          titulo="Solicitações"
+          descricao="Pedidos abertos por estudantes e motoristas aguardando análise do setor."
+        />
+      )}
+
+      {/* Filtros */}
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <Tabs
+          variante="pilulas"
+          abas={[
+            { chave: '' as const, rotulo: 'Todas', contador: mensagens?.length },
+            { chave: 'aberta' as const, rotulo: 'Abertas', contador: contagem.aberta },
+            { chave: 'respondida' as const, rotulo: 'Respondidas', contador: contagem.respondida },
+            { chave: 'encerrada' as const, rotulo: 'Encerradas', contador: contagem.encerrada },
+          ]}
+          ativa={filtro}
+          onMudar={setFiltro}
+        />
+        <label className="flex w-full items-center gap-2 rounded-btn border border-edge bg-surface px-3 py-2 transition-all focus-within:border-primary/40 focus-within:ring-[3px] focus-within:ring-primary/10 md:w-[260px]">
+          <span className="text-soft">
+            <IconeBusca size={14} />
+          </span>
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por nome ou assunto…"
+            className="flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-soft"
+          />
+        </label>
       </div>
 
       {error && <ErroCarregamento mensagem={mensagemErro(error)} />}
@@ -198,67 +233,85 @@ export default function Mensagens({ tipo = 'mensagem' }: { tipo?: TipoMensagem }
         <Vazio
           titulo={solicitacoes ? 'Nenhuma solicitação' : 'Nenhuma mensagem'}
           descricao={
-            filtro
-              ? 'Nenhum registro nesta situação. Ajuste o filtro.'
+            filtro || busca
+              ? 'Nenhum registro encontrado. Ajuste o filtro ou a busca.'
               : 'Estudantes e motoristas escrevem pelo painel deles e as mensagens chegam aqui.'
           }
         />
       )}
 
       {filtradas.length > 0 && (
-        <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,340px)_1fr]">
-          {/* Lista */}
-          <div className="card divide-y divide-line overflow-hidden">
-            {filtradas.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => setSelecionadaId(m.id)}
-                className={`flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors ${
-                  m.id === selecionadaId ? 'bg-tint' : 'hover:bg-bg'
-                }`}
-              >
-                <Avatar nome={m.remetente?.nome ?? '?'} tamanho={30} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[12.5px] font-medium">
-                      {m.remetente?.nome ?? 'Remetente removido'}
-                    </span>
-                    <span className="shrink-0 font-mono text-[10.5px] text-soft">
-                      {dataHoraBR(m.criado_em)}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1.5">
-                    {!m.lida_em && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
-                    <span className="truncate text-[12.5px]">
-                      {m.motivo ? ROTULO_MOTIVO_MENSAGEM[m.motivo] : m.assunto}
-                    </span>
-                  </div>
-                  <div className="mt-1 truncate text-[11.5px] text-muted">{m.corpo}</div>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Leitura e resposta */}
-          <div className="card p-5">
-            {!selecionada ? (
-              <div className="py-16 text-center text-[12.5px] text-muted">
-                Selecione uma {solicitacoes ? 'solicitação' : 'mensagem'} para ler.
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3.5">
-                  <div className="min-w-0">
-                    <div className="text-[15px] font-semibold">{selecionada.assunto}</div>
-                    <div className="mt-1 text-[12px] text-muted">
-                      {selecionada.remetente?.nome ?? 'Remetente removido'}
-                      {selecionada.remetente?.tipo && (
-                        <> · {ROTULO_TIPO_PERFIL[selecionada.remetente.tipo]}</>
-                      )}{' '}
-                      · {dataHoraBR(selecionada.criado_em)}
+        <div
+          className={`grid grid-cols-1 gap-3.5 ${
+            selecionada ? 'lg:grid-cols-[minmax(0,360px)_1fr]' : ''
+          }`}
+        >
+          {/* Lista — no celular some quando uma mensagem está aberta */}
+          <div
+            className={`card h-fit divide-y divide-line overflow-hidden ${
+              selecionada ? 'hidden lg:block' : ''
+            }`}
+          >
+            {filtradas.map((m) => {
+              const ativa = m.id === selecionadaId
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => setSelecionadaId(ativa ? null : m.id)}
+                  className={`group relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors ${
+                    ativa ? 'bg-primary/[0.07]' : 'hover:bg-tint'
+                  }`}
+                >
+                  {ativa && <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" />}
+                  <Avatar nome={m.remetente?.nome ?? '?'} tamanho={34} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span
+                        className={`truncate text-[13px] ${!m.lida_em ? 'font-semibold' : 'font-medium'}`}
+                      >
+                        {m.remetente?.nome ?? 'Remetente removido'}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10.5px] text-soft">
+                        {dataHoraBR(m.criado_em)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      {!m.lida_em && (
+                        <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-accent" />
+                      )}
+                      <span className="truncate text-[12.5px] text-muted">
+                        {m.motivo ? ROTULO_MOTIVO_MENSAGEM[m.motivo] : m.assunto}
+                      </span>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  {!selecionada && (
+                    <div className="hidden shrink-0 sm:block">
+                      <Badge estilo={BADGE_STATUS[m.status]} />
+                    </div>
+                  )}
+                  <span className="shrink-0 -rotate-90 text-soft transition-transform duration-200 group-hover:translate-y-0.5">
+                    <IconeChevron size={13} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Leitura e resposta: só aparece depois de clicar numa mensagem */}
+          {selecionada && (
+            <div key={selecionada.id} className="card h-fit animate-deslizar overflow-hidden">
+              <div className="flex items-start gap-3 border-b border-line bg-panel px-5 py-4">
+                <Avatar nome={selecionada.remetente?.nome ?? '?'} tamanho={40} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold">{selecionada.assunto}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">
+                    {selecionada.remetente?.nome ?? 'Remetente removido'}
+                    {selecionada.remetente?.tipo && (
+                      <> · {ROTULO_TIPO_PERFIL[selecionada.remetente.tipo]}</>
+                    )}{' '}
+                    · {dataHoraBR(selecionada.criado_em)}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Badge estilo={BADGE_STATUS[selecionada.status]} />
                     {selecionada.status !== 'encerrada' && (
                       <button
@@ -266,69 +319,96 @@ export default function Mensagens({ tipo = 'mensagem' }: { tipo?: TipoMensagem }
                           mudarStatus.mutate({ id: selecionada.id, status: 'encerrada' })
                         }
                         disabled={mudarStatus.isPending}
-                        className="btn-ghost px-3 py-1.5 text-[12px]"
+                        className="btn-ghost px-2.5 py-1 text-[11.5px]"
                       >
                         Encerrar
                       </button>
                     )}
                   </div>
                 </div>
+                <button
+                  onClick={() => setSelecionadaId(null)}
+                  title={`Fechar ${nomeItem}`}
+                  aria-label={`Fechar ${nomeItem}`}
+                  className="rounded-lg p-1.5 text-soft transition-colors hover:bg-tint hover:text-ink"
+                >
+                  <IconeFechar size={16} />
+                </button>
+              </div>
 
-                <div className="whitespace-pre-wrap py-4 text-[13px] leading-relaxed">
-                  {selecionada.corpo}
+              <div className="flex flex-col gap-3 px-5 py-4">
+                <div className="max-w-[90%] self-start rounded-2xl rounded-tl-sm bg-tint px-4 py-3">
+                  <div className="whitespace-pre-wrap text-[13px] leading-relaxed">
+                    {selecionada.corpo}
+                  </div>
                 </div>
 
-                {(respostas ?? []).length > 0 && (
-                  <div className="flex flex-col gap-2.5 border-t border-line pt-4">
-                    {(respostas ?? []).map((r) => (
-                      <div key={r.id} className="rounded-btn bg-tint px-3.5 py-3">
-                        <div className="mb-1 flex items-baseline justify-between gap-2 text-[11.5px] text-muted">
-                          <span className="font-medium">{r.remetente?.nome ?? '—'}</span>
-                          <span className="font-mono text-[10.5px]">{dataHoraBR(r.criado_em)}</span>
-                        </div>
-                        <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed">
-                          {r.corpo}
-                        </div>
+                {(respostas ?? []).map((r) => {
+                  // Tudo que não veio de quem abriu a mensagem é resposta do setor.
+                  const minha = r.remetente_id !== selecionada.remetente_id
+                  return (
+                    <div
+                      key={r.id}
+                      className={`max-w-[90%] animate-entrada rounded-2xl px-4 py-3 ${
+                        minha
+                          ? 'self-end rounded-tr-sm bg-primary text-primary-fg'
+                          : 'self-start rounded-tl-sm bg-tint'
+                      }`}
+                    >
+                      <div
+                        className={`mb-1 flex items-baseline justify-between gap-3 text-[11px] ${
+                          minha ? 'text-primary-fg/75' : 'text-muted'
+                        }`}
+                      >
+                        <span className="font-medium">{r.remetente?.nome ?? '—'}</span>
+                        <span className="font-mono text-[10px]">{dataHoraBR(r.criado_em)}</span>
                       </div>
+                      <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed">{r.corpo}</div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="border-t border-line bg-panel px-5 py-4">
+                {(modelos ?? []).length > 0 && (
+                  <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-[11px] text-soft">Respostas prontas:</span>
+                    {(modelos ?? []).map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() => setResposta(m.corpo)}
+                        title={m.assunto}
+                        className="rounded-full border border-edge bg-surface px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:border-primary/40 hover:text-primary"
+                      >
+                        {m.titulo}
+                      </button>
                     ))}
                   </div>
                 )}
 
-                <div className="mt-4 border-t border-line pt-4">
-                  {(modelos ?? []).length > 0 && (
-                    <div className="mb-2 flex flex-wrap gap-1.5">
-                      {(modelos ?? []).map((m) => (
-                        <button
-                          key={m.id}
-                          onClick={() => setResposta(m.corpo)}
-                          title={m.assunto}
-                          className="rounded-full border border-edge px-2.5 py-1 text-[11.5px] text-muted hover:border-primary/40 hover:text-ink"
-                        >
-                          {m.titulo}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <textarea
-                    rows={4}
-                    value={resposta}
-                    onChange={(e) => setResposta(e.target.value)}
-                    placeholder="Escreva a resposta…"
-                    className="field resize-none"
-                  />
+                <textarea
+                  rows={3}
+                  value={resposta}
+                  onChange={(e) => setResposta(e.target.value)}
+                  placeholder="Escreva a resposta…"
+                  className="field resize-none"
+                />
+                <div className="mt-2.5 flex justify-end gap-2">
+                  <button onClick={() => setSelecionadaId(null)} className="btn-ghost lg:hidden">
+                    Voltar
+                  </button>
                   <button
                     onClick={() => responder.mutate()}
                     disabled={!resposta.trim() || responder.isPending}
-                    className="btn-primary mt-2.5"
+                    className="btn-primary"
                   >
                     <IconeEnviar size={14} />
                     {responder.isPending ? 'Enviando…' : 'Responder'}
                   </button>
                 </div>
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
