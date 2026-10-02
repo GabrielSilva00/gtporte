@@ -94,7 +94,7 @@ export default function MeusDocumentos() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Meus documentos</h1>
+        <h1 className="titulo-pagina">Meus documentos</h1>
         <div className="mt-1 text-[13px] text-muted">
           {aprovados} de 4 aprovados, a alocação exige os quatro.
         </div>

@@ -142,7 +142,7 @@ export default function AlteracoesCadastrais() {
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-8">
       <div className="eyebrow mb-2">Administração</div>
-      <h1 className="text-[24px] font-semibold tracking-[-0.01em]">Alterações cadastrais</h1>
+      <h1 className="titulo-pagina">Alterações cadastrais</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">
         Dados que os estudantes atualizaram pelo aplicativo e aguardam validação.
       </p>
@@ -185,7 +185,7 @@ export default function AlteracoesCadastrais() {
           }
         />
       ) : (
-        <div className="mt-4 flex flex-col gap-2.5">
+        <div className="escalonado mt-4 flex flex-col gap-2.5">
           {data.map((a) => (
             <div key={a.id} className="card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -362,7 +362,7 @@ function FilaGrade({ status }: { status: StatusAlteracao }) {
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-2.5">
+    <div className="escalonado mt-4 flex flex-col gap-2.5">
       {data.map((a) => {
         const proposta = gradeDeLinhas(a.grade ?? [])
         return (

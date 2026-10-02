@@ -178,7 +178,7 @@ export default function Universidades() {
       <div>
         <div className="mb-5 flex items-end justify-between">
           <div>
-            <h1 className="text-[22px] font-semibold">Universidades</h1>
+            <h1 className="titulo-pagina">Universidades</h1>
             <div className="mt-1 text-[13px] text-muted">
               Instituições atendidas pelo transporte
               {!!contadores?.irrestritas && (
@@ -206,7 +206,7 @@ export default function Universidades() {
         )}
 
         {universidades && universidades.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+          <div className="escalonado grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
             {universidades.map((u) => {
               const c = contadores?.porUni.get(u.id)
               const rotas = c?.rotas ?? contadores?.irrestritas ?? 0
@@ -214,7 +214,7 @@ export default function Universidades() {
                 <button
                   key={u.id}
                   onClick={() => abrirEdicaoUni(u)}
-                  className="card p-[18px] text-left transition-colors hover:border-primary/30"
+                  className="card card-interativo p-[18px] text-left"
                 >
                   <div
                     className="flex h-11 w-11 items-center justify-center rounded-[10px] text-white"

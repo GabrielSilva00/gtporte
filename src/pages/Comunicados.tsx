@@ -7,7 +7,8 @@ import { useUniversidades } from '../hooks/useCadastros'
 import { Modal } from '../components/ui/Modal'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
-import { IconeMais } from '../components/icons'
+import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
+import { IconeChevron, IconeMais, IconeMegafone } from '../components/icons'
 
 type Alcance = 'todos' | 'rota' | 'universidade'
 type Prioridade = 'normal' | 'importante' | 'urgente'
@@ -38,13 +39,14 @@ const ROTULO_PRIORIDADE: Record<Prioridade, string> = {
  * alocado: aqui o alcance pode ser todos, uma rota ou uma universidade.
  * O recorte de quem recebe é resolvido em meus_comunicados() (0017).
  */
-export default function Comunicados() {
+export default function Comunicados({ embutida = false }: { embutida?: boolean }) {
   const { perfil } = useAuth()
   const { data: universidades } = useUniversidades()
   const qc = useQueryClient()
   const toast = useToast()
 
   const [modal, setModal] = useState(false)
+  const [abertoId, setAbertoId] = useState<string | null>(null)
   const [form, setForm] = useState({
     titulo: '',
     corpo: '',
@@ -139,25 +141,27 @@ export default function Comunicados() {
     (form.alcance !== 'rota' || form.rota_id !== '') &&
     (form.alcance !== 'universidade' || form.universidade_id !== '')
 
-  return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="eyebrow mb-2">Comunicação</div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.01em]">Comunicados</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Avisos da secretaria que aparecem na tela inicial do aplicativo do estudante.
-          </p>
-        </div>
-        <button onClick={() => setModal(true)} className="btn-primary shrink-0 px-4 py-2.5">
-          <span className="flex items-center gap-1.5">
-            <IconeMais size={15} />
-            Novo comunicado
-          </span>
-        </button>
-      </div>
+  const botaoNovo = (
+    <button onClick={() => setModal(true)} className="btn-primary px-4 py-2.5">
+      <IconeMais size={15} />
+      Novo comunicado
+    </button>
+  )
 
-      <div className="mt-6">
+  return (
+    <div>
+      {embutida ? (
+        <div className="mb-4 flex justify-end">{botaoNovo}</div>
+      ) : (
+        <CabecalhoPagina
+          secao="Comunicação"
+          titulo="Comunicados"
+          descricao="Avisos da secretaria que aparecem na tela inicial do aplicativo do estudante."
+          acoes={botaoNovo}
+        />
+      )}
+
+      <div>
         {isLoading ? (
           <CarregandoCards />
         ) : error ? (
@@ -168,42 +172,91 @@ export default function Comunicados() {
             descricao="Publique um aviso para que ele apareça no aplicativo dos estudantes."
           />
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className="card divide-y divide-line overflow-hidden">
             {data.map((c) => {
               const vencido = !!c.expira_em && new Date(c.expira_em) <= new Date()
+              const vigente = c.ativo && !vencido
+              const aberto = abertoId === c.id
               return (
-                <div key={c.id} className={`card p-4 ${c.ativo && !vencido ? '' : 'opacity-60'}`}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-[14px] font-semibold">{c.titulo}</div>
-                      <div className="mt-0.5 text-[12px] text-muted">
+                <div key={c.id} className={aberto ? 'bg-panel' : ''}>
+                  <button
+                    onClick={() => setAbertoId(aberto ? null : c.id)}
+                    aria-expanded={aberto}
+                    className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-tint"
+                  >
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
+                        !vigente
+                          ? 'bg-tint text-soft'
+                          : c.prioridade === 'urgente'
+                            ? 'bg-bg-danger text-danger'
+                            : c.prioridade === 'importante'
+                              ? 'bg-bg-warn text-warn'
+                              : 'bg-primary/10 text-primary'
+                      }`}
+                    >
+                      <IconeMegafone size={16} />
+                    </span>
+                    <div className={`min-w-0 flex-1 ${vigente ? '' : 'opacity-60'}`}>
+                      <div className="truncate text-[13.5px] font-semibold">{c.titulo}</div>
+                      <div className="mt-0.5 truncate text-[11.5px] text-muted">
                         {alvo(c)} · {dataHoraBR(c.publicado_em)}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {c.prioridade !== 'normal' && (
-                        <span className="eyebrow">{ROTULO_PRIORIDADE[c.prioridade]}</span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {c.prioridade !== 'normal' && vigente && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-medium ${
+                            c.prioridade === 'urgente'
+                              ? 'bg-bg-danger text-danger'
+                              : 'bg-bg-warn text-fg-warn'
+                          }`}
+                        >
+                          {ROTULO_PRIORIDADE[c.prioridade]}
+                        </span>
                       )}
                       {!c.ativo ? (
-                        <span className="eyebrow text-muted">Arquivado</span>
+                        <span className="rounded-full bg-tint px-2 py-0.5 text-[10.5px] text-muted">
+                          Arquivado
+                        </span>
                       ) : vencido ? (
-                        <span className="eyebrow text-muted">Expirado</span>
+                        <span className="rounded-full bg-tint px-2 py-0.5 text-[10.5px] text-muted">
+                          Expirado
+                        </span>
                       ) : (
-                        <button
-                          onClick={() => arquivar.mutate(c.id)}
-                          disabled={arquivar.isPending}
-                          className="btn-ghost px-3 py-1.5 text-[12px]"
-                        >
-                          Arquivar
-                        </button>
+                        <span className="hidden rounded-full bg-bg-success px-2 py-0.5 text-[10.5px] text-success sm:inline">
+                          No ar
+                        </span>
                       )}
+                      <span
+                        className={`text-soft transition-transform duration-200 ${aberto ? '' : '-rotate-90'}`}
+                      >
+                        <IconeChevron size={14} />
+                      </span>
                     </div>
-                  </div>
-                  <p className="mt-2 whitespace-pre-line text-[13px] text-muted">{c.corpo}</p>
-                  {c.expira_em && (
-                    <p className="mt-2 text-[11.5px] text-muted">
-                      Expira em {dataHoraBR(c.expira_em)}
-                    </p>
+                  </button>
+
+                  {/* Texto completo: só aparece depois de clicar no título */}
+                  {aberto && (
+                    <div className="animate-entrada px-4 pb-4 pl-[64px]">
+                      <p className="whitespace-pre-line text-[13px] leading-relaxed text-ink/85">{c.corpo}</p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11.5px] text-muted">
+                          {c.expira_em
+                            ? `Expira em ${dataHoraBR(c.expira_em)}`
+                            : 'Sem data de expiração'}
+                        </span>
+                        {vigente && (
+                          <button
+                            onClick={() => arquivar.mutate(c.id)}
+                            disabled={arquivar.isPending}
+                            className="btn-ghost px-3 py-1.5 text-[12px]"
+                          >
+                            Arquivar
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
               )

@@ -7,6 +7,7 @@ import {
   IconeEstudante,
   IconeMensagem,
   IconeMotorista,
+  IconePino,
   IconePresenca,
   IconeRelatorio,
   IconeRota,
@@ -43,6 +44,17 @@ export interface Pagina {
   Icone: typeof IconeDashboard
   /** Páginas exclusivas de administrador nunca são liberadas para operadores. */
   somenteAdmin?: boolean
+  /**
+   * Páginas que dividem a mesma tela, cada uma numa aba. A permissão continua
+   * individual (a chave não muda), mas o menu mostra uma entrada só.
+   */
+  grupo?: GrupoPagina
+}
+
+export type GrupoPagina = 'central-mensagens'
+
+export const GRUPOS: Record<GrupoPagina, { rotulo: string; Icone: typeof IconeDashboard }> = {
+  'central-mensagens': { rotulo: 'Central de mensagens', Icone: IconeMensagem },
 }
 
 /**
@@ -56,7 +68,7 @@ export const PAGINAS: Pagina[] = [
   { chave: 'alocacao', rotulo: 'Alocação', caminho: '/alocacao', categoria: 'Operação', Icone: IconeAlocacao },
   { chave: 'presenca', rotulo: 'Presença', caminho: '/presenca', categoria: 'Operação', Icone: IconePresenca },
   { chave: 'rotas', rotulo: 'Rotas', caminho: '/rotas', categoria: 'Operação', Icone: IconeRota },
-  { chave: 'paradas', rotulo: 'Pontos de parada', caminho: '/paradas', categoria: 'Operação', Icone: IconeRota },
+  { chave: 'paradas', rotulo: 'Pontos de parada', caminho: '/paradas', categoria: 'Operação', Icone: IconePino },
 
   { chave: 'estudantes', rotulo: 'Estudantes', caminho: '/estudantes', categoria: 'Cadastros', Icone: IconeEstudante },
   { chave: 'veiculos', rotulo: 'Veículos', caminho: '/veiculos', categoria: 'Cadastros', Icone: IconeVeiculo },
@@ -64,9 +76,9 @@ export const PAGINAS: Pagina[] = [
   { chave: 'universidades', rotulo: 'Universidades', caminho: '/universidades', categoria: 'Cadastros', Icone: IconeUniversidade },
 
   { chave: 'solicitacoes', rotulo: 'Solicitações', caminho: '/solicitacoes', categoria: 'Comunicação', Icone: IconeSolicitacao },
-  { chave: 'mensagens', rotulo: 'Mensagens', caminho: '/mensagens', categoria: 'Comunicação', Icone: IconeMensagem },
-  { chave: 'conversas', rotulo: 'Conversas do app', caminho: '/conversas', categoria: 'Comunicação', Icone: IconeMensagem },
-  { chave: 'comunicados', rotulo: 'Comunicados', caminho: '/comunicados', categoria: 'Comunicação', Icone: IconeMensagem },
+  { chave: 'mensagens', rotulo: 'Mensagens', caminho: '/mensagens', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
+  { chave: 'conversas', rotulo: 'Conversas do app', caminho: '/conversas', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
+  { chave: 'comunicados', rotulo: 'Comunicados', caminho: '/comunicados', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
 
   { chave: 'documentos', rotulo: 'Documentos', caminho: '/documentos', categoria: 'Administração', Icone: IconeDocumento },
   { chave: 'alteracoes', rotulo: 'Alterações cadastrais', caminho: '/alteracoes', categoria: 'Administração', Icone: IconeEstudante },

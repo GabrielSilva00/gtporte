@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useOcupacaoPorData, useOcupacaoRotas } from '../hooks/useCadastros'
 import { supabase, mensagemErro } from '../lib/supabase'
+import { useAuth } from '../auth/AuthProvider'
 import {
   badgeSituacaoOperacional,
   corOcupacao,
   dataBR,
   dataExtenso,
   dataHoraBR,
-  hora,
   numero,
   percentual,
 } from '../lib/format'
@@ -17,6 +17,8 @@ import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
 import { Tabs } from '../components/ui/Tabs'
 import { ProgressBar } from '../components/ui/ProgressBar'
+import { HorarioRota } from '../components/ui/HorarioRota'
+import { NumeroAnimado } from '../components/ui/Numero'
 import { CarregandoCards, ErroCarregamento } from '../components/ui/Estados'
 import {
   IconeAlerta,
@@ -24,14 +26,18 @@ import {
   IconeChave,
   IconeDocumento,
   IconeEstudante,
+  IconeMensagem,
+  IconeOnibus,
   IconeRelogio,
   IconeRota,
+  IconeSeta,
   IconeVeiculo,
 } from '../components/icons'
 import { type Mensagem } from '../lib/types'
 
 export default function Dashboard() {
   const navegar = useNavigate()
+  const { perfil } = useAuth()
   // Estado ao vivo das rotas: alimenta os indicadores e a lista de operação.
   const { data: ocupacoes, isLoading, error } = useOcupacaoRotas()
 
@@ -102,35 +108,47 @@ export default function Dashboard() {
     return [
       {
         rotulo: 'Estudantes ativos',
-        valor: numero(totais?.estudantesAtivos),
+        valor: totais?.estudantesAtivos ?? 0,
+        sufixo: '',
         Icone: IconeEstudante,
+        tom: 'bg-primary/10 text-primary',
         tendencia: `+${numero(totais?.novosNoMes)}`,
-        tendenciaCor: '#2E7D5A',
+        tendenciaCor: 'text-success',
         tendenciaTexto: 'no mês',
+        destino: '/estudantes',
       },
       {
         rotulo: 'Rotas em operação',
-        valor: String(rotasOperando.length),
+        valor: rotasOperando.length,
+        sufixo: '',
         Icone: IconeRota,
+        tom: 'bg-bg-accent text-accent',
         tendencia: String(emRevisao),
-        tendenciaCor: '#B8862B',
+        tendenciaCor: 'text-warn',
         tendenciaTexto: 'em revisão',
+        destino: '/rotas',
       },
       {
         rotulo: 'Ocupação média',
-        valor: `${percentual(ocupacaoTotal, capacidadeTotal)}%`,
+        valor: percentual(ocupacaoTotal, capacidadeTotal),
+        sufixo: '%',
         Icone: IconeVeiculo,
+        tom: 'bg-bg-success text-success',
         tendencia: `${ocupacaoTotal}`,
-        tendenciaCor: '#6B7570',
+        tendenciaCor: 'text-muted',
         tendenciaTexto: `de ${capacidadeTotal} assentos`,
+        destino: '/alocacao',
       },
       {
         rotulo: 'Docs. pendentes',
-        valor: numero(totais?.docsPendentes),
+        valor: totais?.docsPendentes ?? 0,
+        sufixo: '',
         Icone: IconeDocumento,
+        tom: 'bg-bg-warn text-warn',
         tendencia: `${totais?.docsRevisados24h ?? 0}`,
-        tendenciaCor: '#2E7D5A',
+        tendenciaCor: 'text-success',
         tendenciaTexto: 'revisados em 24h',
+        destino: '/documentos',
       },
     ]
   }, [ocupacoes, totais])
@@ -140,8 +158,8 @@ export default function Dashboard() {
     const itens: {
       titulo: string
       descricao: string
-      cor: string
-      bg: string
+      /** Classes de cor do ícone e do fundo do alerta. */
+      tom: string
       Icone: typeof IconeAlerta
     }[] = []
 
@@ -155,8 +173,7 @@ export default function Dashboard() {
           totais?.pendenciasAlocacao
             ? `${totais.pendenciasAlocacao} estudante(s) aguardando realocação.`
             : 'Considere revisar a capacidade dos veículos.',
-        cor: '#9E3E3E',
-        bg: '#FCEEEC',
+        tom: 'bg-bg-danger text-danger border-danger/20',
         Icone: IconeAlerta,
       })
     }
@@ -165,8 +182,7 @@ export default function Dashboard() {
       itens.push({
         titulo: `${totais.docsPendentes} documento(s) pendentes`,
         descricao: 'Estudante só entra na distribuição após aprovação documental.',
-        cor: '#B8862B',
-        bg: '#FBEEDA',
+        tom: 'bg-bg-warn text-warn border-warn/20',
         Icone: IconeRelogio,
       })
     }
@@ -175,8 +191,7 @@ export default function Dashboard() {
       itens.push({
         titulo: `${placa} em manutenção`,
         descricao: 'Verifique se há rota vinculada a este veículo.',
-        cor: '#6B7570',
-        bg: '#EEF1EF',
+        tom: 'bg-tint text-muted border-edge',
         Icone: IconeChave,
       })
     })
@@ -185,8 +200,7 @@ export default function Dashboard() {
       itens.push({
         titulo: 'Nenhuma pendência',
         descricao: 'Frota, documentação e alocação estão em dia.',
-        cor: '#2E7D5A',
-        bg: '#EAF3EC',
+        tom: 'bg-bg-success text-success border-success/20',
         Icone: IconeAlocacao,
       })
     }
@@ -198,41 +212,92 @@ export default function Dashboard() {
     .filter((o) => o.status !== 'inativa')
     .slice(0, 5)
 
+  const primeiroNome = (perfil?.nome ?? '').split(' ')[0]
+
   return (
     <div>
-      <div className="mb-5">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Visão geral</h1>
-          <div className="mt-1 text-[13px] text-muted">{dataExtenso()}</div>
+      {/* Boas-vindas */}
+      <div className="relative mb-5 animate-entrada overflow-hidden rounded-card bg-gradient-to-br from-realce-de to-realce-ate px-6 py-6 text-white shadow-elevado md:px-7">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -bottom-20 right-24 h-44 w-44 rounded-full bg-white/5" />
+        <div className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 opacity-20 md:block">
+          <IconeOnibus size={96} strokeWidth={1.1} />
+        </div>
+
+        <div className="relative">
+          <div className="font-mono text-[11px] uppercase tracking-[0.14em] opacity-75">
+            {dataExtenso()}
+          </div>
+          <h1 className="mt-1.5 text-[26px] font-semibold tracking-[-0.02em]">
+            {saudacao()}
+            {primeiroNome ? `, ${primeiroNome}` : ''}
+          </h1>
+          <p className="mt-1 max-w-xl text-[13px] opacity-80">
+            Acompanhe a operação do transporte em tempo real: rotas, ocupação, documentos e mensagens.
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              onClick={() => navegar('/alocacao')}
+              className="btn bg-white/15 px-3.5 py-2 text-white backdrop-blur hover:bg-white/25"
+            >
+              <IconeAlocacao size={15} />
+              Alocação
+              {!!totais?.pendenciasAlocacao && (
+                <span className="rounded-full bg-accent px-1.5 font-mono text-[10.5px] text-white">
+                  {totais.pendenciasAlocacao}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => navegar('/documentos')}
+              className="btn bg-white/15 px-3.5 py-2 text-white backdrop-blur hover:bg-white/25"
+            >
+              <IconeDocumento size={15} />
+              Documentos
+            </button>
+            <button
+              onClick={() => navegar('/mensagens')}
+              className="btn bg-white/15 px-3.5 py-2 text-white backdrop-blur hover:bg-white/25"
+            >
+              <IconeMensagem size={15} />
+              Mensagens
+            </button>
+          </div>
         </div>
       </div>
 
       {error && <ErroCarregamento mensagem={mensagemErro(error)} />}
 
       {/* KPIs */}
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map(({ rotulo, valor, Icone, tendencia, tendenciaCor, tendenciaTexto }) => (
-          <div key={rotulo} className="card p-4">
+      <div className="escalonado mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map(({ rotulo, valor, sufixo, Icone, tom, tendencia, tendenciaCor, tendenciaTexto, destino }) => (
+          <button
+            key={rotulo}
+            onClick={() => navegar(destino)}
+            className="card card-interativo group p-4 text-left"
+          >
             <div className="flex items-center justify-between">
               <div className="text-[12px] text-muted">{rotulo}</div>
-              <span className="text-primary">
+              <span
+                className={`flex h-9 w-9 items-center justify-center rounded-[10px] transition-transform duration-200 group-hover:scale-110 ${tom}`}
+              >
                 <Icone size={17} />
               </span>
             </div>
-            <div className="mt-2 text-[26px] font-semibold tracking-[-0.02em]">{valor}</div>
-            <div className="mt-0.5 text-[12px] text-muted">
-              <span className="font-medium" style={{ color: tendenciaCor }}>
-                {tendencia}
-              </span>{' '}
-              {tendenciaTexto}
+            <div className="mt-1 text-[28px] font-semibold tracking-[-0.02em]">
+              <NumeroAnimado valor={valor} sufixo={sufixo} />
             </div>
-          </div>
+            <div className="mt-0.5 text-[12px] text-muted">
+              <span className={`font-medium ${tendenciaCor}`}>{tendencia}</span> {tendenciaTexto}
+            </div>
+          </button>
         ))}
       </div>
 
       <div className="mb-3.5 grid grid-cols-1 gap-3.5 xl:grid-cols-[1.5fr_1fr]">
         {/* Ocupação */}
-        <div className="card p-5">
+        <div className="card animate-entrada p-5 [animation-delay:120ms]">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <div className="text-[14.5px] font-semibold">Ocupação do dia</div>
@@ -260,7 +325,9 @@ export default function Dashboard() {
                 <div key={o.rota_id}>
                   <div className="mb-1.5 flex justify-between text-[12.5px]">
                     <div>
-                      <span className="mr-2 font-mono text-muted">{o.codigo}</span>
+                      <span className="mr-2 rounded bg-tint px-1.5 py-px font-mono text-[11.5px] text-muted">
+                        {o.codigo}
+                      </span>
                       {o.nome}
                     </div>
                     <div className="font-mono text-muted">
@@ -282,16 +349,21 @@ export default function Dashboard() {
         </div>
 
         {/* Alertas */}
-        <div className="card p-5">
-          <div className="mb-3.5 text-[14.5px] font-semibold">Alertas</div>
-          <div className="flex flex-col gap-2.5">
-            {alertas.map(({ titulo, descricao, cor, bg, Icone }) => (
-              <div key={titulo} className="flex gap-3 rounded-btn p-3" style={{ background: bg }}>
-                <span className="mt-px shrink-0" style={{ color: cor }}>
+        <div className="card animate-entrada p-5 [animation-delay:180ms]">
+          <div className="mb-3.5 flex items-center justify-between">
+            <div className="text-[14.5px] font-semibold">Alertas</div>
+            <span className="rounded-full bg-tint px-2 py-0.5 font-mono text-[10.5px] text-muted">
+              {alertas.length}
+            </span>
+          </div>
+          <div className="escalonado flex flex-col gap-2.5">
+            {alertas.map(({ titulo, descricao, tom, Icone }) => (
+              <div key={titulo} className={`flex gap-3 rounded-btn border p-3 ${tom}`}>
+                <span className="mt-px shrink-0">
                   <Icone size={16} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[12.5px] font-medium">{titulo}</div>
+                  <div className="text-[12.5px] font-medium text-ink">{titulo}</div>
                   <div className="mt-0.5 text-[11.5px] leading-[1.45] text-muted">{descricao}</div>
                 </div>
               </div>
@@ -301,14 +373,17 @@ export default function Dashboard() {
       </div>
 
       {/* Mensagens recebidas recentemente */}
-      <div className="card mb-3.5 p-5">
+      <div className="card mb-3.5 animate-entrada p-5 [animation-delay:240ms]">
         <div className="mb-3 flex items-baseline justify-between">
           <div className="text-[14.5px] font-semibold">Mensagens recentes</div>
           <button
             onClick={() => navegar('/mensagens')}
-            className="text-[12.5px] font-medium text-primary hover:text-primary-hover"
+            className="group inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:text-primary-hover"
           >
-            Ver todas →
+            Ver todas
+            <span className="transition-transform duration-200 group-hover:translate-x-1">
+              <IconeSeta size={13} />
+            </span>
           </button>
         </div>
 
@@ -317,7 +392,7 @@ export default function Dashboard() {
             <button
               key={m.id}
               onClick={() => navegar(m.tipo === 'solicitacao' ? '/solicitacoes' : '/mensagens')}
-              className="flex items-start gap-3 border-t border-line py-3 text-left transition-colors hover:bg-bg"
+              className="-mx-2 flex items-start gap-3 rounded-btn border-t border-line px-2 py-3 text-left transition-colors first:border-t-transparent hover:bg-tint"
             >
               <Avatar nome={m.remetente?.nome ?? '?'} tamanho={30} />
               <div className="min-w-0 flex-1">
@@ -352,14 +427,17 @@ export default function Dashboard() {
       </div>
 
       {/* Rotas em operação */}
-      <div className="card p-5">
+      <div className="card animate-entrada p-5 [animation-delay:300ms]">
         <div className="mb-3 flex items-baseline justify-between">
           <div className="text-[14.5px] font-semibold">Rotas em operação</div>
           <button
             onClick={() => navegar('/rotas')}
-            className="text-[12.5px] font-medium text-primary hover:text-primary-hover"
+            className="group inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:text-primary-hover"
           >
-            Ver todas →
+            Ver todas
+            <span className="transition-transform duration-200 group-hover:translate-x-1">
+              <IconeSeta size={13} />
+            </span>
           </button>
         </div>
 
@@ -371,23 +449,23 @@ export default function Dashboard() {
           return (
             <div
               key={o.rota_id}
-              className="grid grid-cols-[52px_1fr_130px_100px_90px] items-center gap-3.5 border-t border-line py-3"
+              className="grid grid-cols-[56px_1fr_150px_100px_90px] items-center gap-3.5 border-t border-line py-3"
             >
-              <div className="font-mono text-[13px] font-semibold text-primary">{o.codigo}</div>
+              <div className="justify-self-start rounded-md bg-primary/10 px-2 py-1 font-mono text-[12px] font-semibold text-primary">
+                {o.codigo}
+              </div>
               <div className="min-w-0">
                 <div className="truncate text-[13px] font-medium">{o.nome}</div>
                 <div className="mt-px text-[11px] text-soft">{o.motorista}</div>
               </div>
-              <div className="font-mono text-[12px] text-muted">
-                {hora(o.horario_partida)} → {hora(o.horario_retorno)}
-              </div>
+              <HorarioRota partida={o.horario_partida} retorno={o.horario_retorno} />
               <div>
                 <div className="font-mono text-[12px]">
                   {o.ocupacao} / {o.capacidade_maxima}
                 </div>
                 <div className="mt-1 h-[3px] overflow-hidden rounded-full bg-tint">
                   <div
-                    className="h-full"
+                    className="h-full origin-left animate-crescer"
                     style={{ width: `${pct}%`, background: corOcupacao(pct) }}
                   />
                 </div>
@@ -407,6 +485,13 @@ export default function Dashboard() {
       </div>
     </div>
   )
+}
+
+function saudacao() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Bom dia'
+  if (h < 18) return 'Boa tarde'
+  return 'Boa noite'
 }
 
 /** Data no formato YYYY-MM-DD, no fuso local, para hoje ou para o dia anterior. */

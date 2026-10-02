@@ -83,8 +83,8 @@ export function Notificacoes() {
       quantidade: data?.documentos ?? 0,
       destino: '/documentos',
       Icone: IconeDocumento,
-      cor: '#8A5A15',
-      fundo: '#FBEEDA',
+      cor: 'rgb(var(--c-fg-warn))',
+      fundo: 'rgb(var(--c-bg-warn))',
     },
     {
       chave: 'fila',
@@ -93,8 +93,8 @@ export function Notificacoes() {
       quantidade: data?.fila ?? 0,
       destino: '/alocacao',
       Icone: IconeAlocacao,
-      cor: '#C4633A',
-      fundo: '#F4EAE1',
+      cor: 'rgb(var(--c-accent))',
+      fundo: 'rgb(var(--c-bg-accent))',
     },
     {
       chave: 'sem_rota',
@@ -103,8 +103,8 @@ export function Notificacoes() {
       quantidade: data?.semRota ?? 0,
       destino: '/alocacao',
       Icone: IconeAlocacao,
-      cor: '#9E3E3E',
-      fundo: '#FBECEC',
+      cor: 'rgb(var(--c-danger))',
+      fundo: 'rgb(var(--c-bg-danger))',
     },
     {
       chave: 'lotadas',
@@ -113,8 +113,8 @@ export function Notificacoes() {
       quantidade: data?.lotadas ?? 0,
       destino: '/rotas',
       Icone: IconeRota,
-      cor: '#1F3A2E',
-      fundo: '#EEF1EF',
+      cor: 'rgb(var(--c-primary))',
+      fundo: 'rgb(var(--c-tint))',
     },
   ]
 
@@ -129,18 +129,21 @@ export function Notificacoes() {
         aria-expanded={aberto}
         aria-label={total > 0 ? `Notificações, ${total} pendências` : 'Notificações'}
         title="Notificações"
-        className={`relative flex h-[34px] w-[34px] items-center justify-center rounded-btn border bg-surface transition-colors ${
+        className={`relative flex h-9 w-9 items-center justify-center rounded-btn border bg-surface text-muted transition-colors hover:bg-tint hover:text-ink ${
           aberto ? 'border-primary/40' : 'border-edge hover:border-primary/30'
         }`}
       >
         <IconeSino size={15} />
         {total > 0 && (
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" />
+          <span className="absolute right-1.5 top-1.5 flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+          </span>
         )}
       </button>
 
       {aberto && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-[330px] overflow-hidden rounded-card border border-edge bg-surface shadow-[0_12px_32px_rgba(27,29,30,0.14)]">
+        <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-[330px] origin-top-right animate-surgir overflow-hidden rounded-card border border-edge bg-surface shadow-elevado">
           <div className="flex items-baseline justify-between border-b border-line px-4 py-3">
             <span className="text-[13px] font-semibold">Notificações</span>
             <span className="font-mono text-[11px] text-soft">

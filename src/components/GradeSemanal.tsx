@@ -82,7 +82,7 @@ export function GradeSemanal({
                 onChange={(e) =>
                   onChange({ ...grade, [d.numero]: { ...g, ativo: e.target.checked } })
                 }
-                className="h-3.5 w-3.5 accent-[#1F3A2E]"
+                className="h-3.5 w-3.5 accent-primary"
               />
               {d.rotulo}
             </label>

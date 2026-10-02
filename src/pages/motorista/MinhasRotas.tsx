@@ -41,7 +41,7 @@ export default function MinhasRotas() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Minhas rotas</h1>
+        <h1 className="titulo-pagina">Minhas rotas</h1>
         <div className="mt-1 text-[13px] text-muted">
           {rotas?.length ?? 0} rota(s) sob sua responsabilidade.
         </div>

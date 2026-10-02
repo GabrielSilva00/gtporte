@@ -119,7 +119,7 @@ export default function Veiculos() {
     <div>
       <div className="mb-5 flex items-end justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold">Veículos</h1>
+          <h1 className="titulo-pagina">Veículos</h1>
           <div className="mt-1 text-[13px] text-muted">
             Frota municipal · {veiculos?.length ?? 0} cadastrados · {filtrados.length} no filtro
           </div>
@@ -169,12 +169,12 @@ export default function Veiculos() {
       )}
 
       {filtrados.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="escalonado grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filtrados.map((v) => (
             <button
               key={v.id}
               onClick={() => abrirEdicao(v)}
-              className="card flex gap-3.5 p-4 text-left transition-colors hover:border-primary/30"
+              className="card card-interativo flex gap-3.5 p-4 text-left"
             >
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[10px] bg-tint text-primary">
                 <IconeVeiculo size={26} strokeWidth={1.5} />

@@ -150,7 +150,7 @@ export default function MinhaRota() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">
+        <h1 className="titulo-pagina">
           Olá, {estudante.nome.split(' ')[0]}
         </h1>
         <div className="mt-1 text-[13px] text-muted">{dataExtenso()}</div>
@@ -183,7 +183,7 @@ export default function MinhaRota() {
           <span className="mt-px shrink-0 text-warn">
             <IconeRelogio size={16} />
           </span>
-          <div className="text-[12.5px] leading-relaxed" style={{ color: '#8A5A15' }}>
+          <div className="text-[12.5px] leading-relaxed text-fg-warn">
             {estudante.status_documental === 'rejeitado' ? (
               <>
                 Um ou mais documentos foram <b>rejeitados</b>. Veja o motivo na aba{' '}

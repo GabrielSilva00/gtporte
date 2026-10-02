@@ -4,11 +4,14 @@ import { useOcupacaoRotas } from '../hooks/useCadastros'
 import { mensagemErro, supabase } from '../lib/supabase'
 import { hora, percentual } from '../lib/format'
 import { Avatar } from '../components/ui/Avatar'
+import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
+import { HorarioRota } from '../components/ui/HorarioRota'
+import { NumeroAnimado } from '../components/ui/Numero'
 import { Modal } from '../components/ui/Modal'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { useToast } from '../components/ui/Toast'
 import { CarregandoCards, ErroCarregamento } from '../components/ui/Estados'
-import { IconeAlerta, IconeCheck, IconeRecarregar, IconeRelogio, IconeSeta } from '../components/icons'
+import { IconeAlerta, IconeCheck, IconeChevron, IconeRecarregar, IconeRelogio } from '../components/icons'
 import type {
   Alocacao as AlocacaoTipo,
   OcupacaoRota,
@@ -174,26 +177,27 @@ export default function Alocacao() {
     return { alocado, fila: fila.length, semRota: semRota.length }
   }, [porRota, fila, semRota])
 
+  const totalGeral = totais.alocado + totais.fila + totais.semRota
   const indicadores = [
     {
-      valor: executar.isPending ? '…' : String(totais.alocado),
+      valor: totais.alocado,
       rotulo: 'alocados com sucesso',
-      bg: '#EAF3EC',
-      fg: '#2E7D5A',
+      classe: 'bg-bg-success text-success',
+      barra: 'bg-success',
       Icone: IconeCheck,
     },
     {
-      valor: executar.isPending ? '…' : String(totais.fila),
-      rotulo: 'fila de espera',
-      bg: '#FBEEDA',
-      fg: '#B8862B',
+      valor: totais.fila,
+      rotulo: 'na fila de espera',
+      classe: 'bg-bg-warn text-warn',
+      barra: 'bg-warn',
       Icone: IconeRelogio,
     },
     {
-      valor: executar.isPending ? '…' : String(totais.semRota),
+      valor: totais.semRota,
       rotulo: 'sem rota compatível',
-      bg: '#FBECEC',
-      fg: '#9E3E3E',
+      classe: 'bg-bg-danger text-danger',
+      barra: 'bg-danger',
       Icone: IconeAlerta,
     },
   ]
@@ -211,47 +215,50 @@ export default function Alocacao() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold">Alocação</h1>
-          <div className="mt-1 text-[13px] text-muted">
-            Distribui estudantes nas rotas compatíveis com sua grade respeitando a capacidade
-            dos veículos.
-          </div>
-        </div>
-        <button
-          onClick={() => executar.mutate()}
-          disabled={executar.isPending}
-          className="btn-primary shrink-0 px-[18px] py-2.5"
-        >
-          <span
-            className="transition-transform duration-[1500ms]"
-            style={{ transform: executar.isPending ? 'rotate(360deg)' : 'rotate(0deg)' }}
+      <CabecalhoPagina
+        secao="Operação"
+        titulo="Alocação"
+        descricao="Distribui estudantes nas rotas compatíveis com sua grade respeitando a capacidade dos veículos."
+        acoes={
+          <button
+            onClick={() => executar.mutate()}
+            disabled={executar.isPending}
+            className="btn-primary px-[18px] py-2.5"
           >
-            <IconeRecarregar size={15} />
-          </span>
-          {executar.isPending ? 'Processando…' : 'Executar alocação'}
-        </button>
-      </div>
+            <span className={executar.isPending ? 'animate-spin' : ''}>
+              <IconeRecarregar size={15} />
+            </span>
+            {executar.isPending ? 'Processando…' : 'Executar alocação'}
+          </button>
+        }
+      />
 
       {resultado && (
-        <div className="mb-4 rounded-card bg-tint px-4 py-2.5 font-mono text-[11.5px] text-muted">
+        <div className="mb-4 flex animate-entrada items-center gap-2 rounded-card border border-success/25 bg-bg-success px-4 py-2.5 font-mono text-[11.5px] text-success">
+          <IconeCheck size={14} />
           Última execução: {resultado.duracao_ms} ms · limite RNF03: 10.000 ms
         </div>
       )}
 
-      <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
-        {indicadores.map(({ valor, rotulo, bg, fg, Icone }) => (
-          <div key={rotulo} className="card flex items-center gap-3 p-4">
-            <div
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-[9px]"
-              style={{ background: bg, color: fg }}
-            >
-              <Icone size={18} />
+      <div className="escalonado mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+        {indicadores.map(({ valor, rotulo, classe, barra, Icone }) => (
+          <div key={rotulo} className="card card-interativo overflow-hidden p-4">
+            <div className="flex items-center gap-3">
+              <div className={`flex h-10 w-10 items-center justify-center rounded-[10px] ${classe}`}>
+                <Icone size={18} />
+              </div>
+              <div>
+                <div className="text-[24px] font-semibold leading-tight tracking-[-0.02em]">
+                  {executar.isPending ? '…' : <NumeroAnimado valor={valor} />}
+                </div>
+                <div className="text-[11.5px] text-muted">{rotulo}</div>
+              </div>
             </div>
-            <div>
-              <div className="text-[22px] font-semibold">{valor}</div>
-              <div className="text-[11.5px] text-muted">{rotulo}</div>
+            <div className="mt-3 h-1 overflow-hidden rounded-full bg-tint">
+              <div
+                className={`h-full origin-left animate-crescer rounded-full transition-[width] duration-500 ${barra}`}
+                style={{ width: `${percentual(valor, totalGeral)}%` }}
+              />
             </div>
           </div>
         ))}
@@ -262,15 +269,21 @@ export default function Alocacao() {
 
       {/* ---------------- Rotas ---------------- */}
       {ocupacoes && (
-        <div className="card mb-3.5 p-[18px]">
-          <div className="mb-3.5 flex items-baseline justify-between">
-            <div className="text-[14.5px] font-semibold">Rotas</div>
-            <div className="text-[12px] text-muted">
-              Clique em uma rota para ver os estudantes alocados
+        <div className="card mb-3.5 animate-entrada p-[18px]">
+          <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
+            <div className="text-[15px] font-semibold">Rotas</div>
+            <div className="flex items-center gap-3 text-[11.5px] text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-[7px] w-[7px] rounded-full bg-success" /> partida
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-[7px] w-[7px] rounded-full border-[1.5px] border-accent" /> retorno
+              </span>
+              <span className="hidden sm:inline">· clique para ver os estudantes</span>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="escalonado flex flex-col gap-2">
             {rotasAtivas.map((o) => (
               <CartaoRota
                 key={o.rota_id}
@@ -297,14 +310,14 @@ export default function Alocacao() {
         <ListaPendencia
           titulo="Fila de espera"
           descricao="Há rota compatível com a grade, mas o veículo está sem vaga."
-          cor="#B8862B"
+          tom="warn"
           itens={fila}
           onSelecionar={abrirCartao}
         />
         <ListaPendencia
           titulo="Sem rota compatível"
           descricao="Nenhuma rota atende a universidade e o horário de aulas."
-          cor="#9E3E3E"
+          tom="danger"
           itens={semRota}
           onSelecionar={abrirCartao}
         />
@@ -355,7 +368,7 @@ export default function Alocacao() {
       >
         {selecionado && (
           <div className="flex flex-col gap-3.5">
-            <div className="flex items-center gap-3 rounded-btn bg-tint px-3.5 py-3">
+            <div className="flex items-center gap-3 rounded-btn border border-line bg-panel px-3.5 py-3">
               <Avatar nome={selecionado.estudante?.nome ?? '?'} tamanho={38} />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-medium">{selecionado.estudante?.nome}</div>
@@ -365,7 +378,15 @@ export default function Alocacao() {
               </div>
               <div className="shrink-0 text-right text-[11.5px]">
                 <div className="text-soft">Situação atual</div>
-                <div className="font-medium">
+                <div
+                  className={`mt-0.5 inline-block rounded-full px-2 py-0.5 font-medium ${
+                    selecionado.rota
+                      ? 'bg-primary/10 text-primary'
+                      : selecionado.situacao === 'sem_rota'
+                        ? 'bg-bg-danger text-danger'
+                        : 'bg-bg-warn text-fg-warn'
+                  }`}
+                >
                   {selecionado.rota
                     ? selecionado.rota.codigo
                     : selecionado.situacao === 'sem_rota'
@@ -376,7 +397,10 @@ export default function Alocacao() {
             </div>
 
             {selecionado.motivo && (
-              <div className="rounded-btn bg-tint px-3.5 py-2.5 text-[12px] text-muted">
+              <div className="flex gap-2 rounded-btn bg-bg-warn px-3.5 py-2.5 text-[12px] text-fg-warn">
+                <span className="mt-px shrink-0">
+                  <IconeAlerta size={14} />
+                </span>
                 {selecionado.motivo}
               </div>
             )}
@@ -433,30 +457,55 @@ function CartaoRota({
   const pct = percentual(alocados.length, rota.capacidade_maxima)
   const restam = rota.capacidade_maxima - alocados.length
 
+  const corRestam = restam <= 0 ? 'text-danger' : pct >= 80 ? 'text-warn' : 'text-success'
+
   return (
-    <div className={`rounded-[10px] border transition-colors ${aberta ? 'border-primary/30 bg-panel' : 'border-line'}`}>
+    <div
+      className={`overflow-hidden rounded-[11px] border transition-all duration-200 ${
+        aberta
+          ? 'border-primary/30 bg-panel shadow-card'
+          : 'border-line hover:border-edge hover:bg-panel'
+      }`}
+    >
       <button
         onClick={onAlternar}
         aria-expanded={aberta}
         className="flex w-full items-center gap-3.5 px-3.5 py-3 text-left"
       >
         <span
-          className="shrink-0 text-soft transition-transform"
-          style={{ transform: aberta ? 'rotate(90deg)' : 'rotate(0deg)' }}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+            aberta ? 'rotate-0 bg-primary text-primary-fg' : '-rotate-90 bg-tint text-muted'
+          }`}
         >
-          <IconeSeta size={15} />
+          <IconeChevron size={13} />
         </span>
 
-        <div className="w-[52px] shrink-0 font-mono text-[13px] font-semibold text-primary">
+        <div className="shrink-0 rounded-md bg-primary/10 px-2 py-1 font-mono text-[12px] font-semibold text-primary">
           {rota.codigo}
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-medium">{rota.nome}</div>
-          <div className="mt-px font-mono text-[11px] text-soft">
-            {hora(rota.horario_partida)} → {hora(rota.horario_retorno)} · {rota.motorista}
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-soft">
+            <HorarioRota partida={rota.horario_partida} retorno={rota.horario_retorno} />
+            <span className="truncate">{rota.motorista}</span>
           </div>
         </div>
+
+        {alocados.length > 0 && (
+          <div className="hidden shrink-0 -space-x-2 lg:flex">
+            {alocados.slice(0, 4).map((a) => (
+              <span key={a.id} className="rounded-full ring-2 ring-surface">
+                <Avatar nome={a.estudante?.nome ?? '?'} tamanho={24} />
+              </span>
+            ))}
+            {alocados.length > 4 && (
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-tint font-mono text-[9.5px] text-muted ring-2 ring-surface">
+                +{alocados.length - 4}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="hidden w-[90px] shrink-0 sm:block">
           <ProgressBar percentual={pct} altura={5} />
@@ -467,17 +516,14 @@ function CartaoRota({
             {alocados.length}
             <span className="text-muted">/{rota.capacidade_maxima}</span>
           </div>
-          <div
-            className="text-[10.5px]"
-            style={{ color: restam <= 0 ? '#9E3E3E' : pct >= 80 ? '#B8862B' : '#2E7D5A' }}
-          >
+          <div className={`text-[10.5px] ${corRestam}`}>
             {restam > 0 ? `restam ${restam}` : 'sem vaga'}
           </div>
         </div>
       </button>
 
       {aberta && (
-        <div className="border-t border-line px-3.5 py-3">
+        <div className="animate-entrada border-t border-line px-3.5 py-3">
           {alocados.length === 0 ? (
             <div className="py-4 text-center text-[12px] text-muted">
               Nenhum estudante alocado nesta rota.
@@ -503,28 +549,39 @@ function CartaoRota({
 }
 
 /** Fila de espera / sem rota compatível, listadas abaixo das rotas. */
+const TOM = {
+  warn: { texto: 'text-warn', fundo: 'bg-bg-warn', faixa: 'bg-warn', Icone: IconeRelogio },
+  danger: { texto: 'text-danger', fundo: 'bg-bg-danger', faixa: 'bg-danger', Icone: IconeAlerta },
+} as const
+
 function ListaPendencia({
   titulo,
   descricao,
-  cor,
+  tom,
   itens,
   onSelecionar,
 }: {
   titulo: string
   descricao: string
-  cor: string
+  tom: keyof typeof TOM
   itens: AlocacaoTipo[]
   onSelecionar: (a: AlocacaoTipo) => void
 }) {
+  const { texto, fundo, faixa, Icone } = TOM[tom]
   return (
-    <div className="card p-[18px]">
-      <div className="mb-1 flex items-baseline justify-between">
-        <div className="text-[14.5px] font-semibold">{titulo}</div>
-        <div className="font-mono text-[13px] font-semibold" style={{ color: cor }}>
+    <div className="card animate-entrada p-[18px]">
+      <div className="mb-3 flex items-start gap-3">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${fundo} ${texto}`}>
+          <Icone size={16} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-semibold">{titulo}</div>
+          <p className="mt-0.5 text-[11.5px] text-muted">{descricao}</p>
+        </div>
+        <div className={`rounded-full px-2.5 py-0.5 font-mono text-[12.5px] font-semibold ${fundo} ${texto}`}>
           {itens.length}
         </div>
       </div>
-      <p className="mb-3 text-[11.5px] text-muted">{descricao}</p>
 
       <div className="flex max-h-[320px] flex-col gap-1.5 overflow-y-auto">
         {itens.map((a) => (
@@ -532,12 +589,17 @@ function ListaPendencia({
             key={a.id}
             alocacao={a}
             detalhe={a.motivo ?? 'Aguardando vaga'}
-            cor={cor}
+            faixa={faixa}
             onSelecionar={onSelecionar}
           />
         ))}
         {itens.length === 0 && (
-          <div className="py-6 text-center text-[11.5px] text-muted">Nenhuma pendência.</div>
+          <div className="flex flex-col items-center gap-1.5 py-6 text-center text-[11.5px] text-muted">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-bg-success text-success">
+              <IconeCheck size={14} />
+            </span>
+            Nenhuma pendência.
+          </div>
         )}
       </div>
     </div>
@@ -547,12 +609,13 @@ function ListaPendencia({
 function LinhaEstudante({
   alocacao,
   detalhe,
-  cor,
+  faixa,
   onSelecionar,
 }: {
   alocacao: AlocacaoTipo
   detalhe: string
-  cor?: string
+  /** Classe de cor da faixa lateral; sem ela, a cor indica a origem da alocação. */
+  faixa?: string
   onSelecionar: (a: AlocacaoTipo) => void
 }) {
   const manual = alocacao.origem === 'manual'
@@ -560,20 +623,27 @@ function LinhaEstudante({
   return (
     <button
       onClick={() => onSelecionar(alocacao)}
-      className="flex items-center gap-2.5 rounded-field border border-edge bg-surface px-2.5 py-2 text-left transition-colors hover:border-primary/40 hover:bg-bg"
+      className="group flex items-center gap-2.5 rounded-field border border-edge bg-surface px-2.5 py-2 text-left transition-all duration-150 hover:-translate-y-px hover:border-primary/40 hover:shadow-card"
       title="Abrir opções de alocação"
     >
       <span
-        className="h-[26px] w-[5px] shrink-0 rounded-full"
-        style={{ background: cor ?? (manual ? '#C4633A' : '#1F3A2E') }}
+        className={`h-[26px] w-1 shrink-0 rounded-full ${faixa ?? (manual ? 'bg-accent' : 'bg-primary')}`}
       />
+      <Avatar nome={alocacao.estudante?.nome ?? '?'} tamanho={26} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[12px] font-medium">{alocacao.estudante?.nome ?? '—'}</div>
         <div className="truncate text-[10.5px] text-soft">{detalhe}</div>
       </div>
       {manual && (
-        <span className="shrink-0 font-mono text-3xs uppercase tracking-wide text-accent">man</span>
+        <span className="shrink-0 rounded-full bg-bg-accent px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-accent">
+          manual
+        </span>
       )}
+      <span className="shrink-0 text-soft opacity-0 transition-opacity group-hover:opacity-100">
+        <span className="inline-block -rotate-90">
+          <IconeChevron size={12} />
+        </span>
+      </span>
     </button>
   )
 }

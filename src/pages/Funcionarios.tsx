@@ -4,6 +4,7 @@ import { emailDeAcesso, mensagemErro, supabase, supabaseCadastro } from '../lib/
 import { dataHoraBR } from '../lib/format'
 import { CATEGORIAS, PAGINAS_CONCEDIVEIS, type ChavePagina } from '../lib/paginas'
 import { Avatar } from '../components/ui/Avatar'
+import { NumeroAnimado } from '../components/ui/Numero'
 import { Badge, StatusPonto } from '../components/ui/Badge'
 import { Modal } from '../components/ui/Modal'
 import { CarregandoTabela, ErroCarregamento } from '../components/ui/Estados'
@@ -12,10 +13,10 @@ import { IconeChave, IconeEngrenagem, IconeInfo, IconeMais, IconeMotorista, Icon
 import { ROTULO_TIPO_PERFIL, type Perfil, type TipoPerfil } from '../lib/types'
 
 const BADGE_PERFIL: Record<TipoPerfil, { bg: string; fg: string }> = {
-  admin: { bg: '#EEF1EF', fg: '#1F3A2E' },
-  operador: { bg: '#F4EAE1', fg: '#8A5A15' },
-  motorista: { bg: '#EAF3EC', fg: '#2E7D5A' },
-  estudante: { bg: '#EEF1EF', fg: '#6B7570' },
+  admin: { bg: 'rgb(var(--c-tint))', fg: 'rgb(var(--c-primary))' },
+  operador: { bg: 'rgb(var(--c-bg-accent))', fg: 'rgb(var(--c-fg-warn))' },
+  motorista: { bg: 'rgb(var(--c-bg-success))', fg: 'rgb(var(--c-success))' },
+  estudante: { bg: 'rgb(var(--c-tint))', fg: 'rgb(var(--c-muted))' },
 }
 
 const FORM_VAZIO = {
@@ -244,9 +245,9 @@ export default function Funcionarios() {
   }
 
   const cards = [
-    { valor: contadores.admin, rotulo: 'administradores', Icone: IconeEngrenagem, bg: '#EEF1EF', fg: '#1F3A2E' },
-    { valor: contadores.operador, rotulo: 'operadores', Icone: IconeRelogio, bg: '#F4EAE1', fg: '#C4633A' },
-    { valor: contadores.motorista, rotulo: 'motoristas', Icone: IconeMotorista, bg: '#EAF3EC', fg: '#2E7D5A' },
+    { valor: contadores.admin, rotulo: 'administradores', Icone: IconeEngrenagem, bg: 'rgb(var(--c-tint))', fg: 'rgb(var(--c-primary))' },
+    { valor: contadores.operador, rotulo: 'operadores', Icone: IconeRelogio, bg: 'rgb(var(--c-bg-accent))', fg: 'rgb(var(--c-accent))' },
+    { valor: contadores.motorista, rotulo: 'motoristas', Icone: IconeMotorista, bg: 'rgb(var(--c-bg-success))', fg: 'rgb(var(--c-success))' },
   ]
 
   // Administrador enxerga tudo por definição; motorista não usa este painel.
@@ -259,7 +260,7 @@ export default function Funcionarios() {
     <div>
       <div className="mb-1.5 flex items-end justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold">Funcionários &amp; acessos</h1>
+          <h1 className="titulo-pagina">Funcionários &amp; acessos</h1>
           <div className="mt-1 text-[13px] text-muted">
             O perfil define o que cada usuário enxerga no sistema (RF20).
           </div>
@@ -270,17 +271,19 @@ export default function Funcionarios() {
         </button>
       </div>
 
-      <div className="my-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="escalonado my-5 grid grid-cols-1 gap-3 md:grid-cols-3">
         {cards.map(({ valor, rotulo, Icone, bg, fg }) => (
-          <div key={rotulo} className="card flex items-center gap-3 p-4">
+          <div key={rotulo} className="card card-interativo flex items-center gap-3 p-4">
             <div
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-[9px]"
+              className="flex h-10 w-10 items-center justify-center rounded-[10px]"
               style={{ background: bg, color: fg }}
             >
               <Icone size={18} />
             </div>
             <div>
-              <div className="text-[20px] font-semibold">{valor}</div>
+              <div className="text-[24px] font-semibold leading-tight tracking-[-0.02em]">
+                <NumeroAnimado valor={valor} />
+              </div>
               <div className="text-[11.5px] text-muted">{rotulo}</div>
             </div>
           </div>
@@ -329,7 +332,7 @@ export default function Funcionarios() {
                   </td>
                   <td className="td">
                     <StatusPonto
-                      cor={p.ativo ? '#2E7D5A' : '#6B7570'}
+                      cor={p.ativo ? 'rgb(var(--c-success))' : 'rgb(var(--c-muted))'}
                       texto={p.ativo ? 'Ativo' : 'Inativo'}
                     />
                   </td>
@@ -622,7 +625,7 @@ function GradePermissoes({
                     type="checkbox"
                     checked={liberadas.has(chave)}
                     onChange={() => onAlternar(chave)}
-                    className="h-3.5 w-3.5 accent-[#1F3A2E]"
+                    className="h-3.5 w-3.5 accent-primary"
                   />
                   <span className="text-soft">
                     <Icone size={14} />
