@@ -1,0 +1,149 @@
+@startuml der-comunicacao
+!include estilo.iuml
+hide circle
+hide empty members
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 28
+skinparam ranksep 45
+skinparam entity {
+  BackgroundColor<<ref>> #EDEDED
+  BorderColor<<ref>> #A6A6A6
+  HeaderBackgroundColor<<ref>> #EDEDED
+}
+
+entity conversa {
+  * <b>id</b> : uuid <<PK>>
+  --
+  rota_id : uuid <<FK>>
+  estudante_id : uuid <<FK>>
+  motivo_id : uuid <<FK>>
+  * tipo : conversa_tipo
+  destino : conversa_destino
+  * situacao : conversa_situacao
+  * ultima_em : timestamptz
+  <i>… mais 2 colunas</i>
+}
+entity conversa_mensagem {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * conversa_id : uuid <<FK>>
+  autor_id : uuid <<FK>>
+  * corpo : text
+  * eh_bot : boolean
+  * criado_em : timestamptz
+}
+entity conversa_leitura {
+  * <b>conversa_id</b> : uuid <<PK>>
+  * <b>perfil_id</b> : uuid <<PK>>
+  --
+  * lida_ate : timestamptz
+}
+entity motivo_conversa {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * destino : conversa_destino
+  * titulo : text
+  * ordem : smallint
+  <i>… mais 3 colunas</i>
+}
+entity mensagem {
+  * <b>id</b> : uuid <<PK>>
+  --
+  remetente_id : uuid <<FK>>
+  destinatario_id : uuid <<FK>>
+  responde_a : uuid <<FK>>
+  * tipo : mensagem_tipo
+  motivo : mensagem_motivo
+  * status : mensagem_status
+  * assunto : text
+  expira_em : timestamptz
+  <i>… mais 3 colunas</i>
+}
+entity mensagem_modelo {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * titulo : text
+  * automatica : boolean
+  evento : text
+  <i>… mais 3 colunas</i>
+}
+entity comunicado {
+  * <b>id</b> : uuid <<PK>>
+  --
+  rota_id : uuid <<FK>>
+  universidade_id : uuid <<FK>>
+  autor_id : uuid <<FK>>
+  * titulo : text
+  * alcance : comunicado_alcance
+  * prioridade : comunicado_prioridade
+  expira_em : timestamptz
+  <i>… mais 4 colunas</i>
+}
+entity aviso_rota {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * rota_id : uuid <<FK>>
+  autor_id : uuid <<FK>>
+  * mensagem : text
+  <i>… mais 1 colunas</i>
+}
+entity notificacao {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * perfil_id : uuid <<FK>>
+  * tipo : text
+  * titulo : text
+  * urgente : boolean
+  lida_em : timestamptz
+  <i>… mais 3 colunas</i>
+}
+entity push_inscricao {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * perfil_id : uuid <<FK>>
+  * endpoint : text
+  <i>… mais 3 colunas</i>
+}
+entity log_administrativo {
+  * <b>id</b> : uuid <<PK>>
+  --
+  perfil_id : uuid <<FK>>
+  * acao : text
+  * entidade : text
+  detalhe : jsonb
+  * criado_em : timestamptz
+  <i>… mais 1 colunas</i>
+}
+entity estudante <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+entity perfil <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+entity rota <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+entity universidade <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+
+log_administrativo }o--o| perfil
+aviso_rota }o--|| rota
+aviso_rota }o--o| perfil
+mensagem }o--o| perfil
+mensagem }o--o| perfil
+mensagem }o--o| mensagem
+comunicado }o--o| rota
+comunicado }o--o| universidade
+comunicado }o--o| perfil
+conversa }o--o| rota
+conversa }o--o| estudante
+conversa_mensagem }o--|| conversa
+conversa_mensagem }o--o| perfil
+conversa }o--o| motivo_conversa
+notificacao }o--|| perfil
+push_inscricao }o--|| perfil
+conversa_leitura }o--|| conversa
+conversa_leitura }o--|| perfil
+@enduml

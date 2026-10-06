@@ -1,0 +1,67 @@
+' Estilo comum dos diagramas UML do relatório técnico (RT-TDS).
+skinparam dpi 200
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #44546A
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #44546A
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #C9A227
+skinparam NoteFontSize 10
+
+skinparam actor {
+  BorderColor #1F4E79
+  BackgroundColor #DEEAF6
+  FontStyle bold
+}
+skinparam usecase {
+  BorderColor #1F4E79
+  BackgroundColor #F3F7FB
+  FontSize 11
+}
+skinparam rectangle {
+  BorderColor #1F4E79
+  FontStyle bold
+}
+skinparam package {
+  BorderColor #8497B0
+  BackgroundColor #FAFBFD
+  FontColor #1F4E79
+}
+skinparam class {
+  BorderColor #1F4E79
+  BackgroundColor #F3F7FB
+  HeaderBackgroundColor #DEEAF6
+  AttributeFontSize 10
+  FontStyle bold
+}
+skinparam entity {
+  BorderColor #1F4E79
+  BackgroundColor #F3F7FB
+}
+skinparam sequence {
+  ParticipantBorderColor #1F4E79
+  ParticipantBackgroundColor #DEEAF6
+  ActorBorderColor #1F4E79
+  ActorBackgroundColor #DEEAF6
+  LifeLineBorderColor #8497B0
+  LifeLineBackgroundColor #F3F7FB
+  GroupBorderColor #8497B0
+  GroupBackgroundColor #FAFBFD
+  BoxBorderColor #8497B0
+}
+skinparam node {
+  BorderColor #1F4E79
+  BackgroundColor #F3F7FB
+}
+skinparam database {
+  BorderColor #385723
+  BackgroundColor #E2EFDA
+}
+skinparam artifact {
+  BorderColor #8497B0
+  BackgroundColor #FFFFFF
+}

@@ -1,0 +1,105 @@
+@startuml classes-cadastro
+!include estilo.iuml
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 50
+
+class Perfil {
+  nome: texto
+  email: texto
+  login: texto
+  tipo: TipoPerfil
+  ativo: booleano
+  --
+  entrar()
+  minhasPaginas(): lista
+}
+class PermissaoPagina {
+  pagina: texto
+}
+class Estudante {
+  prontuario: texto
+  cpf: texto
+  curso: texto
+  periodo: texto
+  perfilUso: PerfilUso
+  statusDocumental: StatusDocumental
+  --
+  enviarDocumento(tipo, arquivo)
+  solicitarAlteracaoCadastral(campo, valor)
+}
+class Motorista {
+  cnh: texto
+  categoriaCnh: texto
+  validadeCnh: data
+  vinculo: texto
+  situacao: texto
+  statusDocumental: StatusDocumental
+  --
+  enviarDocumento(tipo, arquivo)
+}
+class Universidade {
+  nome: texto
+  endereco: texto
+  latitude, longitude: real
+  raioAvisoM: inteiro
+}
+class Cidade {
+  nome: texto
+  uf: texto
+}
+class GradeHoraria {
+  diaSemana: inteiro
+  horaInicio: hora
+  horaFim: hora
+}
+class Documento {
+  tipo: rg | cpf | matricula
+       | residencia
+  arquivo: texto
+  status: StatusDocumental
+  observacao: texto
+  --
+  aprovar()
+  rejeitar(motivo)
+}
+class DocumentoMotorista {
+  tipo: cnh | aso | toxicologico
+       | certificado | outro
+  validade: data
+  status: StatusDocumental
+  --
+  aprovar()
+  rejeitar(motivo)
+}
+enum TipoPerfil {
+  admin
+  operador
+  motorista
+  estudante
+}
+enum PerfilUso {
+  ida_volta
+  somente_ida
+  somente_volta
+}
+enum StatusDocumental {
+  pendente
+  aprovado
+  rejeitado
+}
+
+Perfil "1" -right- "0..*" PermissaoPagina : libera >
+Perfil "1" -down- "0..1" Estudante : identifica >
+Perfil "1" -down- "0..1" Motorista : identifica >
+Estudante "0..*" -left- "1" Universidade : estuda em >
+Universidade "0..*" -down- "1" Cidade
+Estudante "1" *-down- "0..*" Documento
+Estudante "1" *-down- "0..*" GradeHoraria
+Motorista "1" *-down- "0..*" DocumentoMotorista
+TipoPerfil -[hidden]down- PerfilUso
+PerfilUso -[hidden]down- StatusDocumental
+PermissaoPagina -[hidden]right- TipoPerfil
+@enduml

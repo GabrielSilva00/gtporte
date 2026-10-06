@@ -1,0 +1,47 @@
+@startuml sequencia-embarque-offline
+!include estilo.iuml
+autonumber "<b>0."
+skinparam maxMessageSize 150
+hide footbox
+skinparam ParticipantPadding 4
+skinparam BoxPadding 4
+
+actor "Motorista" as M
+participant "App do Motorista\n(tela Check-in)" as App
+participant "Fila offline\n(localStorage)" as Fila
+participant "Supabase\nAPI REST" as API
+database "PostgreSQL\nconfirmar_presenca()" as DB
+
+M -> App : lê o QR Code ou busca o estudante
+App -> App : marca "embarcou" na lista\n(atualização otimista)
+App -> Fila : enfileirar(confirmar, estudante, trecho, data)
+Fila -> Fila : juntar(): confirmar + desfazer\ndo mesmo aluno se anulam
+
+alt aparelho com internet
+  App -> Fila : sincronizar()
+  Fila -> API : rpc confirmar_presenca(estudante, trecho, data)
+  API -> DB : executa com o JWT do motorista
+  DB -> DB : RLS e regra: o aluno é da rota\ndo motorista naquele dia?
+  DB --> API : grava embarque_ida_em / embarque_volta_em
+  API --> Fila : 200 OK
+  Fila -> Fila : remove o item da fila
+  Fila --> App : lista conferida
+else sem internet
+  Fila --> App : falha de rede: o item fica na fila
+  App --> M : "Aguardando internet" ao lado do nome
+  ... a conexão volta (evento online) ...
+  App -> Fila : sincronizar()
+  Fila -> API : envia os itens na ordem em que foram feitos
+  API -> DB : rpc confirmar_presenca(...)
+  DB --> API : OK
+  API --> Fila : 200 OK
+  Fila --> App : fila vazia
+end
+App --> M : aviso "Embarque sincronizado"
+
+note over App, Fila
+  Posições de GPS não entram na fila: enviadas
+  atrasadas, disparariam o aviso de "ônibus
+  chegando" fora de hora.
+end note
+@enduml

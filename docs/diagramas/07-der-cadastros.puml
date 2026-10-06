@@ -1,0 +1,211 @@
+@startuml der-cadastros
+!include estilo.iuml
+hide circle
+hide empty members
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 28
+skinparam ranksep 45
+skinparam entity {
+  BackgroundColor<<ref>> #EDEDED
+  BorderColor<<ref>> #A6A6A6
+  HeaderBackgroundColor<<ref>> #EDEDED
+}
+
+entity perfil {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * nome : text
+  * email : text
+  login : text
+  * tipo : tipo_perfil
+  * ativo : boolean
+  <i>… mais 4 colunas</i>
+}
+entity permissao_pagina {
+  * <b>perfil_id</b> : uuid <<PK>>
+  * <b>pagina</b> : text <<PK>>
+  --
+  <i>… mais 1 colunas</i>
+}
+entity estudante {
+  * <b>id</b> : uuid <<PK>>
+  --
+  perfil_id : uuid <<FK>>
+  * universidade_id : uuid <<FK>>
+  * cidade_id : uuid <<FK>>
+  * nome : text
+  * prontuario : text
+  * cpf : text
+  curso : text
+  * perfil_uso : perfil_uso
+  * status_documental : status_documental
+  periodo_tipo : periodo_tipo
+  periodo_numero : smallint
+  * ativo : boolean
+  <i>… mais 8 colunas</i>
+}
+entity motorista {
+  * <b>id</b> : uuid <<PK>>
+  --
+  perfil_id : uuid <<FK>>
+  cidade_id : uuid <<FK>>
+  * nome : text
+  cpf : text
+  * cnh : text
+  * categoria_cnh : text
+  validade_cnh : date
+  vinculo : vinculo_motorista
+  * situacao : situacao_motorista
+  * status_documental : status_documental
+  <i>… mais 30 colunas</i>
+}
+entity documento {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * estudante_id : uuid <<FK>>
+  revisado_por : uuid <<FK>>
+  * tipo : tipo_documento
+  * storage_path : text
+  * status : status_documental
+  observacao : text
+  revisado_em : timestamptz
+  <i>… mais 2 colunas</i>
+}
+entity documento_motorista {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * motorista_id : uuid <<FK>>
+  revisado_por : uuid <<FK>>
+  * tipo : tipo_documento_motorista
+  * storage_path : text
+  validade : date
+  * status : status_documental
+  <i>… mais 4 colunas</i>
+}
+entity motorista_curso {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * motorista_id : uuid <<FK>>
+  * tipo : tipo_curso_motorista
+  descricao : text
+  validade : date
+  <i>… mais 3 colunas</i>
+}
+entity motorista_contato_emergencia {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * motorista_id : uuid <<FK>>
+  * nome : text
+  parentesco : text
+  * telefone : text
+  <i>… mais 1 colunas</i>
+}
+entity universidade {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * cidade_id : uuid <<FK>>
+  * nome : text
+  latitude : float8
+  longitude : float8
+  * raio_aviso_m : integer
+  * ativa : boolean
+  <i>… mais 7 colunas</i>
+}
+entity cidade {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * nome : text
+  * uf : char
+  <i>… mais 1 colunas</i>
+}
+entity grade_horaria {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * estudante_id : uuid <<FK>>
+  * dia_semana : smallint
+  * hora_inicio : time
+  * hora_fim : time
+  <i>… mais 1 colunas</i>
+}
+entity alteracao_cadastral {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * estudante_id : uuid <<FK>>
+  revisado_por : uuid <<FK>>
+  * campo : text
+  valor_anterior : text
+  valor_novo : text
+  * status : alteracao_status
+  <i>… mais 3 colunas</i>
+}
+entity alteracao_grade {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * estudante_id : uuid <<FK>>
+  revisado_por : uuid <<FK>>
+  * grade : jsonb
+  * status : alteracao_status
+  <i>… mais 3 colunas</i>
+}
+entity organizacao {
+  * <b>id</b> : uuid <<PK>>
+  --
+  cidade_id : uuid <<FK>>
+  atualizado_por : uuid <<FK>>
+  razao_social : text
+  cnpj : text
+  contrato_numero : text
+  periodo_letivo_inicio : date
+  periodo_letivo_fim : date
+  <i>… mais 73 colunas</i>
+}
+entity organizacao_universidade {
+  * <b>organizacao_id</b> : uuid <<PK>>
+  * <b>universidade_id</b> : uuid <<PK>>
+  --
+  convenio : text
+  vigencia_inicio : date
+  vigencia_fim : date
+  <i>… mais 1 colunas</i>
+}
+entity organizacao_abrangencia {
+  * <b>organizacao_id</b> : uuid <<PK>>
+  * <b>cidade_id</b> : uuid <<PK>>
+  --
+  observacao : text
+  <i>… mais 1 colunas</i>
+}
+entity configuracao_sistema {
+  * <b>chave</b> : text <<PK>>
+  --
+  * valor : text
+  descricao : text
+  <i>… mais 1 colunas</i>
+}
+
+universidade }o--|| cidade
+estudante |o--o| perfil
+estudante }o--|| universidade
+estudante }o--|| cidade
+motorista |o--o| perfil
+documento }o--|| estudante
+documento }o--o| perfil
+grade_horaria }o--|| estudante
+permissao_pagina }o--|| perfil
+organizacao }o--o| cidade
+organizacao }o--o| perfil
+organizacao_universidade }o--|| organizacao
+organizacao_universidade }o--|| universidade
+organizacao_abrangencia }o--|| organizacao
+organizacao_abrangencia }o--|| cidade
+documento_motorista }o--|| motorista
+documento_motorista }o--o| perfil
+motorista }o--o| cidade
+motorista_curso }o--|| motorista
+motorista_contato_emergencia }o--|| motorista
+alteracao_cadastral }o--|| estudante
+alteracao_cadastral }o--o| perfil
+alteracao_grade }o--|| estudante
+alteracao_grade }o--o| perfil
+@enduml

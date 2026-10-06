@@ -3,7 +3,7 @@
 [![CI](https://github.com/GabrielSilva00/gtporte/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielSilva00/gtporte/actions/workflows/ci.yml)
 
 Sistema de gestão do transporte acadêmico municipal de Araçatuba/SP.
-Implementação do relatório técnico **RT-TDS-2026-008 v0.3**, com os três perfis previstos:
+Implementação do relatório técnico **RT-TDS-2026-008 v0.5** (`docs/`, diagramas em `docs/diagramas`), com os três perfis previstos:
 **administrador**, **estudante** e **motorista**.
 
 | | |

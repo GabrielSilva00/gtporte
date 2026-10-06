@@ -1,0 +1,33 @@
+@startuml sequencia-onibus-chegando
+!include estilo.iuml
+autonumber "<b>0."
+skinparam maxMessageSize 150
+hide footbox
+skinparam ParticipantPadding 4
+skinparam BoxPadding 4
+
+participant "App do Motorista\n(tela Viagem)" as Mot
+participant "Supabase\nAPI REST" as API
+database "PostgreSQL" as DB
+participant "Supabase\nRealtime" as RT
+participant "Edge Function\nenviar-push" as EF
+participant "Serviço de push\ndo navegador" as WP
+participant "App do Estudante" as Est
+
+loop a cada 15 s enquanto a viagem está ativa
+  Mot -> Mot : watchPosition() do GPS\n(tela mantida acesa)
+  Mot -> API : insert localizacao_rota(rota, lat, lng)
+  API -> DB : grava a posição
+  DB -> DB : gatilho tg_geofence_universidade:\ndistância até cada universidade da rota
+  alt ônibus entrou no raio de aviso da universidade
+    DB -> DB : registra passagem_universidade\ne chama notificar_alunos_universidade()
+    DB -> DB : insere notificacao para cada aluno\nalocado naquela universidade
+    DB -> EF : webhook de INSERT em notificacao
+    EF -> WP : Web Push (VAPID) para cada\ninscrição do aluno
+    WP --> Est : notificação "Ônibus chegando"\n(mesmo com o app fechado)
+  end
+  DB -> RT : publicação supabase_realtime\n(localizacao_rota, notificacao)
+  RT --> Est : nova posição e notificação\n(com o app aberto)
+  Est -> Est : move o ônibus no mapa (Leaflet)
+end
+@enduml

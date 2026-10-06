@@ -1,0 +1,39 @@
+@startuml sequencia-distribuicao
+!include estilo.iuml
+autonumber "<b>0."
+skinparam maxMessageSize 150
+hide footbox
+skinparam ParticipantPadding 4
+skinparam BoxPadding 4
+
+actor "Operador da\nsecretaria" as Op
+participant "Painel Administrativo\n(tela Alocação)" as Painel
+participant "Supabase\nAPI REST" as API
+database "PostgreSQL\nexecutar_distribuicao()" as DB
+
+Op -> Painel : "Executar distribuição automática"
+Painel -> API : rpc executar_distribuicao()
+API -> DB : executa com o JWT do operador
+DB -> DB : eh_staff()? senão, recusa
+DB -> DB : apaga só as alocações automáticas;\nas manuais permanecem
+loop para cada estudante aprovado (RN01) e cada dia com aula
+  DB -> DB : busca rotas que atendem a universidade\ne cujo horário é compatível com a grade (RN02)
+  DB -> DB : escolhe a partida mais próxima do\ninício das aulas (menor espera)
+  alt há vaga naquele dia (RN03)
+    DB -> DB : insere alocacao_estudante\n(situacao = alocado, origem = automatica)
+  else rota lotada
+    DB -> DB : situacao = fila_espera
+  else nenhuma rota compatível
+    DB -> DB : situacao = sem_rota
+  end
+end
+DB -> DB : registrar_log('distribuicao_automatica')
+DB --> API : resumo (alocados, fila, sem rota, duração em ms)
+API --> Painel : JSON do resumo
+Painel --> Op : mostra o resultado e a ocupação por rota
+opt ajuste manual
+  Op -> Painel : escolhe outra rota para o estudante
+  Painel -> API : rpc mover_alocacao_manual(estudante, rota_destino)
+  API -> DB : grava origem = manual
+end
+@enduml

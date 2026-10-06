@@ -1,0 +1,173 @@
+@startuml der-operacao
+!include estilo.iuml
+hide circle
+hide empty members
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 28
+skinparam ranksep 45
+skinparam entity {
+  BackgroundColor<<ref>> #EDEDED
+  BorderColor<<ref>> #A6A6A6
+  HeaderBackgroundColor<<ref>> #EDEDED
+}
+
+entity rota {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * cidade_origem_id : uuid <<FK>>
+  * cidade_destino_id : uuid <<FK>>
+  * veiculo_id : uuid <<FK>>
+  * motorista_id : uuid <<FK>>
+  * codigo : text
+  * nome : text
+  * horario_partida : time
+  * horario_retorno : time
+  * status : status_rota
+  * situacao_operacional : situacao_operacional
+  <i>… mais 4 colunas</i>
+}
+entity veiculo {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * placa : text
+  * modelo : text
+  * capacidade_maxima : smallint
+  * status : status_veiculo
+  <i>… mais 4 colunas</i>
+}
+entity parada_rota {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * rota_id : uuid <<FK>>
+  universidade_id : uuid <<FK>>
+  * ordem : smallint
+  * nome : text
+  latitude : float8
+  longitude : float8
+  minutos_partida : smallint
+  <i>… mais 3 colunas</i>
+}
+entity rota_universidade {
+  * <b>rota_id</b> : uuid <<PK>>
+  * <b>universidade_id</b> : uuid <<PK>>
+  --
+  <i>… mais 1 colunas</i>
+}
+entity alocacao_estudante {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * estudante_id : uuid <<FK>>
+  rota_id : uuid <<FK>>
+  dia_semana : smallint
+  * situacao : situacao_alocacao
+  * origem : origem_alocacao
+  * ativa : boolean
+  <i>… mais 3 colunas</i>
+}
+entity presenca {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * alocacao_id : uuid <<FK>>
+  * data : date
+  checkin_aluno_ida_em : timestamptz
+  checkin_aluno_volta_em : timestamptz
+  embarque_ida_em : timestamptz
+  embarque_volta_em : timestamptz
+  * cancelou_ida : boolean
+  * cancelou_volta : boolean
+  motivo_tipo_ida : motivo_cancelamento
+  motivo_tipo_volta : motivo_cancelamento
+  <i>… mais 9 colunas</i>
+}
+entity localizacao_rota {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * rota_id : uuid <<FK>>
+  * latitude : float8
+  * longitude : float8
+  * registrado_em : timestamptz
+}
+entity passagem_universidade {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * rota_id : uuid <<FK>>
+  * universidade_id : uuid <<FK>>
+  * data : date
+  * trecho : text
+  entrou_em : timestamptz
+  saiu_em : timestamptz
+  * avisou_a_caminho : boolean
+}
+entity solicitacao_volta {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * alocacao_id : uuid <<FK>>
+  * rota_id : uuid <<FK>>
+  decidido_por : uuid <<FK>>
+  * data : date
+  * justificativa : text
+  * status : solicitacao_status
+  <i>… mais 3 colunas</i>
+}
+entity troca_rota {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * estudante_id : uuid <<FK>>
+  rota_origem_id : uuid <<FK>>
+  * rota_destino_id : uuid <<FK>>
+  decidido_por : uuid <<FK>>
+  * data : date
+  * trecho : text
+  * status : solicitacao_status
+  <i>… mais 4 colunas</i>
+}
+entity feedback {
+  * <b>id</b> : uuid <<PK>>
+  --
+  * estudante_id : uuid <<FK>>
+  rota_id : uuid <<FK>>
+  * nota : smallint
+  comentario : text
+  <i>… mais 1 colunas</i>
+}
+entity cidade <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+entity estudante <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+entity motorista <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+entity perfil <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+entity universidade <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
+
+rota }o--|| cidade
+rota }o--|| cidade
+rota }o--|| veiculo
+rota }o--|| motorista
+alocacao_estudante }o--|| estudante
+alocacao_estudante }o--o| rota
+presenca }o--|| alocacao_estudante
+feedback }o--|| estudante
+feedback }o--o| rota
+localizacao_rota }o--|| rota
+rota_universidade }o--|| rota
+rota_universidade }o--|| universidade
+solicitacao_volta }o--|| alocacao_estudante
+solicitacao_volta }o--|| rota
+solicitacao_volta }o--o| perfil
+parada_rota }o--|| rota
+parada_rota }o--o| universidade
+troca_rota }o--|| estudante
+troca_rota }o--o| rota
+troca_rota }o--|| rota
+troca_rota }o--o| perfil
+passagem_universidade }o--|| rota
+passagem_universidade }o--|| universidade
+@enduml

@@ -1,0 +1,87 @@
+@startuml classes-operacao
+!include estilo.iuml
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 55
+
+class Estudante
+class Motorista {
+  --
+  registrarEmbarque(estudante, trecho)
+  desfazerEmbarque(estudante, trecho)
+  atualizarSituacaoRota(rota, situacao)
+  enviarPosicao(lat, lng)
+}
+class Universidade
+class Veiculo {
+  placa: texto
+  modelo: texto
+  capacidadeMaxima: inteiro
+  status: texto
+}
+class Rota {
+  codigo: texto
+  nome: texto
+  horarioPartida: hora
+  horarioRetorno: hora
+  status: texto
+  situacaoOperacional: SituacaoOperacional
+  --
+  ocupacao(data): inteiro
+  universidadesAtendidas(): lista
+}
+class ParadaRota {
+  ordem: inteiro
+  nome: texto
+  latitude, longitude: real
+  minutosPartida: inteiro
+}
+class LocalizacaoRota {
+  latitude, longitude: real
+  registradoEm: data/hora
+}
+class PassagemUniversidade {
+  data: data
+  trecho: ida | volta
+  entrouEm, saiuEm: data/hora
+  avisouACaminho: booleano
+}
+class AlocacaoEstudante {
+  diaSemana: inteiro
+  situacao: alocado | fila_espera | sem_rota
+  origem: automatica | manual
+  ativa: booleano
+  --
+  {static} executarDistribuicao()
+  {static} moverManual(estudante, rota)
+}
+class Presenca {
+  data: data
+  checkinAlunoIda, checkinAlunoVolta: data/hora
+  embarqueIda, embarqueVolta: data/hora
+  cancelouIda, cancelouVolta: booleano
+  motivoCancelamento: texto
+  --
+  confirmar(trecho)
+  cancelar(trecho, motivo)
+}
+enum SituacaoOperacional {
+  aguardando
+  em_rota
+  concluida
+}
+
+Estudante "1" -down- "0..*" AlocacaoEstudante
+AlocacaoEstudante "0..*" -right- "1" Rota
+AlocacaoEstudante "1" *-down- "0..*" Presenca
+Motorista "0..1" -down- "0..*" Rota : conduz >
+Rota "0..*" -right- "0..1" Veiculo : utiliza >
+Rota "1" *-down- "0..*" ParadaRota
+Rota "1" *-down- "0..*" LocalizacaoRota
+Rota "1" -down- "0..*" PassagemUniversidade
+PassagemUniversidade "0..*" -down- "1" Universidade
+ParadaRota "0..*" -down- "0..1" Universidade
+Veiculo -[hidden]down- SituacaoOperacional
+@enduml

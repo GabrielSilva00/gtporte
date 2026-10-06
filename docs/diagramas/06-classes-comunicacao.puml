@@ -1,0 +1,105 @@
+@startuml classes-comunicacao
+!include estilo.iuml
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 55
+
+class Perfil
+class Estudante
+class Rota
+class AlocacaoEstudante
+class Universidade
+
+class SolicitacaoVolta {
+  data: data
+  justificativa: texto
+  status: SolicitacaoStatus
+  --
+  decidir(aprovar, motivo)
+}
+class TrocaRota {
+  data: data
+  trecho: ida | volta
+  status: SolicitacaoStatus
+  --
+  decidir(aprovar, motivo)
+}
+class AlteracaoCadastral {
+  campo: texto
+  valorAnterior: texto
+  valorNovo: texto
+  status: pendente | aprovada | recusada
+  --
+  revisar(aprovar, observacao)
+}
+class Feedback {
+  nota: inteiro
+  comentario: texto
+}
+class Conversa {
+  tipo: direta | grupo
+  destino: secretaria | motorista
+  situacao: bot | humano | encerrada
+  --
+  enviarMensagem(corpo)
+  marcarLida()
+  encerrar()
+}
+class ConversaMensagem {
+  corpo: texto
+  ehBot: booleano
+  criadoEm: data/hora
+}
+class MotivoConversa {
+  titulo: texto
+  destino: texto
+}
+class Comunicado {
+  titulo: texto
+  corpo: texto
+  alcance: todos | rota | universidade
+  prioridade: normal | importante | urgente
+  expiraEm: data/hora
+}
+class Notificacao {
+  titulo: texto
+  corpo: texto
+  destino: texto
+  urgente: booleano
+  lidaEm: data/hora
+}
+class PushInscricao {
+  endpoint: texto
+}
+class LogAdministrativo {
+  acao: texto
+  entidade: texto
+  detalhe: json
+}
+enum SolicitacaoStatus {
+  pendente
+  aprovada
+  recusada
+  cancelada
+}
+
+AlocacaoEstudante "1" -down- "0..*" SolicitacaoVolta
+Estudante "1" -down- "0..*" TrocaRota
+TrocaRota "0..*" -right- "2" Rota : origem e destino >
+Estudante "1" -down- "0..*" AlteracaoCadastral
+Estudante "1" -down- "0..*" Feedback
+Estudante "1" -right- "0..*" AlocacaoEstudante
+
+Conversa "1" *-down- "1..*" ConversaMensagem
+Conversa "0..*" -up- "0..1" Estudante
+Conversa "0..*" -up- "0..1" Rota : grupo da >
+Conversa "0..*" -right- "0..1" MotivoConversa
+ConversaMensagem "0..*" -down- "0..1" Perfil : autor >
+Comunicado "0..*" -up- "0..1" Rota
+Comunicado "0..*" -up- "0..1" Universidade
+Perfil "1" -right- "0..*" Notificacao : recebe >
+Perfil "1" -down- "0..*" PushInscricao
+Perfil "0..1" -left- "0..*" LogAdministrativo : gera >
+@enduml
