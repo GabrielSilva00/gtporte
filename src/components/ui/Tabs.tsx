@@ -61,7 +61,7 @@ export function Tabs<T extends string>({
             {aba.contador !== undefined && (
               <span
                 className={`rounded-full px-1.5 py-px font-mono text-[10px] ${
-                  selecionada ? 'bg-white/20' : 'bg-tint text-muted'
+                  selecionada && variante === 'pilulas' ? 'bg-white/20' : selecionada ? 'bg-primary/10 text-primary' : 'bg-tint text-muted'
                 }`}
               >
                 {aba.contador}
@@ -84,7 +84,7 @@ function classe(
   desabilitada: boolean,
 ) {
   const base =
-    'inline-flex items-center gap-1.5 text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-45'
+    'inline-flex items-center gap-1.5 text-[12.5px] transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45'
 
   if (vertical) {
     return `${base} w-full justify-between rounded-field px-3 py-2 text-left ${
@@ -99,14 +99,14 @@ function classe(
   if (variante === 'pilulas') {
     return `${base} rounded-full border px-3 py-1.5 ${
       selecionada
-        ? 'border-primary bg-primary font-medium text-primary-fg'
-        : 'border-edge bg-surface text-muted hover:bg-bg hover:text-ink'
+        ? 'border-primary bg-primary font-medium text-primary-fg shadow-sm'
+        : 'border-edge bg-surface text-muted hover:border-soft/60 hover:bg-tint hover:text-ink'
     }`
   }
 
   return `${base} -mb-px border-b-2 px-3 py-2.5 ${
     selecionada
-      ? 'border-primary font-medium text-ink'
-      : 'border-transparent text-muted hover:text-ink'
+      ? 'border-primary font-medium text-primary'
+      : 'border-transparent text-muted hover:border-edge hover:text-ink'
   }`
 }

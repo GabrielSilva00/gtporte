@@ -2,7 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Paleta por tema. Cada cor é guardada como canais RGB para que o Tailwind
+ * consiga aplicar opacidade (`bg-primary/10`). O tema ativo é escolhido em
+ * Configurações → Geral e gravado em <html data-tema="...">.
+ */
 @layer base {
+  :root,
+  [data-tema='claro'] {
+    color-scheme: light;
+    --c-bg: 247 248 250;
+    --c-surface: 255 255 255;
+    --c-panel: 250 251 253;
+    --c-ink: 15 23 42;
+    --c-muted: 100 112 133;
+    --c-soft: 148 160 180;
+    --c-line: 238 241 245;
+    --c-edge: 226 231 238;
+    --c-tint: 240 244 250;
+    --c-primary: 30 64 175;
+    --c-primary-hover: 30 56 140;
+    --c-primary-fg: 255 255 255;
+    --c-accent: 234 106 54;
+    --c-success: 21 128 61;
+    --c-warn: 202 138 4;
+    --c-danger: 220 38 38;
+    --c-bg-success: 220 252 231;
+    --c-bg-warn: 254 243 199;
+    --c-bg-danger: 254 226 226;
+    --c-bg-accent: 255 237 228;
+    --c-fg-warn: 146 64 14;
+    --c-nav: 255 255 255;
+    --c-nav-fg: 71 85 105;
+    --c-nav-ativo: 30 64 175;
+    --c-sombra: 15 23 42;
+    --c-scroll: 203 213 225;
+    /* faixa em degradê do banner da visão geral e do logotipo */
+    --c-realce-de: 37 78 205;
+    --c-realce-ate: 23 42 110;
+  }
+
+  [data-tema='escuro'] {
+    color-scheme: dark;
+    --c-bg: 8 19 43;
+    --c-surface: 14 30 64;
+    --c-panel: 11 25 54;
+    --c-ink: 230 236 248;
+    --c-muted: 150 166 199;
+    --c-soft: 112 130 166;
+    --c-line: 26 45 88;
+    --c-edge: 35 58 108;
+    --c-tint: 22 40 80;
+    --c-primary: 76 141 246;
+    --c-primary-hover: 59 125 235;
+    --c-primary-fg: 255 255 255;
+    --c-accent: 245 140 95;
+    --c-success: 52 199 123;
+    --c-warn: 240 185 75;
+    --c-danger: 244 112 112;
+    --c-bg-success: 16 58 52;
+    --c-bg-warn: 62 50 22;
+    --c-bg-danger: 68 26 40;
+    --c-bg-accent: 64 38 34;
+    --c-fg-warn: 245 200 110;
+    --c-nav: 6 15 35;
+    --c-nav-fg: 170 186 218;
+    --c-nav-ativo: 255 255 255;
+    --c-sombra: 0 0 0;
+    --c-scroll: 40 64 116;
+    --c-realce-de: 30 64 175;
+    --c-realce-ate: 15 32 82;
+  }
+
   html,
   body,
   #root {
@@ -12,6 +83,7 @@
   body {
     @apply bg-bg text-ink font-sans antialiased;
     font-feature-settings: 'ss01', 'cv11';
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   ::-webkit-scrollbar {
@@ -19,19 +91,33 @@
     height: 9px;
   }
   ::-webkit-scrollbar-thumb {
-    background: #dad3c3;
+    background: rgb(var(--c-scroll));
     border-radius: 99px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  ::selection {
+    background: rgb(var(--c-primary) / 0.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer components {
-  /* Campos de formulario - padrao visual do prototipo */
+  /* Campos de formulario */
   .field {
-    @apply w-full rounded-field border border-edge bg-surface px-3 py-2.5 text-[13.5px] text-ink outline-none
-           placeholder:text-soft focus:border-primary/40 focus:ring-2 focus:ring-primary/10;
+    @apply w-full rounded-field border border-edge bg-surface px-3 py-2.5 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow]
+           placeholder:text-soft hover:border-soft/60 focus:border-primary/50 focus:ring-[3px] focus:ring-primary/15;
   }
 
   .field-label {
@@ -39,39 +125,71 @@
   }
 
   .card {
-    @apply rounded-card border border-edge bg-surface;
+    @apply rounded-card border border-edge bg-surface shadow-card;
+  }
+
+  /* Card clicável: sobe levemente e ganha sombra no hover. */
+  .card-interativo {
+    @apply transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-elevado;
   }
 
   .btn {
     @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-btn text-[13px] font-medium
-           transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+           transition-[background-color,border-color,color,box-shadow,transform,filter] duration-150 active:scale-[0.97]
+           disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
   }
 
   .btn-primary {
-    @apply btn bg-primary px-4 py-2.5 text-primary-fg hover:bg-primary-hover;
+    @apply btn bg-primary px-4 py-2.5 text-primary-fg shadow-sm hover:bg-primary-hover hover:shadow-md;
   }
 
   .btn-ghost {
-    @apply btn border border-edge bg-surface px-4 py-2.5 text-ink hover:bg-bg;
+    @apply btn border border-edge bg-surface px-4 py-2.5 text-ink hover:border-soft/60 hover:bg-tint;
   }
 
   .btn-danger {
-    @apply btn border border-danger bg-surface px-4 py-2.5 text-danger hover:bg-bg-danger;
+    @apply btn border border-danger/60 bg-surface px-4 py-2.5 text-danger hover:bg-bg-danger;
   }
 
   .btn-success {
-    @apply btn bg-success px-4 py-2.5 text-white hover:brightness-95;
+    @apply btn bg-success px-4 py-2.5 text-white shadow-sm hover:brightness-110;
   }
 
   .th {
-    @apply px-[18px] py-3 text-left text-[11.5px] font-medium text-muted;
+    @apply bg-panel px-[18px] py-3 text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted;
   }
 
   .td {
     @apply px-[18px] py-3 align-middle;
   }
 
+  /* Linha de tabela com hover suave. */
+  tbody tr {
+    @apply transition-colors;
+  }
+
   .eyebrow {
     @apply font-mono text-[11px] uppercase tracking-[0.14em] text-muted;
   }
+
+  /* Cabeçalho padrão das páginas internas. */
+  .titulo-pagina {
+    @apply text-[24px] font-semibold tracking-[-0.02em];
+  }
+
+  /*
+   * Filhos entram em sequência, um pouco depois do anterior.
+   * Usado em grades de cards e listas curtas.
+   */
+  .escalonado > * {
+    @apply animate-entrada;
+  }
+  .escalonado > *:nth-child(2) { animation-delay: 40ms; }
+  .escalonado > *:nth-child(3) { animation-delay: 80ms; }
+  .escalonado > *:nth-child(4) { animation-delay: 120ms; }
+  .escalonado > *:nth-child(5) { animation-delay: 160ms; }
+  .escalonado > *:nth-child(6) { animation-delay: 200ms; }
+  .escalonado > *:nth-child(7) { animation-delay: 240ms; }
+  .escalonado > *:nth-child(8) { animation-delay: 280ms; }
+  .escalonado > *:nth-child(n + 9) { animation-delay: 320ms; }
 }

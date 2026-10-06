@@ -126,7 +126,7 @@ export default function CompletarCadastro() {
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-10">
       <div className="eyebrow mb-2">Cadastro de estudante</div>
-      <h1 className="text-[24px] font-semibold tracking-[-0.01em]">Complete seu cadastro</h1>
+      <h1 className="titulo-pagina">Complete seu cadastro</h1>
       <p className="mt-1.5 text-[13.5px] text-muted">
         Etapa 2 de 2, dados acadêmicos e documentos.
       </p>

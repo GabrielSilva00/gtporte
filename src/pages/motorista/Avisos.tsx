@@ -90,7 +90,7 @@ export default function Avisos() {
     <div>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold">Avisos aos passageiros</h1>
+          <h1 className="titulo-pagina">Avisos aos passageiros</h1>
           <div className="mt-1 text-[13px] text-muted">
             Aparece no painel de quem está alocado nesta rota.
           </div>

@@ -3,7 +3,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOcupacaoRotas } from '../hooks/useCadastros'
 import { mensagemErro, supabase } from '../lib/supabase'
 import { badgeSolicitacaoVolta, hoje, horaCurta } from '../lib/format'
+import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
+import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
+import { NumeroAnimado } from '../components/ui/Numero'
+import { StatusTrecho } from '../components/ui/StatusTrecho'
+import { HorarioRota } from '../components/ui/HorarioRota'
+import {
+  IconeAlerta,
+  IconeCheck,
+  IconeEstudante,
+  IconeFechar,
+  IconeRelogio,
+  IconeVeiculo,
+} from '../components/icons'
 import { Modal } from '../components/ui/Modal'
 import { useToast } from '../components/ui/Toast'
 import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Estados'
@@ -150,51 +163,71 @@ export default function Presenca() {
     const aguardando = linhas.filter((l) => l.solicitacao?.status === 'pendente').length
     const capacidade = rotaSelecionada?.capacidade_maxima ?? 0
     return [
-      { rotulo: 'Alocados', valor: linhas.length, cor: undefined },
-      { rotulo: 'Confirmaram ida', valor: ida, cor: '#2E7D5A' },
-      { rotulo: 'Confirmaram volta', valor: volta, cor: '#C4633A' },
-      { rotulo: 'Cancelamentos', valor: cancelados, cor: '#9E3E3E' },
-      { rotulo: 'Voltas a decidir', valor: aguardando, cor: '#B8862B' },
-      { rotulo: 'Vagas remanescentes', valor: Math.max(0, capacidade - volta), cor: undefined },
+      { rotulo: 'Alocados', valor: linhas.length, tom: 'bg-primary/10 text-primary', Icone: IconeEstudante },
+      { rotulo: 'Confirmaram ida', valor: ida, tom: 'bg-bg-success text-success', Icone: IconeCheck },
+      { rotulo: 'Confirmaram volta', valor: volta, tom: 'bg-bg-accent text-accent', Icone: IconeCheck },
+      { rotulo: 'Cancelamentos', valor: cancelados, tom: 'bg-bg-danger text-danger', Icone: IconeFechar },
+      { rotulo: 'Voltas a decidir', valor: aguardando, tom: 'bg-bg-warn text-warn', Icone: IconeRelogio },
+      {
+        rotulo: 'Vagas remanescentes',
+        valor: Math.max(0, capacidade - volta),
+        tom: 'bg-tint text-muted',
+        Icone: IconeVeiculo,
+      },
     ]
   }, [manifesto, rotaSelecionada])
 
   return (
     <div>
-      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold">Presença</h1>
-          <div className="mt-1 text-[13px] text-muted">
-            Manifesto diário, confirmações de ida e volta são independentes.
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <input
-            type="date"
-            value={data}
-            onChange={(e) => setData(e.target.value)}
-            className="rounded-btn border border-edge bg-surface px-3 py-2 text-[12.5px]"
-          />
-          <select
-            value={rotaId}
-            onChange={(e) => setRotaId(e.target.value)}
-            className="rounded-btn border border-edge bg-surface px-3 py-2 text-[12.5px]"
-          >
-            {rotas?.map((r) => (
-              <option key={r.rota_id} value={r.rota_id}>
-                {r.codigo} · {r.nome}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <CabecalhoPagina
+        secao="Operação"
+        titulo="Presença"
+        descricao="Manifesto diário de embarque. As confirmações de ida e de volta são independentes."
+        acoes={
+          <>
+            <input
+              type="date"
+              value={data}
+              onChange={(e) => setData(e.target.value)}
+              className="field w-auto py-2 text-[12.5px]"
+            />
+            <select
+              value={rotaId}
+              onChange={(e) => setRotaId(e.target.value)}
+              className="field w-auto py-2 text-[12.5px]"
+            >
+              {rotas?.map((r) => (
+                <option key={r.rota_id} value={r.rota_id}>
+                  {r.codigo} · {r.nome}
+                </option>
+              ))}
+            </select>
+          </>
+        }
+      />
 
-      <div className="mb-3.5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {kpis.map(({ rotulo, valor, cor }) => (
+      {rotaSelecionada && (
+        <div className="mb-3.5 flex animate-entrada flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-line bg-panel px-4 py-2.5 text-[12px] text-muted">
+          <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono font-semibold text-primary">
+            {rotaSelecionada.codigo}
+          </span>
+          <span className="font-medium text-ink">{rotaSelecionada.nome}</span>
+          <HorarioRota partida={rotaSelecionada.horario_partida} retorno={rotaSelecionada.horario_retorno} />
+          <span>Motorista: {rotaSelecionada.motorista}</span>
+        </div>
+      )}
+
+      <div className="escalonado mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {kpis.map(({ rotulo, valor, tom, Icone }) => (
           <div key={rotulo} className="card p-3.5">
-            <div className="text-[11.5px] text-muted">{rotulo}</div>
-            <div className="mt-1 font-mono text-[22px] font-semibold" style={{ color: cor }}>
-              {valor}
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11.5px] text-muted">{rotulo}</div>
+              <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${tom}`}>
+                <Icone size={14} />
+              </span>
+            </div>
+            <div className="mt-1.5 font-mono text-[24px] font-semibold">
+              <NumeroAnimado valor={valor} />
             </div>
           </div>
         ))}
@@ -211,7 +244,7 @@ export default function Presenca() {
       )}
 
       {manifesto && manifesto.length > 0 && (
-        <div className="card overflow-x-auto">
+        <div className="card animate-entrada overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr className="border-b border-edge">
@@ -232,30 +265,37 @@ export default function Presenca() {
                   presenca?.motivo_cancelamento_ida ?? presenca?.motivo_cancelamento_volta ?? null
 
                 return (
-                  <tr key={alocacao.id} className="border-b border-line last:border-0">
+                  <tr key={alocacao.id} className="border-b border-line last:border-0 hover:bg-panel">
                     <td className="td font-mono text-soft">
                       {String(i + 1).padStart(2, '0')}
                     </td>
                     <td className="td">
-                      <div className="font-medium">{nome}</div>
-                      <div className="font-mono text-[11px] text-soft">
-                        Prontuário {est?.prontuario ?? '—'} · {ROTULO_PERFIL_USO[perfilUso]}
+                      <div className="flex items-center gap-2.5">
+                        <Avatar nome={nome} tamanho={30} />
+                        <div className="min-w-0">
+                          <div className="font-medium">{nome}</div>
+                          <div className="font-mono text-[11px] text-soft">
+                            Prontuário {est?.prontuario ?? '—'} · {ROTULO_PERFIL_USO[perfilUso]}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="td text-center">
-                      <Glifo
+                      <StatusTrecho
                         confirmado={presenca?.confirmou_ida}
                         cancelado={presenca?.cancelou_ida}
                         motivo={presenca?.motivo_cancelamento_ida}
                         naoSeAplica={perfilUso === 'somente_volta'}
+                        hora={presenca?.hora_ida ? horaCurta(presenca.hora_ida) : undefined}
                       />
                     </td>
                     <td className="td text-center">
-                      <Glifo
+                      <StatusTrecho
                         confirmado={presenca?.confirmou_volta}
                         cancelado={presenca?.cancelou_volta}
                         motivo={presenca?.motivo_cancelamento_volta}
                         naoSeAplica={perfilUso === 'somente_ida'}
+                        hora={presenca?.hora_volta ? horaCurta(presenca.hora_volta) : undefined}
                       />
                       {solicitacao && solicitacao.status !== 'cancelada' && (
                         <div className="mt-1 flex justify-center">
@@ -270,7 +310,8 @@ export default function Presenca() {
                           : '—'}
                       </span>
                       {cancelamento && (
-                        <div className="mt-0.5 text-[11px] text-danger">
+                        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-danger">
+                          <IconeAlerta size={11} />
                           Cancelado: {cancelamento}
                         </div>
                       )}
@@ -288,52 +329,37 @@ export default function Presenca() {
                     </td>
                     <td className="td">
                       <div className="flex flex-wrap justify-end gap-1.5">
-                        <button
-                          onClick={() =>
-                            confirmar.mutate({ estudanteId: alocacao.estudante_id, trecho: 'ida' })
-                          }
-                          disabled={
-                            confirmar.isPending ||
-                            perfilUso === 'somente_volta' ||
-                            !!presenca?.confirmou_ida
-                          }
-                          className="rounded-md border border-edge px-2.5 py-1 text-[11.5px] hover:bg-bg disabled:opacity-40"
-                        >
-                          Ida
-                        </button>
-                        <button
-                          onClick={() =>
-                            confirmar.mutate({ estudanteId: alocacao.estudante_id, trecho: 'volta' })
-                          }
-                          disabled={
-                            confirmar.isPending ||
-                            perfilUso === 'somente_ida' ||
-                            !!presenca?.confirmou_volta
-                          }
-                          className="rounded-md border border-edge px-2.5 py-1 text-[11.5px] hover:bg-bg disabled:opacity-40"
-                        >
-                          Volta
-                        </button>
-                        <button
-                          onClick={() =>
-                            abrirCancelamento(alocacao.estudante_id, nome, 'ida')
-                          }
-                          disabled={!presenca?.confirmou_ida}
-                          title="Cancelar a presença de ida"
-                          className="rounded-md border border-edge px-2.5 py-1 text-[11.5px] text-danger hover:bg-bg-danger disabled:opacity-40"
-                        >
-                          Cancelar ida
-                        </button>
-                        <button
-                          onClick={() =>
-                            abrirCancelamento(alocacao.estudante_id, nome, 'volta')
-                          }
-                          disabled={!presenca?.confirmou_volta}
-                          title="Cancelar a presença de volta"
-                          className="rounded-md border border-edge px-2.5 py-1 text-[11.5px] text-danger hover:bg-bg-danger disabled:opacity-40"
-                        >
-                          Cancelar volta
-                        </button>
+                        {(['ida', 'volta'] as Trecho[]).map((trecho) => {
+                          const naoUsa =
+                            trecho === 'ida' ? perfilUso === 'somente_volta' : perfilUso === 'somente_ida'
+                          const confirmou = trecho === 'ida' ? presenca?.confirmou_ida : presenca?.confirmou_volta
+                          const rotulo = trecho === 'ida' ? 'Ida' : 'Volta'
+                          if (naoUsa) return null
+                          return confirmou ? (
+                            <button
+                              key={trecho}
+                              onClick={() => abrirCancelamento(alocacao.estudante_id, nome, trecho)}
+                              title={`Cancelar a presença de ${trecho}`}
+                              className="btn rounded-md border border-danger/30 px-2.5 py-1 text-[11.5px] text-danger hover:bg-bg-danger"
+                            >
+                              <IconeFechar size={12} />
+                              Cancelar {trecho}
+                            </button>
+                          ) : (
+                            <button
+                              key={trecho}
+                              onClick={() =>
+                                confirmar.mutate({ estudanteId: alocacao.estudante_id, trecho })
+                              }
+                              disabled={confirmar.isPending}
+                              title={`Confirmar a presença de ${trecho}`}
+                              className="btn rounded-md border border-success/35 bg-bg-success px-2.5 py-1 text-[11.5px] text-success hover:border-success hover:bg-success hover:text-white"
+                            >
+                              <IconeCheck size={12} />
+                              {rotulo}
+                            </button>
+                          )
+                        })}
                       </div>
                     </td>
                   </tr>
@@ -382,28 +408,4 @@ export default function Presenca() {
       </Modal>
     </div>
   )
-}
-
-/** Glifos do protótipo: ✓ confirmado, ✕ cancelado, ◔ aguardando, — não se aplica. */
-function Glifo({
-  confirmado,
-  cancelado,
-  motivo,
-  naoSeAplica,
-}: {
-  confirmado?: boolean
-  cancelado?: boolean
-  motivo?: string | null
-  naoSeAplica?: boolean
-}) {
-  if (naoSeAplica) return <span className="text-[15px] font-semibold text-soft">—</span>
-  if (confirmado) return <span className="text-[15px] font-semibold text-success">✓</span>
-  if (cancelado) {
-    return (
-      <span className="text-[15px] font-semibold text-danger" title={motivo ?? 'Cancelado'}>
-        ✕
-      </span>
-    )
-  }
-  return <span className="text-[15px] font-semibold text-warn">◔</span>
 }

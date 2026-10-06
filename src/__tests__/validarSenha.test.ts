@@ -1,186 +1,108 @@
+import { describe, expect, it } from 'vitest'
 import { validarSenha, ResultadoValidacao } from '../lib/validarSenha'
 
-// ============================================================
-//  SUITE DE TESTES — validarSenha
-//  Projeto: GTporte — Gestão de Transporte Universitário
-//  Requisitos: RF01 (cadastro estudante), RF20 (cadastro funcionário)
-// ============================================================
+// Requisitos: RF01 (cadastro estudante), RF20 (cadastro funcionário)
 
-let total = 0
-let passou = 0
-let falhou = 0
-const resultados: { nome: string; status: 'PASSOU' | 'FALHOU'; detalhe?: string }[] = []
-
-function teste(nome: string, fn: () => void) {
-  total++
-  try {
-    fn()
-    passou++
-    resultados.push({ nome, status: 'PASSOU' })
-  } catch (e) {
-    falhou++
-    resultados.push({ nome, status: 'FALHOU', detalhe: (e as Error).message })
-  }
+function esperaValida(r: ResultadoValidacao) {
+  expect(r.erros).toEqual([])
+  expect(r.valida).toBe(true)
 }
 
-function assert(cond: boolean, msg: string) {
-  if (!cond) throw new Error(msg)
+function esperaInvalida(r: ResultadoValidacao, qtdErrosMin = 1) {
+  expect(r.valida).toBe(false)
+  expect(r.erros.length).toBeGreaterThanOrEqual(qtdErrosMin)
 }
 
-function assertValida(r: ResultadoValidacao) {
-  assert(r.valida === true, `Esperava valida=true, recebeu valida=false. Erros: ${r.erros.join('; ')}`)
-  assert(r.erros.length === 0, `Esperava 0 erros, recebeu ${r.erros.length}: ${r.erros.join('; ')}`)
+function esperaErroContendo(r: ResultadoValidacao, trecho: string) {
+  expect(r.erros.some(e => e.toLowerCase().includes(trecho.toLowerCase()))).toBe(true)
 }
 
-function assertInvalida(r: ResultadoValidacao, qtdErrosMin = 1) {
-  assert(r.valida === false, 'Esperava valida=false, recebeu valida=true')
-  assert(r.erros.length >= qtdErrosMin, `Esperava ao menos ${qtdErrosMin} erro(s), recebeu ${r.erros.length}`)
-}
+describe('comprimento mínimo (8 caracteres)', () => {
+  it('rejeita senha vazia', () => {
+    esperaInvalida(validarSenha(''))
+  })
 
-function assertContemErro(r: ResultadoValidacao, trecho: string) {
-  assert(r.erros.some(e => e.toLowerCase().includes(trecho.toLowerCase())), `Nenhum erro contém "${trecho}". Erros: ${r.erros.join('; ')}`)
-}
+  it('rejeita senha com 1 caractere', () => {
+    esperaInvalida(validarSenha('A'))
+  })
 
-// ─── 1. COMPRIMENTO MÍNIMO (8 caracteres) ───────────────────
-teste('Rejeita senha vazia', () => {
-  assertInvalida(validarSenha(''))
+  it('rejeita senha com 7 caracteres (limite inferior)', () => {
+    esperaInvalida(validarSenha('Abc1@xx'))
+    esperaErroContendo(validarSenha('Abc1@xx'), '8 caracteres')
+  })
+
+  it('aceita senha com exatamente 8 caracteres', () => {
+    esperaValida(validarSenha('Abc1@xxx'))
+  })
+
+  it('aceita senha com 20 caracteres', () => {
+    esperaValida(validarSenha('Abcdefg1@xxxxxxxxxxx'))
+  })
+
+  it('rejeita senha com apenas espaços', () => {
+    esperaInvalida(validarSenha('        '))
+  })
 })
 
-teste('Rejeita senha com 1 caractere', () => {
-  assertInvalida(validarSenha('A'))
+describe('letra maiúscula', () => {
+  it('rejeita senha sem letra maiúscula', () => {
+    esperaInvalida(validarSenha('abc1@xxx'))
+    esperaErroContendo(validarSenha('abc1@xxx'), 'maiúscula')
+  })
+
+  it.each(['Abc1@xxx', 'abC1@xxx', 'abc1@xxX', 'ABC1@xxx'])('aceita "%s"', senha => {
+    esperaValida(validarSenha(senha))
+  })
 })
 
-teste('Rejeita senha com 7 caracteres (limite inferior)', () => {
-  assertInvalida(validarSenha('Abc1@xx'))
-  assertContemErro(validarSenha('Abc1@xx'), '8 caracteres')
+describe('número', () => {
+  it('rejeita senha sem número', () => {
+    esperaInvalida(validarSenha('Abcde@xx'))
+    esperaErroContendo(validarSenha('Abcde@xx'), 'número')
+  })
+
+  it.each(['1Abcde@x', 'Abc1de@x', 'Abcde@x1', 'A123@xxx'])('aceita "%s"', senha => {
+    esperaValida(validarSenha(senha))
+  })
 })
 
-teste('Aceita senha com exatamente 8 caracteres', () => {
-  assertValida(validarSenha('Abc1@xxx'))
+describe('caractere especial', () => {
+  it('rejeita senha sem caractere especial', () => {
+    esperaInvalida(validarSenha('Abcde1xx'))
+    esperaErroContendo(validarSenha('Abcde1xx'), 'especial')
+  })
+
+  it.each(['@', '!', '#', '$', '%', '&', '*', '_', '.'])('aceita senha com %s', especial => {
+    esperaValida(validarSenha(`Abcde1x${especial}`))
+  })
 })
 
-teste('Aceita senha com 20 caracteres', () => {
-  assertValida(validarSenha('Abcdefg1@xxxxxxxxxxx'))
+describe('combinações inválidas', () => {
+  it('rejeita senha curta, sem maiúscula, sem número e sem especial', () => {
+    esperaInvalida(validarSenha('abc'), 4)
+  })
+
+  it.each(['12345678', 'ABCDEFGH', '!@#$%^&*'])('rejeita "%s"', senha => {
+    esperaInvalida(validarSenha(senha))
+  })
 })
 
-teste('Rejeita senha com apenas espaços', () => {
-  assertInvalida(validarSenha('        '))
+describe('senhas válidas realistas', () => {
+  it.each(['Gtporte@2026', 'Senh@123', 'M1nh@Senh4Forte!', 'Tr@nsporte1'])('aceita "%s"', senha => {
+    esperaValida(validarSenha(senha))
+  })
 })
 
-// ─── 2. LETRA MAIÚSCULA ─────────────────────────────────────
-teste('Rejeita senha sem letra maiúscula', () => {
-  assertInvalida(validarSenha('abc1@xxx'))
-  assertContemErro(validarSenha('abc1@xxx'), 'maiúscula')
+describe('casos limite', () => {
+  it('rejeita undefined', () => {
+    esperaInvalida(validarSenha(undefined as unknown as string))
+  })
+
+  it('rejeita null', () => {
+    esperaInvalida(validarSenha(null as unknown as string))
+  })
+
+  it('aceita senha com acentos e caractere especial', () => {
+    esperaValida(validarSenha('Açaí@123'))
+  })
 })
-
-teste('Aceita senha com maiúscula no início', () => {
-  assertValida(validarSenha('Abc1@xxx'))
-})
-
-teste('Aceita senha com maiúscula no meio', () => {
-  assertValida(validarSenha('abC1@xxx'))
-})
-
-teste('Aceita senha com maiúscula no final', () => {
-  assertValida(validarSenha('abc1@xxX'))
-})
-
-teste('Aceita senha com múltiplas maiúsculas', () => {
-  assertValida(validarSenha('ABC1@xxx'))
-})
-
-// ─── 3. NÚMERO ───────────────────────────────────────────────
-teste('Rejeita senha sem número', () => {
-  assertInvalida(validarSenha('Abcde@xx'))
-  assertContemErro(validarSenha('Abcde@xx'), 'número')
-})
-
-teste('Aceita senha com número no início', () => {
-  assertValida(validarSenha('1Abcde@x'))
-})
-
-teste('Aceita senha com número no meio', () => {
-  assertValida(validarSenha('Abc1de@x'))
-})
-
-teste('Aceita senha com número no final', () => {
-  assertValida(validarSenha('Abcde@x1'))
-})
-
-teste('Aceita senha com múltiplos números', () => {
-  assertValida(validarSenha('A123@xxx'))
-})
-
-// ─── 4. CARACTERE ESPECIAL ──────────────────────────────────
-teste('Rejeita senha sem caractere especial', () => {
-  assertInvalida(validarSenha('Abcde1xx'))
-  assertContemErro(validarSenha('Abcde1xx'), 'especial')
-})
-
-teste('Aceita senha com @', () => { assertValida(validarSenha('Abcde1x@')) })
-teste('Aceita senha com !', () => { assertValida(validarSenha('Abcde1x!')) })
-teste('Aceita senha com #', () => { assertValida(validarSenha('Abcde1x#')) })
-teste('Aceita senha com $', () => { assertValida(validarSenha('Abcde1x$')) })
-teste('Aceita senha com %', () => { assertValida(validarSenha('Abcde1x%')) })
-teste('Aceita senha com &', () => { assertValida(validarSenha('Abcde1x&')) })
-teste('Aceita senha com *', () => { assertValida(validarSenha('Abcde1x*')) })
-teste('Aceita senha com _', () => { assertValida(validarSenha('Abcde1x_')) })
-teste('Aceita senha com .', () => { assertValida(validarSenha('Abcde1x.')) })
-
-// ─── 5. COMBINAÇÕES INVÁLIDAS (múltiplas regras violadas) ───
-teste('Rejeita senha curta, sem maiúscula, sem número e sem especial', () => {
-  const r = validarSenha('abc')
-  assertInvalida(r, 4)
-})
-
-teste('Rejeita senha que tem só números', () => {
-  assertInvalida(validarSenha('12345678'))
-})
-
-teste('Rejeita senha que tem só maiúsculas', () => {
-  assertInvalida(validarSenha('ABCDEFGH'))
-})
-
-teste('Rejeita senha que tem só especiais', () => {
-  assertInvalida(validarSenha('!@#$%^&*'))
-})
-
-// ─── 6. SENHAS VÁLIDAS REALISTAS ────────────────────────────
-teste('Aceita "Gtporte@2026"', () => { assertValida(validarSenha('Gtporte@2026')) })
-teste('Aceita "Senh@123"', () => { assertValida(validarSenha('Senh@123')) })
-teste('Aceita "M1nh@Senh4Forte!"', () => { assertValida(validarSenha('M1nh@Senh4Forte!')) })
-teste('Aceita "Tr@nsporte1"', () => { assertValida(validarSenha('Tr@nsporte1')) })
-
-// ─── 7. CASOS LIMITE ────────────────────────────────────────
-teste('Rejeita undefined (cast)', () => {
-  assertInvalida(validarSenha(undefined as unknown as string))
-})
-
-teste('Rejeita null (cast)', () => {
-  assertInvalida(validarSenha(null as unknown as string))
-})
-
-teste('Aceita senha com acentos e caractere especial', () => {
-  assertValida(validarSenha('Açaí@123'))
-})
-
-// ─── RESULTADO ──────────────────────────────────────────────
-console.log('\n══════════════════════════════════════════')
-console.log('  RESULTADO DOS TESTES — validarSenha')
-console.log('══════════════════════════════════════════\n')
-
-for (const r of resultados) {
-  const icon = r.status === 'PASSOU' ? '✅' : '❌'
-  console.log(`  ${icon} ${r.nome}`)
-  if (r.detalhe) console.log(`     ↳ ${r.detalhe}`)
-}
-
-console.log('\n──────────────────────────────────────────')
-console.log(`  Total: ${total} | Passou: ${passou} | Falhou: ${falhou}`)
-console.log(`  Taxa de sucesso: ${((passou / total) * 100).toFixed(1)}%`)
-console.log('──────────────────────────────────────────\n')
-
-// Export for report generation
-;(globalThis as any).__TEST_RESULTS__ = { total, passou, falhou, resultados }
-
-process.exit(falhou > 0 ? 1 : 0)

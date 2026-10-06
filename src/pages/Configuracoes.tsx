@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { mensagemErro, supabase } from '../lib/supabase'
 import { Modal } from '../components/ui/Modal'
 import { Tabs } from '../components/ui/Tabs'
+import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
+import { SeletorTema } from '../components/ui/SeletorTema'
 import Organizacao from './configuracoes/Organizacao'
 import Acessos from './configuracoes/Acessos'
 import { CarregandoCards, ErroCarregamento } from '../components/ui/Estados'
@@ -335,17 +337,23 @@ export default function Configuracoes() {
 
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Configurações</h1>
-        <div className="mt-1 text-[13px] text-muted">
-          Campos globais do site, sua conta, mensagens prontas e limiares de alerta.
-        </div>
-      </div>
+      <CabecalhoPagina
+        secao="Administração"
+        titulo="Configurações"
+        descricao="Aparência, campos globais do site, sua conta, mensagens prontas e limiares de alerta."
+        className="mb-5"
+      />
 
       <Tabs abas={ABAS} ativa={aba} onMudar={setAba} className="mb-4" />
 
       {error && <ErroCarregamento mensagem={mensagemErro(error)} />}
       {isLoading && <CarregandoCards itens={2} altura={180} />}
+
+      {aba === 'geral' && (
+        <div className="mb-4 animate-entrada">
+          <SeletorTema />
+        </div>
+      )}
 
       {!ehAdmin && aba !== 'conta' && (
         <div className="mb-4 flex items-start gap-2.5 rounded-card bg-tint px-4 py-3 text-[12.5px] text-muted">

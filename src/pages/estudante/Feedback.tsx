@@ -79,7 +79,7 @@ export default function Feedback() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Avaliar o transporte</h1>
+        <h1 className="titulo-pagina">Avaliar o transporte</h1>
         <div className="mt-1 text-[13px] text-muted">
           Sua avaliação vai para o relatório gerencial do setor de transporte.
         </div>

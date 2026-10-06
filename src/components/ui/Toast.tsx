@@ -19,9 +19,9 @@ interface ToastContexto {
 const Ctx = createContext<ToastContexto | null>(null)
 
 const ESTILO: Record<TipoToast, { bg: string; fg: string; Icone: typeof IconeCheck }> = {
-  sucesso: { bg: '#EAF3EC', fg: '#2E7D5A', Icone: IconeCheck },
-  alerta: { bg: '#FBEEDA', fg: '#8A5A15', Icone: IconeAlerta },
-  erro: { bg: '#FBECEC', fg: '#9E3E3E', Icone: IconeErro },
+  sucesso: { bg: 'rgb(var(--c-bg-success))', fg: 'rgb(var(--c-success))', Icone: IconeCheck },
+  alerta: { bg: 'rgb(var(--c-bg-warn))', fg: 'rgb(var(--c-fg-warn))', Icone: IconeAlerta },
+  erro: { bg: 'rgb(var(--c-bg-danger))', fg: 'rgb(var(--c-danger))', Icone: IconeErro },
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role="status"
-              className="pointer-events-auto flex items-start gap-3 rounded-card border border-edge p-3 shadow-sm"
+              className="pointer-events-auto flex animate-deslizar items-start gap-3 rounded-card border border-edge p-3 shadow-elevado"
               style={{ background: bg }}
             >
               <span style={{ color: fg }} className="mt-0.5 shrink-0">

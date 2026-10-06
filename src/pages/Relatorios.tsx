@@ -110,8 +110,8 @@ const RELATORIOS: {
     categoria: 'Operação',
     filtros: ['periodo', 'rota', 'universidade'],
     Icone: IconePresenca,
-    iconBg: '#EAF3EC',
-    iconFg: '#2E7D5A',
+    iconBg: 'rgb(var(--c-bg-success))',
+    iconFg: 'rgb(var(--c-success))',
     requisito: 'RF18',
   },
   {
@@ -121,8 +121,8 @@ const RELATORIOS: {
     categoria: 'Operação',
     filtros: ['rota', 'veiculo', 'motorista'],
     Icone: IconeVeiculo,
-    iconBg: '#FBEEDA',
-    iconFg: '#8A5A15',
+    iconBg: 'rgb(var(--c-bg-warn))',
+    iconFg: 'rgb(var(--c-fg-warn))',
     requisito: 'RF19',
   },
   {
@@ -132,8 +132,8 @@ const RELATORIOS: {
     categoria: 'Operação',
     filtros: ['rota', 'universidade'],
     Icone: IconeRota,
-    iconBg: '#EEF1EF',
-    iconFg: '#1F3A2E',
+    iconBg: 'rgb(var(--c-tint))',
+    iconFg: 'rgb(var(--c-primary))',
     requisito: 'RF17',
   },
   {
@@ -143,8 +143,8 @@ const RELATORIOS: {
     categoria: 'Auditoria',
     filtros: ['periodo', 'rota'],
     Icone: IconeDashboard,
-    iconBg: '#F4EAE1',
-    iconFg: '#C4633A',
+    iconBg: 'rgb(var(--c-bg-accent))',
+    iconFg: 'rgb(var(--c-accent))',
     requisito: 'RF24',
   },
   {
@@ -154,8 +154,8 @@ const RELATORIOS: {
     categoria: 'Auditoria',
     filtros: ['periodo'],
     Icone: IconeDocumento,
-    iconBg: '#EEF1EF',
-    iconFg: '#6B7570',
+    iconBg: 'rgb(var(--c-tint))',
+    iconFg: 'rgb(var(--c-muted))',
     requisito: 'RF23',
   },
   {
@@ -165,8 +165,8 @@ const RELATORIOS: {
     categoria: 'Auditoria',
     filtros: ['periodo'],
     Icone: IconeEquipe,
-    iconBg: '#EEF1EF',
-    iconFg: '#1F3A2E',
+    iconBg: 'rgb(var(--c-tint))',
+    iconFg: 'rgb(var(--c-primary))',
     requisito: 'RN12',
   },
   {
@@ -177,8 +177,8 @@ const RELATORIOS: {
     categoria: 'Cadastros',
     filtros: ['universidade', 'statusDocumental', 'perfilUso', 'grade'],
     Icone: IconeEstudante,
-    iconBg: '#EAF3EC',
-    iconFg: '#2E7D5A',
+    iconBg: 'rgb(var(--c-bg-success))',
+    iconFg: 'rgb(var(--c-success))',
     requisito: 'RF01',
   },
   {
@@ -188,8 +188,8 @@ const RELATORIOS: {
     categoria: 'Cadastros',
     filtros: [],
     Icone: IconeUniversidade,
-    iconBg: '#EEF1EF',
-    iconFg: '#1F3A2E',
+    iconBg: 'rgb(var(--c-tint))',
+    iconFg: 'rgb(var(--c-primary))',
     requisito: 'RF06',
   },
   {
@@ -199,8 +199,8 @@ const RELATORIOS: {
     categoria: 'Cadastros',
     filtros: ['statusVeiculo'],
     Icone: IconeVeiculo,
-    iconBg: '#FBEEDA',
-    iconFg: '#8A5A15',
+    iconBg: 'rgb(var(--c-bg-warn))',
+    iconFg: 'rgb(var(--c-fg-warn))',
     requisito: 'RF05',
   },
   {
@@ -211,8 +211,8 @@ const RELATORIOS: {
     categoria: 'Cadastros',
     filtros: ['situacaoMotorista', 'statusDocumental'],
     Icone: IconeMotorista,
-    iconBg: '#F4EAE1',
-    iconFg: '#C4633A',
+    iconBg: 'rgb(var(--c-bg-accent))',
+    iconFg: 'rgb(var(--c-accent))',
     requisito: 'RF04',
   },
 ]
@@ -605,7 +605,7 @@ export default function Relatorios() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-[22px] font-semibold">Relatórios</h1>
+        <h1 className="titulo-pagina">Relatórios</h1>
         <div className="mt-1 text-[13px] text-muted">
           Exporte dados para análise e prestação de contas.
         </div>
@@ -614,13 +614,13 @@ export default function Relatorios() {
       {CATEGORIAS.map((categoria) => (
         <section key={categoria} className="mb-5">
           <div className="eyebrow mb-2.5">{categoria}</div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="escalonado grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {RELATORIOS.filter((r) => r.categoria === categoria).map(
               ({ chave, titulo, descricao, filtros: aceita, Icone, iconBg, iconFg, requisito }) => (
-          <div key={chave} className="card flex flex-col p-[18px]">
+          <div key={chave} className="card card-interativo group flex flex-col p-[18px]">
             <div className="flex items-start justify-between">
               <div
-                className="flex h-9 w-9 items-center justify-center rounded-[9px]"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] transition-transform duration-200 group-hover:scale-110"
                 style={{ background: iconBg, color: iconFg }}
               >
                 <Icone size={17} />

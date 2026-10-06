@@ -17,7 +17,8 @@ export function iniciais(nome: string): string {
   return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase()
 }
 
-const PALETA_AVATAR = ['#1F3A2E', '#8A5A15', '#9E3E3E', '#2E7D5A', '#C4633A']
+// Tons médios: contrastam com o fundo branco (tema claro) e com o azul-marinho (escuro).
+const PALETA_AVATAR = ['#2563EB', '#B45309', '#DC2626', '#15803D', '#EA6A36', '#7C3AED']
 
 /** Cor estável por nome — o mesmo estudante sempre recebe o mesmo tom. */
 export function corAvatar(chave: string): string {
@@ -78,9 +79,9 @@ export function percentual(usado: number, total: number): number {
 
 /** Verde até 75%, âmbar até 94%, vermelho acima — igual às barras do protótipo. */
 export function corOcupacao(pct: number): string {
-  if (pct >= 95) return '#9E3E3E'
-  if (pct >= 76) return '#B8862B'
-  return '#2E7D5A'
+  if (pct >= 95) return '#DC2626'
+  if (pct >= 76) return '#D97706'
+  return '#16A34A'
 }
 
 export interface EstiloBadge {
@@ -89,10 +90,11 @@ export interface EstiloBadge {
   fg: string
 }
 
-const VERDE: Omit<EstiloBadge, 'rotulo'> = { bg: '#EAF3EC', fg: '#2E7D5A' }
-const AMBAR: Omit<EstiloBadge, 'rotulo'> = { bg: '#FBEEDA', fg: '#8A5A15' }
-const VERMELHO: Omit<EstiloBadge, 'rotulo'> = { bg: '#FBECEC', fg: '#9E3E3E' }
-const NEUTRO: Omit<EstiloBadge, 'rotulo'> = { bg: '#EEF1EF', fg: '#6B7570' }
+// Cores via variáveis do tema (src/index.css): o mesmo badge funciona no claro e no escuro.
+const VERDE: Omit<EstiloBadge, 'rotulo'> = { bg: 'rgb(var(--c-bg-success))', fg: 'rgb(var(--c-success))' }
+const AMBAR: Omit<EstiloBadge, 'rotulo'> = { bg: 'rgb(var(--c-bg-warn))', fg: 'rgb(var(--c-fg-warn))' }
+const VERMELHO: Omit<EstiloBadge, 'rotulo'> = { bg: 'rgb(var(--c-bg-danger))', fg: 'rgb(var(--c-danger))' }
+const NEUTRO: Omit<EstiloBadge, 'rotulo'> = { bg: 'rgb(var(--c-tint))', fg: 'rgb(var(--c-muted))' }
 
 export function badgeDocumental(status: StatusDocumental): EstiloBadge {
   switch (status) {

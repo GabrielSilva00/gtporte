@@ -19,7 +19,7 @@ export function ProgressBar({ percentual, altura = 6, largura = '100%' }: Props)
       aria-valuemax={100}
     >
       <div
-        className="h-full rounded-full transition-[width]"
+        className="h-full origin-left animate-crescer rounded-full transition-[width] duration-500"
         style={{ width: `${pct}%`, background: corOcupacao(percentual) }}
       />
     </div>

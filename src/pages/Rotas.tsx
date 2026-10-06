@@ -11,12 +11,15 @@ import {
 import { mensagemErro, supabase } from '../lib/supabase'
 import { badgeRota, hora, percentual } from '../lib/format'
 import { useAuth } from '../auth/AuthProvider'
+import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
+import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
+import { TrajetoRota } from '../components/ui/TrajetoRota'
 import { Modal } from '../components/ui/Modal'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
-import { IconeInfo, IconeMais, IconeSeta } from '../components/icons'
+import { IconeInfo, IconeMais, IconeVeiculo } from '../components/icons'
 import type { Rota, StatusRota } from '../lib/types'
 
 interface Formulario {
@@ -163,23 +166,22 @@ export default function Rotas() {
 
   return (
     <div>
-      <div className="mb-5 flex items-end justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold">Rotas</h1>
-          <div className="mt-1 text-[13px] text-muted">
-            {rotas?.length ?? 0} rotas cadastradas
-          </div>
-        </div>
-        {ehAdmin && (
-          <button onClick={abrirNovo} className="btn-primary">
-            <IconeMais size={14} />
-            Nova rota
-          </button>
-        )}
-      </div>
+      <CabecalhoPagina
+        secao="Operação"
+        titulo="Rotas"
+        descricao={`${rotas?.length ?? 0} rotas cadastradas`}
+        acoes={
+          ehAdmin && (
+            <button onClick={abrirNovo} className="btn-primary">
+              <IconeMais size={14} />
+              Nova rota
+            </button>
+          )
+        }
+      />
 
       {!ehAdmin && (
-        <div className="mb-4 flex items-start gap-2.5 rounded-card bg-tint px-4 py-3 text-[12.5px] text-muted">
+        <div className="mb-4 flex animate-entrada items-start gap-2.5 rounded-card border border-primary/15 bg-primary/5 px-4 py-3 text-[12.5px] text-muted">
           <span className="mt-px shrink-0 text-primary">
             <IconeInfo size={15} />
           </span>
@@ -198,17 +200,17 @@ export default function Rotas() {
       )}
 
       {rotas && rotas.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <div className="escalonado grid grid-cols-1 gap-3 xl:grid-cols-2">
           {rotas.map((r) => {
             const cap = r.veiculo?.capacidade_maxima ?? 0
             const usada = ocupacaoPorRota.get(r.id)?.ocupacao ?? 0
             const pct = percentual(usada, cap)
             return (
-              <div key={r.id} className="card p-[18px]">
+              <div key={r.id} className="card card-interativo group p-[18px]">
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[12.5px] font-semibold text-primary">
+                      <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[12px] font-semibold text-primary">
                         {r.codigo}
                       </span>
                       <Badge estilo={badgeRota(r.status)} mono />
@@ -217,34 +219,31 @@ export default function Rotas() {
                   </div>
                 </div>
 
-                <div className="mt-3.5 flex items-center gap-2.5 rounded-btn bg-tint p-3">
-                  <div className="flex-1">
-                    <div className="text-[10.5px] uppercase tracking-[0.06em] text-muted">Origem</div>
-                    <div className="mt-0.5 text-[13px] font-medium">{r.origem?.nome ?? '-'}</div>
-                    <div className="mt-0.5 font-mono text-[11.5px] text-primary">
-                      {hora(r.horario_partida)}
-                    </div>
-                  </div>
-                  <span className="text-accent">
-                    <IconeSeta size={18} />
-                  </span>
-                  <div className="flex-1 text-right">
-                    <div className="text-[10.5px] uppercase tracking-[0.06em] text-muted">Destino</div>
-                    <div className="mt-0.5 text-[13px] font-medium">{r.destino?.nome ?? '-'}</div>
-                    <div className="mt-0.5 font-mono text-[11.5px] text-primary">
-                      retorno {hora(r.horario_retorno)}
-                    </div>
-                  </div>
+                <div className="mt-3.5">
+                  <TrajetoRota
+                    origem={r.origem?.nome}
+                    destino={r.destino?.nome}
+                    partida={r.horario_partida}
+                    retorno={r.horario_retorno}
+                  />
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-3 text-[12.5px]">
-                  <div>
-                    <div className="text-[10.5px] uppercase tracking-[0.06em] text-muted">Motorista</div>
-                    <div className="mt-0.5">{r.motorista?.nome ?? '-'}</div>
+                  <div className="flex items-center gap-2">
+                    <Avatar nome={r.motorista?.nome ?? '?'} tamanho={28} />
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] uppercase tracking-[0.06em] text-muted">Motorista</div>
+                      <div className="truncate">{r.motorista?.nome ?? '-'}</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-[10.5px] uppercase tracking-[0.06em] text-muted">Veículo</div>
-                    <div className="mt-0.5 font-mono">{r.veiculo?.placa ?? '-'}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-tint text-muted">
+                      <IconeVeiculo size={14} />
+                    </span>
+                    <div>
+                      <div className="text-[10.5px] uppercase tracking-[0.06em] text-muted">Veículo</div>
+                      <div className="font-mono">{r.veiculo?.placa ?? '-'}</div>
+                    </div>
                   </div>
                 </div>
 
@@ -259,7 +258,7 @@ export default function Rotas() {
                       (r.universidades ?? []).map((v) => (
                         <span
                           key={v.universidade?.id}
-                          className="rounded-full bg-tint px-2 py-0.5 text-[11.5px]"
+                          className="rounded-full border border-line bg-tint px-2 py-0.5 text-[11.5px]"
                         >
                           {v.universidade?.nome}
                         </span>
@@ -385,7 +384,7 @@ export default function Rotas() {
                             : form.universidade_ids.filter((id) => id !== u.id),
                         })
                       }
-                      className="h-3.5 w-3.5 accent-[#1F3A2E]"
+                      className="h-3.5 w-3.5 accent-primary"
                     />
                     <span className="truncate">{u.nome}</span>
                   </label>

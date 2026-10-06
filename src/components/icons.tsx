@@ -269,3 +269,52 @@ export const IconeMenu = (p: IconProps) => (
     <circle cx="12" cy="19" r="1.5" />
   </svg>
 )
+
+export const IconeCaixaVazia = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 13h5l1.5 2.5h5L16 13h5" />
+    <path d="M5.5 5.5 3 13v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5l-2.5-7.5A2 2 0 0 0 16.6 4H7.4a2 2 0 0 0-1.9 1.5Z" />
+  </Svg>
+)
+
+export const IconeSol = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </Svg>
+)
+
+export const IconeLua = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+  </Svg>
+)
+
+/** Partida/retorno: duas setas em sentidos opostos, usado no horário da rota. */
+export const IconeIdaVolta = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 8h14M14 4l4 4-4 4" />
+    <path d="M20 16H6M10 12l-4 4 4 4" />
+  </Svg>
+)
+
+export const IconePino = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </Svg>
+)
+
+export const IconeMegafone = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1Z" />
+    <path d="M17 8.5a5 5 0 0 1 0 7M7 15l1.2 4.5" />
+  </Svg>
+)
+
+export const IconeCalendario = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </Svg>
+)

@@ -29,9 +29,9 @@ export function Drawer({ aberto, titulo, descricao, largura = 720, onFechar, chi
   if (!aberto) return null
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-ink/25 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-40 flex animate-esmaecer justify-end bg-[rgb(var(--c-sombra)/0.35)] backdrop-blur-[2px]">
       <aside
-        className="flex h-full w-full flex-col border-l border-edge bg-surface shadow-2xl"
+        className="flex h-full w-full animate-deslizar flex-col border-l border-edge bg-surface shadow-2xl"
         style={{ maxWidth: largura }}
         role="dialog"
         aria-modal="true"
@@ -42,7 +42,7 @@ export function Drawer({ aberto, titulo, descricao, largura = 720, onFechar, chi
             <h2 className="text-[17px] font-semibold">{titulo}</h2>
             {descricao && <p className="mt-1 text-[12.5px] text-muted">{descricao}</p>}
           </div>
-          <button onClick={onFechar} className="text-soft hover:text-ink" aria-label="Fechar">
+          <button onClick={onFechar} className="rounded-md p-1 text-soft transition-colors hover:bg-tint hover:text-ink" aria-label="Fechar">
             <IconeFechar size={16} />
           </button>
         </div>
