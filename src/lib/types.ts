@@ -335,6 +335,8 @@ export interface Alocacao {
   origem: OrigemAlocacao
   ativa: boolean
   motivo: string | null
+  /** Dia da semana (0 = domingo) a que a alocação vale; nulo vale para todos (0022). */
+  dia_semana?: number | null
   criado_em: string
   encerrado_em: string | null
   estudante?: Pick<Estudante, 'id' | 'nome' | 'prontuario' | 'curso' | 'perfil_uso'> | null

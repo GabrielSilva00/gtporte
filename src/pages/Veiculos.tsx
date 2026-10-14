@@ -275,15 +275,25 @@ export default function Veiculos() {
           </label>
           <label className="col-span-2">
             <span className="field-label">Status</span>
+            {/* "Em rota" e "Disponível" seguem o vínculo com rotas (gatilho da 0028);
+                só a manutenção é escolha da secretaria. */}
             <select
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as StatusVeiculo })}
+              value={form.status === 'manutencao' ? 'manutencao' : 'automatico'}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  status: (e.target.value === 'manutencao' ? 'manutencao' : 'disponivel') as StatusVeiculo,
+                })
+              }
               className="field"
             >
-              <option value="disponivel">Disponível</option>
-              <option value="em_rota">Em rota</option>
-              <option value="manutencao">Manutenção</option>
+              <option value="automatico">Em operação (automático)</option>
+              <option value="manutencao">Em manutenção</option>
             </select>
+            <span className="mt-1 block text-[11.5px] text-muted">
+              Fica <b>Em rota</b> sozinho quando o veículo é vinculado a uma rota ativa, e volta a{' '}
+              <b>Disponível</b> quando sai da última rota.
+            </span>
           </label>
           <label className="col-span-2">
             <span className="field-label">Observação</span>

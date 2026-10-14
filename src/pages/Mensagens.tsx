@@ -9,6 +9,7 @@ import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Esta
 import { useToast } from '../components/ui/Toast'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
 import { Tabs } from '../components/ui/Tabs'
+import { JanelaDetalhe } from '../components/ui/JanelaDetalhe'
 import { IconeBusca, IconeChevron, IconeEnviar, IconeFechar } from '../components/icons'
 import {
   ROTULO_MOTIVO_MENSAGEM,
@@ -55,7 +56,11 @@ export default function Mensagens({
 
   const solicitacoes = tipo === 'solicitacao'
 
-  const { data: mensagens, isLoading, error } = useQuery({
+  const {
+    data: mensagens,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['mensagens', tipo],
     queryFn: async () => {
       // Fecha o que passou das 24h para a lista mostrar o status real.
@@ -241,23 +246,15 @@ export default function Mensagens({
       )}
 
       {filtradas.length > 0 && (
-        <div
-          className={`grid grid-cols-1 gap-3.5 ${
-            selecionada ? 'lg:grid-cols-[minmax(0,360px)_1fr]' : ''
-          }`}
-        >
-          {/* Lista — no celular some quando uma mensagem está aberta */}
-          <div
-            className={`card h-fit divide-y divide-line overflow-hidden ${
-              selecionada ? 'hidden lg:block' : ''
-            }`}
-          >
+        <div>
+          {/* Lista: clicar abre a mensagem numa janela própria */}
+          <div className="card h-fit divide-y divide-line overflow-hidden">
             {filtradas.map((m) => {
               const ativa = m.id === selecionadaId
               return (
                 <button
                   key={m.id}
-                  onClick={() => setSelecionadaId(ativa ? null : m.id)}
+                  onClick={() => setSelecionadaId(m.id)}
                   className={`group relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors ${
                     ativa ? 'bg-primary/[0.07]' : 'hover:bg-tint'
                   }`}
@@ -284,11 +281,9 @@ export default function Mensagens({
                       </span>
                     </div>
                   </div>
-                  {!selecionada && (
-                    <div className="hidden shrink-0 sm:block">
-                      <Badge estilo={BADGE_STATUS[m.status]} />
-                    </div>
-                  )}
+                  <div className="hidden shrink-0 sm:block">
+                    <Badge estilo={BADGE_STATUS[m.status]} />
+                  </div>
                   <span className="shrink-0 -rotate-90 text-soft transition-transform duration-200 group-hover:translate-y-0.5">
                     <IconeChevron size={13} />
                   </span>
@@ -297,118 +292,126 @@ export default function Mensagens({
             })}
           </div>
 
-          {/* Leitura e resposta: só aparece depois de clicar numa mensagem */}
-          {selecionada && (
-            <div key={selecionada.id} className="card h-fit animate-deslizar overflow-hidden">
-              <div className="flex items-start gap-3 border-b border-line bg-panel px-5 py-4">
-                <Avatar nome={selecionada.remetente?.nome ?? '?'} tamanho={40} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-semibold">{selecionada.assunto}</div>
-                  <div className="mt-0.5 text-[12px] text-muted">
-                    {selecionada.remetente?.nome ?? 'Remetente removido'}
-                    {selecionada.remetente?.tipo && (
-                      <> · {ROTULO_TIPO_PERFIL[selecionada.remetente.tipo]}</>
-                    )}{' '}
-                    · {dataHoraBR(selecionada.criado_em)}
+          {/* Leitura e resposta: janela só com a mensagem clicada */}
+          <JanelaDetalhe
+            aberto={!!selecionada}
+            onFechar={() => setSelecionadaId(null)}
+            rotulo={selecionada?.assunto ?? nomeItem}
+          >
+            {selecionada && (
+              <>
+                <div className="flex items-start gap-3 border-b border-line bg-panel px-5 py-4">
+                  <Avatar nome={selecionada.remetente?.nome ?? '?'} tamanho={40} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15px] font-semibold">{selecionada.assunto}</div>
+                    <div className="mt-0.5 text-[12px] text-muted">
+                      {selecionada.remetente?.nome ?? 'Remetente removido'}
+                      {selecionada.remetente?.tipo && (
+                        <> · {ROTULO_TIPO_PERFIL[selecionada.remetente.tipo]}</>
+                      )}{' '}
+                      · {dataHoraBR(selecionada.criado_em)}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Badge estilo={BADGE_STATUS[selecionada.status]} />
+                      {selecionada.status !== 'encerrada' && (
+                        <button
+                          onClick={() =>
+                            mudarStatus.mutate({ id: selecionada.id, status: 'encerrada' })
+                          }
+                          disabled={mudarStatus.isPending}
+                          className="btn-ghost px-2.5 py-1 text-[11.5px]"
+                        >
+                          Encerrar
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <Badge estilo={BADGE_STATUS[selecionada.status]} />
-                    {selecionada.status !== 'encerrada' && (
-                      <button
-                        onClick={() =>
-                          mudarStatus.mutate({ id: selecionada.id, status: 'encerrada' })
-                        }
-                        disabled={mudarStatus.isPending}
-                        className="btn-ghost px-2.5 py-1 text-[11.5px]"
-                      >
-                        Encerrar
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <button
-                  onClick={() => setSelecionadaId(null)}
-                  title={`Fechar ${nomeItem}`}
-                  aria-label={`Fechar ${nomeItem}`}
-                  className="rounded-lg p-1.5 text-soft transition-colors hover:bg-tint hover:text-ink"
-                >
-                  <IconeFechar size={16} />
-                </button>
-              </div>
-
-              <div className="flex flex-col gap-3 px-5 py-4">
-                <div className="max-w-[90%] self-start rounded-2xl rounded-tl-sm bg-tint px-4 py-3">
-                  <div className="whitespace-pre-wrap text-[13px] leading-relaxed">
-                    {selecionada.corpo}
-                  </div>
+                  <button
+                    onClick={() => setSelecionadaId(null)}
+                    title={`Fechar ${nomeItem}`}
+                    aria-label={`Fechar ${nomeItem}`}
+                    className="rounded-lg p-1.5 text-soft transition-colors hover:bg-tint hover:text-ink"
+                  >
+                    <IconeFechar size={16} />
+                  </button>
                 </div>
 
-                {(respostas ?? []).map((r) => {
-                  // Tudo que não veio de quem abriu a mensagem é resposta do setor.
-                  const minha = r.remetente_id !== selecionada.remetente_id
-                  return (
-                    <div
-                      key={r.id}
-                      className={`max-w-[90%] animate-entrada rounded-2xl px-4 py-3 ${
-                        minha
-                          ? 'self-end rounded-tr-sm bg-primary text-primary-fg'
-                          : 'self-start rounded-tl-sm bg-tint'
-                      }`}
-                    >
+                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+                  <div className="max-w-[90%] self-start rounded-2xl rounded-tl-sm bg-tint px-4 py-3">
+                    <div className="whitespace-pre-wrap text-[13px] leading-relaxed">
+                      {selecionada.corpo}
+                    </div>
+                  </div>
+
+                  {(respostas ?? []).map((r) => {
+                    // Tudo que não veio de quem abriu a mensagem é resposta do setor.
+                    const minha = r.remetente_id !== selecionada.remetente_id
+                    return (
                       <div
-                        className={`mb-1 flex items-baseline justify-between gap-3 text-[11px] ${
-                          minha ? 'text-primary-fg/75' : 'text-muted'
+                        key={r.id}
+                        className={`max-w-[90%] animate-entrada rounded-2xl px-4 py-3 ${
+                          minha
+                            ? 'self-end rounded-tr-sm bg-primary text-primary-fg'
+                            : 'self-start rounded-tl-sm bg-tint'
                         }`}
                       >
-                        <span className="font-medium">{r.remetente?.nome ?? '—'}</span>
-                        <span className="font-mono text-[10px]">{dataHoraBR(r.criado_em)}</span>
+                        <div
+                          className={`mb-1 flex items-baseline justify-between gap-3 text-[11px] ${
+                            minha ? 'text-primary-fg/75' : 'text-muted'
+                          }`}
+                        >
+                          <span className="font-medium">{r.remetente?.nome ?? '—'}</span>
+                          <span className="font-mono text-[10px]">{dataHoraBR(r.criado_em)}</span>
+                        </div>
+                        <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed">
+                          {r.corpo}
+                        </div>
                       </div>
-                      <div className="whitespace-pre-wrap text-[12.5px] leading-relaxed">{r.corpo}</div>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="border-t border-line bg-panel px-5 py-4">
-                {(modelos ?? []).length > 0 && (
-                  <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 text-[11px] text-soft">Respostas prontas:</span>
-                    {(modelos ?? []).map((m) => (
-                      <button
-                        key={m.id}
-                        onClick={() => setResposta(m.corpo)}
-                        title={m.assunto}
-                        className="rounded-full border border-edge bg-surface px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:border-primary/40 hover:text-primary"
-                      >
-                        {m.titulo}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <textarea
-                  rows={3}
-                  value={resposta}
-                  onChange={(e) => setResposta(e.target.value)}
-                  placeholder="Escreva a resposta…"
-                  className="field resize-none"
-                />
-                <div className="mt-2.5 flex justify-end gap-2">
-                  <button onClick={() => setSelecionadaId(null)} className="btn-ghost lg:hidden">
-                    Voltar
-                  </button>
-                  <button
-                    onClick={() => responder.mutate()}
-                    disabled={!resposta.trim() || responder.isPending}
-                    className="btn-primary"
-                  >
-                    <IconeEnviar size={14} />
-                    {responder.isPending ? 'Enviando…' : 'Responder'}
-                  </button>
+                    )
+                  })}
                 </div>
-              </div>
-            </div>
-          )}
+
+                <div className="border-t border-line bg-panel px-5 py-4">
+                  {(modelos ?? []).length > 0 && (
+                    <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 text-[11px] text-soft">Respostas prontas:</span>
+                      {(modelos ?? []).map((m) => (
+                        <button
+                          key={m.id}
+                          onClick={() => setResposta(m.corpo)}
+                          title={m.assunto}
+                          className="rounded-full border border-edge bg-surface px-2.5 py-1 text-[11.5px] text-muted transition-colors hover:border-primary/40 hover:text-primary"
+                        >
+                          {m.titulo}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <textarea
+                    rows={3}
+                    value={resposta}
+                    onChange={(e) => setResposta(e.target.value)}
+                    placeholder="Escreva a resposta…"
+                    className="field resize-none"
+                  />
+                  <div className="mt-2.5 flex justify-end gap-2">
+                    <button onClick={() => setSelecionadaId(null)} className="btn-ghost">
+                      Fechar
+                    </button>
+                    <button
+                      onClick={() => responder.mutate()}
+                      disabled={!resposta.trim() || responder.isPending}
+                      className="btn-primary"
+                    >
+                      <IconeEnviar size={14} />
+                      {responder.isPending ? 'Enviando…' : 'Responder'}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </JanelaDetalhe>
         </div>
       )}
     </div>
