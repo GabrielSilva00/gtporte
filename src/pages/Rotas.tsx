@@ -119,6 +119,8 @@ export default function Rotas() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['rotas'] })
       qc.invalidateQueries({ queryKey: ['ocupacao-rotas'] })
+      // o gatilho da 0028 muda o status do veículo vinculado
+      qc.invalidateQueries({ queryKey: ['veiculos'] })
       toast.sucesso(editando ? 'Rota atualizada.' : 'Rota cadastrada.')
       fechar()
     },

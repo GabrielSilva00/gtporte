@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOcupacaoRotas } from '../hooks/useCadastros'
 import { mensagemErro, supabase } from '../lib/supabase'
+import { buscarAlocacoesDoManifesto } from '../lib/manifesto'
 import { badgeSolicitacaoVolta, hoje, horaCurta } from '../lib/format'
 import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
@@ -61,15 +62,14 @@ export default function Presenca() {
     queryKey: ['manifesto', rotaId, data],
     enabled: !!rotaId,
     queryFn: async () => {
-      const { data: alocacoes, error: err } = await supabase
-        .from('alocacao_estudante')
-        .select('*, estudante:estudante_id (id, nome, prontuario, curso, perfil_uso)')
-        .eq('rota_id', rotaId)
-        .eq('ativa', true)
-        .eq('situacao', 'alocado')
-      if (err) throw err
+      // Só a alocação que vale nesta data, com a mesma regra do confirmar_presenca
+      const alocacoes = await buscarAlocacoesDoManifesto<Alocacao>(
+        rotaId,
+        data,
+        '*, estudante:estudante_id (id, nome, prontuario, curso, perfil_uso)',
+      )
 
-      const ids = (alocacoes as unknown as Alocacao[]).map((a) => a.id)
+      const ids = alocacoes.map((a) => a.id)
       let presencas: PresencaTipo[] = []
       if (ids.length > 0) {
         const { data: p, error: erroP } = await supabase
@@ -96,7 +96,7 @@ export default function Presenca() {
 
       const porAlocacao = new Map(presencas.map((p) => [p.alocacao_id, p]))
       const solicitacaoPor = new Map(solicitacoes.map((s) => [s.alocacao_id, s]))
-      return (alocacoes as unknown as Alocacao[])
+      return alocacoes
         .map((a) => ({
           alocacao: a,
           presenca: porAlocacao.get(a.id) ?? null,
