@@ -305,7 +305,11 @@ export default function Estudantes() {
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="titulo-pagina">Estudantes</h1>
-          <div className="mt-1 text-[13px] text-muted">
+          <div className="mt-1 max-w-2xl text-[13px] text-muted">
+            Quem usa o transporte. O estudante se cadastra pelo aplicativo; aqui a secretaria
+            confere os dados, valida e corrige o cadastro.
+          </div>
+          <div className="mt-1 text-[12px] text-soft">
             {numero(estudantes?.length)} cadastrados
             {filtrados.length !== estudantes?.length && ` · ${filtrados.length} no filtro`}
           </div>
@@ -461,18 +465,8 @@ export default function Estudantes() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="col-span-2">
-              <span className="field-label">Prontuário</span>
-              <input
-                value={editando?.prontuario ?? 'Gerado ao salvar'}
-                readOnly
-                disabled
-                title="Identificador gerado pelo sistema"
-                className="field font-mono text-muted"
-              />
-            </label>
-            <label className="col-span-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+            <label className="sm:col-span-4">
               <span className="field-label">Nome completo</span>
               <input
                 value={form.nome}
@@ -481,16 +475,29 @@ export default function Estudantes() {
                 className="field"
               />
             </label>
-            <label>
+            <label className="sm:col-span-2">
+              <span className="field-label">Prontuário</span>
+              <input
+                value={editando?.prontuario ?? 'Automático'}
+                readOnly
+                disabled
+                title="Identificador gerado pelo sistema"
+                className="field font-mono text-muted"
+              />
+              <span className="mt-1 block text-[11.5px] text-soft">Gerado ao salvar.</span>
+            </label>
+            <label className="sm:col-span-2">
               <span className="field-label">CPF</span>
               <input
                 value={form.cpf}
                 onChange={(e) => setForm({ ...form, cpf: e.target.value })}
                 placeholder="000.000.000-00"
+                inputMode="numeric"
+                maxLength={14}
                 className="field font-mono"
               />
             </label>
-            <label>
+            <label className="sm:col-span-2">
               <span className="field-label">Data de nascimento</span>
               <input
                 type="date"
@@ -499,16 +506,18 @@ export default function Estudantes() {
                 className="field"
               />
             </label>
-            <label>
+            <label className="sm:col-span-2">
               <span className="field-label">Telefone</span>
               <input
+                type="tel"
                 value={form.telefone}
                 onChange={(e) => setForm({ ...form, telefone: e.target.value })}
                 placeholder="(18) 9 0000-0000"
+                maxLength={16}
                 className="field"
               />
             </label>
-            <label>
+            <label className="sm:col-span-3">
               <span className="field-label">E-mail</span>
               <input
                 type="email"
@@ -518,7 +527,7 @@ export default function Estudantes() {
                 className="field"
               />
             </label>
-            <label className="col-span-2">
+            <label className="sm:col-span-3">
               <span className="field-label">Endereço</span>
               <input
                 value={form.endereco}
@@ -533,7 +542,7 @@ export default function Estudantes() {
         <section className="mb-6">
           <div className="eyebrow mb-3">Dados acadêmicos</div>
           <div className="grid grid-cols-2 gap-3">
-            <label className="col-span-2">
+            <label>
               <span className="field-label">Curso</span>
               <input
                 value={form.curso}
@@ -572,7 +581,7 @@ export default function Estudantes() {
                 ))}
               </select>
             </label>
-            <label className="col-span-2">
+            <label>
               <span className="field-label">Perfil de uso</span>
               <select
                 value={form.perfil_uso}

@@ -121,7 +121,11 @@ export default function Veiculos() {
         <div>
           <h1 className="titulo-pagina">Veículos</h1>
           <div className="mt-1 text-[13px] text-muted">
-            Frota municipal · {veiculos?.length ?? 0} cadastrados · {filtrados.length} no filtro
+            Frota municipal. A capacidade de cada veículo é o limite de alunos que a distribuição
+            automática coloca na rota.
+          </div>
+          <div className="mt-1 text-[12px] text-soft">
+            {veiculos?.length ?? 0} cadastrados · {filtrados.length} no filtro
           </div>
         </div>
         <button onClick={abrirNovo} className="btn-primary">
@@ -230,7 +234,7 @@ export default function Veiculos() {
           </>
         }
       >
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <label>
             <span className="field-label">Placa</span>
             <input
@@ -241,7 +245,7 @@ export default function Veiculos() {
               className="field font-mono"
             />
           </label>
-          <label>
+          <label className="sm:col-span-3">
             <span className="field-label">Modelo</span>
             <input
               value={form.modelo}
@@ -272,6 +276,7 @@ export default function Veiculos() {
               placeholder="44"
               className="field"
             />
+            <span className="mt-1 block text-[11.5px] text-soft">Assentos de passageiros.</span>
           </label>
           <label className="col-span-2">
             <span className="field-label">Status</span>
@@ -290,12 +295,12 @@ export default function Veiculos() {
               <option value="automatico">Em operação (automático)</option>
               <option value="manutencao">Em manutenção</option>
             </select>
-            <span className="mt-1 block text-[11.5px] text-muted">
+            <span className="mt-1 block text-[11.5px] text-soft">
               Fica <b>Em rota</b> sozinho quando o veículo é vinculado a uma rota ativa, e volta a{' '}
               <b>Disponível</b> quando sai da última rota.
             </span>
           </label>
-          <label className="col-span-2">
+          <label className="col-span-2 sm:col-span-4">
             <span className="field-label">Observação</span>
             <textarea
               rows={2}

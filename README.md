@@ -35,6 +35,7 @@ Implementação do relatório técnico **RT-TDS-2026-008 v0.3**, com os três pe
    | `supabase/migrations/0006_ajustes.sql` | Cidades da região, rota multiuniversidade, prontuário sequencial |
    | `supabase/migrations/0007_ajustes_ui.sql` | Código de rota gerado, cancelamento de presença, permissões por página, login próprio e canal de mensagens |
    | `0008` … `0026` | Ajustes incrementais (cadastros, documentos, grade, alocação por dia, paradas, conversas) — rode na ordem numérica |
+   | `0028_status_veiculo_automatico.sql`, `0029_links_dos_apps.sql` | Status do veículo pelo vínculo com rotas; endereços dos apps para os links de download |
    | `supabase/migrations/0027_conversas_motivos_geofence.sql` | Conversas sem chatbot com motivos, notificações, raio das universidades, acesso limitado até a validação, histórico de atividade e Realtime |
 
    Depois da 0027, rode `supabase/testes/fluxo_estudante_secretaria.sql` para conferir

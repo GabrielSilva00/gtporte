@@ -251,8 +251,11 @@ export default function Motoristas() {
         <div>
           <h1 className="titulo-pagina">Motoristas</h1>
           <div className="mt-1 text-[13px] text-muted">
-            Equipe operacional · {motoristas?.length ?? 0} cadastrados · {filtrados.length} no
-            filtro
+            Equipe que conduz as rotas. Para o motorista entrar no app, crie o login em
+            Funcionários e vincule ao cadastro.
+          </div>
+          <div className="mt-1 text-[12px] text-soft">
+            {motoristas?.length ?? 0} cadastrados · {filtrados.length} no filtro
           </div>
         </div>
         <button onClick={abrirNovo} className="btn-primary">
@@ -498,7 +501,7 @@ export default function Motoristas() {
               {CAMPOS_ENDERECO.map((c) => (
                 <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} />
               ))}
-              <label>
+              <label className="sm:col-span-2">
                 <span className="field-label">Cidade</span>
                 <select
                   value={(form.cidade_id as string) ?? ''}

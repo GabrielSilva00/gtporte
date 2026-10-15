@@ -75,26 +75,32 @@ intervalo (30 s) como reserva, caso a conexão do Realtime caia.
 
 ---
 
-## 2. Por que não SQLite junto do download
+## 2. SQLite no aparelho: funcionar sem internet
 
-O SQLite é um banco **local, de um aparelho só**. Instalado junto com o
-aplicativo, cada celular teria o seu próprio arquivo, sem ligação com os
-demais:
+O Supabase continua sendo o banco **central** — é ele que faz a posição do
+motorista chegar ao estudante e a mensagem do aluno chegar à secretaria. Um
+SQLite sozinho em cada celular não resolveria isso.
 
-* a posição do ônibus gravada no celular do motorista não chegaria ao
-  celular do estudante;
-* a mensagem do estudante ficaria no aparelho dele — a secretaria nunca a
-  veria;
-* documentos e cadastros não chegariam ao painel da secretaria;
-* não há como validar permissões: quem tem o arquivo tem todos os dados.
+O SQLite entra como **banco local** de cada app, instalado junto pelo link de
+download (painel → Configurações → Acessos → `<endereço do app>/instalar`):
 
-Tempo real entre pessoas diferentes exige um servidor central que todos
-acessem. É o papel do Supabase (PostgreSQL hospedado + Realtime + Storage +
-Auth), que o projeto já usa. Se um dia for preciso funcionar sem internet, o
-caminho é um **cache local** (IndexedDB, ou SQLite em app nativo) que
-sincroniza com o servidor quando a conexão volta — nunca o banco principal.
-O app do estudante já é um PWA com cache das últimas respostas para
-exibir dados salvos quando está offline.
+* vem compilado em WebAssembly (`sql.js`) dentro do próprio app e fica no
+  cache do service worker — abre sem internet desde a instalação;
+* `cache`: última resposta de cada consulta (rota do dia, rotas da semana,
+  conversas, lista de passageiros do motorista). Sem rede, o app mostra esses
+  dados com o aviso “Sem conexão”;
+* `fila`: ações feitas sem internet — confirmar ou cancelar presença, enviar
+  mensagem, check-in do motorista. Ao voltar a conexão (e a cada minuto) a
+  fila é enviada na ordem em que as ações foram feitas; o que o servidor
+  recusar (regra de negócio) é avisado na tela;
+* o arquivo do banco é gravado no IndexedDB do navegador do aparelho.
+
+Ficam de fora da fila, de propósito: posição de GPS (posição antiga dispararia
+avisos de ônibus próximo fora de hora), troca de ônibus (depende da resposta
+de outro motorista no mesmo dia) e envio de documentos (arquivo grande).
+
+Código: `estudante-app/src/lib/offline.ts` e `motorista-app/src/lib/offline.ts`
+(mesmo arquivo nos dois apps).
 
 ---
 

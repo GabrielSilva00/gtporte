@@ -171,7 +171,7 @@ export default function Rotas() {
       <CabecalhoPagina
         secao="Operação"
         titulo="Rotas"
-        descricao={`${rotas?.length ?? 0} rotas cadastradas`}
+        descricao={`Cada rota liga um veículo e um motorista a um horário de ida e volta. ${rotas?.length ?? 0} cadastradas.`}
         acoes={
           ehAdmin && (
             <button onClick={abrirNovo} className="btn-primary">
