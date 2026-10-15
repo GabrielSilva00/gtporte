@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { erroMsg, supabase } from '@/lib/supabase'
+import { aoSincronizar, comCache, executarOuEnfileirar } from '@/lib/offline'
 
 export type TipoConversa = 'direta' | 'grupo'
 export type DestinoConversa = 'secretaria' | 'motorista'
@@ -29,6 +30,8 @@ export interface MensagemConversa {
   eh_bot: boolean
   corpo: string
   criado_em: string
+  /** Escrita sem internet: está no aparelho esperando envio. */
+  pendente?: boolean
 }
 
 export interface MotivoConversa {
@@ -51,8 +54,10 @@ export function useConversas() {
     // Garante o grupo das rotas antes de listar: o aluno entra no grupo
     // assim que passa a viajar na rota (e o cadastro esta validado).
     await supabase.rpc('garantir_grupos_das_rotas')
-    const { data } = await supabase.rpc('minhas_conversas')
-    setConversas((data as Conversa[]) ?? [])
+    const { data } = await comCache<Conversa[]>('minhas_conversas', () =>
+      supabase.rpc('minhas_conversas'),
+    )
+    setConversas(data ?? [])
     setLoading(false)
   }, [])
 
@@ -121,23 +126,25 @@ export function useMensagensConversa(conversaId: string | null) {
       setLoading(false)
       return
     }
+    // getSession le a sessao guardada no aparelho: funciona sem internet.
     const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    setMeuId(user?.id ?? null)
+      data: { session },
+    } = await supabase.auth.getSession()
+    setMeuId(session?.user.id ?? null)
 
     // Pela funcao, e nao por embed em `perfil`: a policy
     // perfil_select_proprio deixa o estudante ver apenas o proprio
     // perfil, entao o nome dos outros participantes vinha vazio.
-    const { data, error } = await supabase.rpc('mensagens_da_conversa', {
-      p_conversa_id: conversaId,
-    })
+    const { data, error } = await comCache<MensagemConversa[]>(`conversa:${conversaId}`, () =>
+      supabase.rpc('mensagens_da_conversa', { p_conversa_id: conversaId }),
+    )
     if (error) {
       setErro(erroMsg(error))
       setMsgs([])
     } else {
       setErro(null)
-      setMsgs((data as MensagemConversa[]) ?? [])
+      // Mantem na tela as mensagens ainda na fila do aparelho.
+      setMsgs((atual) => [...(data ?? []), ...atual.filter((m) => m.pendente)])
     }
     setLoading(false)
   }, [conversaId])
@@ -163,8 +170,14 @@ export function useMensagensConversa(conversaId: string | null) {
       )
       .subscribe()
     const t = setInterval(refresh, 30000)
+    // A fila do aparelho foi enviada: as mensagens provisorias viram as do servidor.
+    const soltar = aoSincronizar(() => {
+      setMsgs((atual) => atual.filter((m) => !m.pendente))
+      refresh()
+    })
     return () => {
       clearInterval(t)
+      soltar()
       supabase.removeChannel(canal)
     }
   }, [conversaId, refresh])
@@ -172,14 +185,32 @@ export function useMensagensConversa(conversaId: string | null) {
   const enviar = useCallback(
     async (corpo: string) => {
       if (!conversaId || !corpo.trim()) return
-      const { error } = await supabase.rpc('enviar_mensagem_conversa', {
-        p_conversa_id: conversaId,
-        p_corpo: corpo.trim(),
-      })
-      if (error) throw new Error(erroMsg(error))
+      const r = await executarOuEnfileirar(
+        'enviar_mensagem_conversa',
+        { p_conversa_id: conversaId, p_corpo: corpo.trim() },
+        'Mensagem na conversa',
+      )
+      if (r === 'na-fila') {
+        setMsgs((atual) => [
+          ...atual,
+          {
+            id: `local-${Date.now()}`,
+            autor_id: meuId,
+            autor_nome: null,
+            autor_tipo: 'estudante',
+            eh_bot: false,
+            corpo: corpo.trim(),
+            criado_em: new Date().toISOString(),
+            pendente: true,
+          },
+        ])
+        return r
+      }
+      setMsgs((atual) => atual.filter((m) => !m.pendente))
       await refresh()
+      return r
     },
-    [conversaId, refresh],
+    [conversaId, refresh, meuId],
   )
 
   const encerrar = useCallback(async () => {

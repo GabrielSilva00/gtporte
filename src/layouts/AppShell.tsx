@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { CATEGORIAS, GRUPOS, PAGINAS, type ChavePagina, type Pagina } from '../lib/paginas'
+import { CATEGORIAS, GRUPOS, PAGINAS, modoMovel, type ChavePagina, type Pagina } from '../lib/paginas'
 import { useContadoresNav } from '../hooks/useContadoresNav'
-import { useTema } from '../lib/tema'
 import { Avatar } from '../components/ui/Avatar'
+import { Emblema, Logotipo } from '../components/Logo'
+import { useTelaPequena } from '../hooks/useTelaPequena'
+import { AvisoCelular, MenuCelular, PaginaSoNoComputador } from './ShellCelular'
 import { Notificacoes } from '../components/Notificacoes'
 import { ROTULO_TIPO_PERFIL } from '../lib/types'
 import {
   IconeBarras,
   IconeBusca,
   IconeChevron,
-  IconeLua,
-  IconeOnibus,
+  IconeInfo,
   IconeSair,
-  IconeSol,
 } from '../components/icons'
 
 const CHAVE_RECOLHIDO = 'gtporte:menu-recolhido'
@@ -42,7 +42,6 @@ export default function AppShell() {
   const [busca, setBusca] = useState('')
   const [recolhido, setRecolhido] = useState(lerRecolhido)
   const [abertos, setAbertos] = useState<Set<string>>(lerAbertos)
-  const [tema, setTema] = useTema()
 
   useEffect(() => {
     localStorage.setItem(CHAVE_RECOLHIDO, recolhido ? '1' : '0')
@@ -115,6 +114,20 @@ export default function AppShell() {
   // Abas da mesma central não refazem a animação de entrada da página.
   const chaveTransicao = paginaAtual?.grupo ?? local.pathname
 
+  // No celular o painel é limitado: a maioria das telas vira só consulta.
+  const telaPequena = useTelaPequena()
+  const [menuCelular, setMenuCelular] = useState(false)
+  const modo = telaPequena ? modoMovel(paginaAtual?.chave) : 'completo'
+
+  // A classe no <body> esconde botões de ação também dentro das janelas
+  // (Modal, Drawer), que são renderizadas fora desta árvore.
+  useEffect(() => {
+    document.body.classList.toggle('modo-leitura', modo === 'leitura')
+    return () => document.body.classList.remove('modo-leitura')
+  }, [modo])
+
+  useEffect(() => setMenuCelular(false), [local.pathname])
+
   return (
     <div className="flex min-h-screen">
       {/* SIDEBAR */}
@@ -125,18 +138,13 @@ export default function AppShell() {
         <div
           className={`flex items-center gap-2.5 pb-4 pt-5 ${recolhido ? 'justify-center px-2' : 'px-4'}`}
         >
-          {!recolhido && (
-            <>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-realce-de to-realce-ate text-white shadow-md">
-                <IconeOnibus size={19} />
-              </span>
-              <div className="min-w-0 flex-1 animate-esmaecer">
-                <div className="text-[14.5px] font-semibold tracking-[0.01em] text-ink">GTPORTE</div>
-                <div className="mt-px font-mono text-[9.5px] uppercase tracking-[0.1em] text-soft">
-                  Painel de Controle
-                </div>
+          {recolhido ? null : (
+            <div className="min-w-0 flex-1 animate-esmaecer">
+              <Logotipo tamanho={34} slogan={false} />
+              <div className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-soft">
+                Painel de Controle
               </div>
-            </>
+            </div>
           )}
           <button
             onClick={() => setRecolhido((v) => !v)}
@@ -251,7 +259,17 @@ export default function AppShell() {
 
       {/* MAIN */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-[60px] items-center gap-3 border-b border-edge bg-surface/80 px-5 backdrop-blur-md md:px-[30px]">
+        <header className="sticky top-0 z-10 flex h-[60px] items-center gap-3 border-b border-edge bg-surface/80 px-4 backdrop-blur-md md:px-[30px]">
+          <button
+            onClick={() => setMenuCelular(true)}
+            aria-label="Abrir menu"
+            className="-ml-1 flex h-10 w-10 items-center justify-center rounded-lg text-ink transition-colors hover:bg-tint md:hidden"
+          >
+            <IconeBarras size={18} />
+          </button>
+          <span className="md:hidden">
+            <Emblema tamanho={28} />
+          </span>
           <div key={titulo} className="animate-esmaecer text-[14px] font-semibold">
             {titulo}
           </div>
@@ -272,28 +290,43 @@ export default function AppShell() {
             />
           </form>
 
-          <button
-            onClick={() => setTema(tema === 'escuro' ? 'claro' : 'escuro')}
-            title={tema === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'}
-            aria-label={tema === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'}
-            className="flex h-9 w-9 items-center justify-center rounded-btn border border-edge bg-surface text-muted transition-colors hover:bg-tint hover:text-ink"
-          >
-            <span key={tema} className="animate-surgir">
-              {tema === 'escuro' ? <IconeSol size={16} /> : <IconeLua size={16} />}
-            </span>
-          </button>
-
           <Notificacoes />
         </header>
 
         <div className="flex-1 overflow-auto px-5 pb-16 pt-6 md:px-[30px]">
+          {modo === 'leitura' && (
+            <div className="mb-4 flex items-start gap-2 rounded-card border border-edge bg-tint px-3.5 py-2.5 text-[12.5px] text-muted">
+              <span className="mt-px shrink-0 text-primary">
+                <IconeInfo size={14} />
+              </span>
+              No celular esta página é só para consulta. Para cadastrar ou alterar, use um computador.
+            </div>
+          )}
           <div key={chaveTransicao} className="animate-entrada">
-            <Outlet />
+            {modo === 'indisponivel' ? (
+              <PaginaSoNoComputador titulo={titulo} />
+            ) : (
+              <Outlet />
+            )}
           </div>
         </div>
       </main>
+      {telaPequena && (
+        <>
+          <MenuCelular
+            aberto={menuCelular}
+            secoes={secoes}
+            badges={badges}
+            caminhoAtual={local.pathname}
+            nome={perfil?.nome ?? ''}
+            onFechar={() => setMenuCelular(false)}
+            onSair={sairDoSistema}
+          />
+          <AvisoCelular />
+        </>
+      )}
     </div>
   )
 }
 
-type ItemMenu = Pagina & { caminhos: string[]; chaves: ChavePagina[] }
+export type ItemMenu = Pagina & { caminhos: string[]; chaves: ChavePagina[] }

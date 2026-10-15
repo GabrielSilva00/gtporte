@@ -22,15 +22,17 @@ export function MinhaRota(){
   const {estudante:est,alocacao:aloc,rota,presenca_hoje:pres,solicitacao_volta:solVolta}=data
   const sit=rota?.situacao_operacional
 
-  const doConfirmar=async(trecho:'ida'|'volta')=>{setBusy(trecho);try{await confirmarPresenca(trecho);toast('Presenca confirmada!');await refresh();if(est.prontuario)setQr(trecho)}catch(e){toast((e as Error).message,'err')}finally{setBusy(null)}}
+  const doConfirmar=async(trecho:'ida'|'volta')=>{setBusy(trecho);try{const r=await confirmarPresenca(trecho);toast(r==='na-fila'?'Sem internet: confirmação salva no aparelho. Será enviada quando a conexão voltar.':'Presença confirmada!');await refresh();if(est.prontuario)setQr(trecho)}catch(e){toast((e as Error).message,'err')}finally{setBusy(null)}}
   const doCancelar=async(dados:{motivo:string;texto:string;rotaDestinoId?:string})=>{
     if(!showCanc)return
     setBusy('canc')
     try{
-      await cancelarPresenca(showCanc,dados.texto,dados.motivo,dados.rotaDestinoId)
+      const r=await cancelarPresenca(showCanc,dados.texto,dados.motivo,dados.rotaDestinoId)
       toast(dados.rotaDestinoId
         ? 'Solicitação enviada ao motorista da outra rota.'
-        : 'Presença cancelada.')
+        : r==='na-fila'
+          ? 'Sem internet: cancelamento salvo no aparelho. Será enviado quando a conexão voltar.'
+          : 'Presença cancelada.')
       setShowCanc(null)
       await refresh()
     }catch(e){toast((e as Error).message,'err')}finally{setBusy(null)}

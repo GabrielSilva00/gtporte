@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, erroMsg } from '@/lib/supabase'
+import { comCache, executarOuEnfileirar, gravarCache, lerCache } from '@/lib/offline'
 
 export type PerfilUso='ida_volta'|'somente_ida'|'somente_volta'
 export type StatusDoc='pendente'|'aprovado'|'rejeitado'
@@ -23,7 +24,8 @@ export interface AvisoRota { id:string;rota_id:string;mensagem:string;criado_em:
 
 export function useMinhaRota(){
   const [rota,setRota]=useState<MinhaRota|null>(null);const [loading,setLoading]=useState(true)
-  const refresh=useCallback(async()=>{setLoading(true);const{data}=await supabase.rpc('minha_rota');setRota(data as MinhaRota|null);setLoading(false)},[])
+  // Sem internet, mostra a ultima rota guardada no SQLite do aparelho.
+  const refresh=useCallback(async()=>{setLoading(true);const{data}=await comCache<MinhaRota|null>('minha_rota',()=>supabase.rpc('minha_rota'));setRota(data);setLoading(false)},[])
   useEffect(()=>{refresh();const iv=setInterval(refresh,60000);return()=>clearInterval(iv)},[refresh])
   return {rota,loading,refresh}
 }
@@ -52,11 +54,21 @@ export function useDocumentos(estudanteId:string|null){
   return {docs,loading,refresh,enviar}
 }
 
+/** Id do estudante logado; sem internet, o ultimo conhecido (guardado no SQLite). */
+async function meuEstudanteId():Promise<string>{
+  try{
+    const{data:{user}}=await supabase.auth.getUser()
+    if(user){const{data:est,error}=await supabase.from('estudante').select('id').eq('perfil_id',user.id).maybeSingle();if(!error&&est){await gravarCache('estudante_id',est.id);return est.id}}
+  }catch{/* sem rede */}
+  const salvo=await lerCache<string>('estudante_id');if(salvo)return salvo.valor
+  throw new Error('Cadastro nao encontrado')
+}
+
+/** 'na-fila' quando ficou guardada no aparelho para enviar quando a internet voltar. */
 export async function confirmarPresenca(trecho:'ida'|'volta'){
   const hoje=new Date().toISOString().slice(0,10)
-  const{data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Sessao expirada')
-  const{data:est}=await supabase.from('estudante').select('id').eq('perfil_id',user.id).maybeSingle();if(!est)throw new Error('Cadastro nao encontrado')
-  const{error}=await supabase.rpc('confirmar_presenca',{p_estudante_id:est.id,p_trecho:trecho,p_data:hoje});if(error)throw new Error(erroMsg(error))
+  const id=await meuEstudanteId()
+  return executarOuEnfileirar('confirmar_presenca',{p_estudante_id:id,p_trecho:trecho,p_data:hoje},`Confirmar presença (${trecho}) de ${hoje.split('-').reverse().join('/')}`)
 }
 
 /**
@@ -71,13 +83,18 @@ export async function cancelarPresenca(
   rotaDestinoId?:string,
 ){
   const hoje=new Date().toISOString().slice(0,10)
-  const{data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Sessao expirada')
-  const{data:est}=await supabase.from('estudante').select('id').eq('perfil_id',user.id).maybeSingle();if(!est)throw new Error('Cadastro nao encontrado')
-  const{error}=await supabase.rpc('cancelar_presenca',{p_estudante_id:est.id,p_trecho:trecho,p_motivo:motivo,p_data:hoje,p_motivo_tipo:motivoTipo??null});if(error)throw new Error(erroMsg(error))
-  if(rotaDestinoId){
+  const id=await meuEstudanteId()
+  // Cancelar sem internet entra na fila; a troca de onibus nao, porque depende
+  // da resposta do motorista de outra rota no mesmo dia.
+  if(!rotaDestinoId){
+    return executarOuEnfileirar('cancelar_presenca',{p_estudante_id:id,p_trecho:trecho,p_motivo:motivo,p_data:hoje,p_motivo_tipo:motivoTipo??null},`Cancelar presença (${trecho}) de ${hoje.split('-').reverse().join('/')}`)
+  }
+  const{error}=await supabase.rpc('cancelar_presenca',{p_estudante_id:id,p_trecho:trecho,p_motivo:motivo,p_data:hoje,p_motivo_tipo:motivoTipo??null});if(error)throw new Error(erroMsg(error))
+  {
     const{error:erroTroca}=await supabase.rpc('solicitar_troca_rota',{p_rota_destino_id:rotaDestinoId,p_justificativa:motivo,p_data:hoje})
     if(erroTroca)throw new Error(erroMsg(erroTroca))
   }
+  return 'enviado' as const
 }
 
 export async function solicitarVolta(justificativa:string){

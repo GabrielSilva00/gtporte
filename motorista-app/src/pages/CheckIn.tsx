@@ -10,7 +10,7 @@ export function CheckIn() {
   const {rotas,loading:lr}=useRotas()
   const [sel,setSel]=useState<string|null>(null)
   const rota=rotas.find(r=>r.rota_id===sel)||rotas[0]||null
-  const {pax,loading:lp,refresh}=usePassageiros(rota?.rota_id||null)
+  const {pax,loading:lp,refresh,marcarLocal}=usePassageiros(rota?.rota_id||null)
 
   const [trecho,setTrecho]=useState<Trecho>('ida')
   const [busca,setBusca]=useState('')
@@ -26,10 +26,11 @@ export function CheckIn() {
     try{
       const r=await confirmarPresenca(p.estudante_id,trecho,hoje())
       toast(`${p.nome.split(' ')[0]}: ${r.mensagem}`)
-      await refresh()
+      if(r.offline) await marcarLocal(p.estudante_id,trecho)
+      else await refresh()
     }catch(e){ toast((e as Error).message,'err') }
     finally{ setOcupado(null) }
-  },[trecho,refresh])
+  },[trecho,refresh,marcarLocal])
 
   const confirmarDesfazer=async()=>{
     if(!desfazer||!motivo.trim()) return

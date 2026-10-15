@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { comCache } from '@/lib/offline'
 
 export interface RotaDoDia {
   dia_semana: number
@@ -41,8 +42,10 @@ export function useRotasSemana() {
   const [loading, setLoading] = useState(true)
 
   const refresh = useCallback(async () => {
-    const { data } = await supabase.rpc('minhas_rotas_semana')
-    setDias((data as RotaDoDia[]) ?? [])
+    const { data } = await comCache<RotaDoDia[]>('minhas_rotas_semana', () =>
+      supabase.rpc('minhas_rotas_semana'),
+    )
+    setDias(data ?? [])
     setLoading(false)
   }, [])
 

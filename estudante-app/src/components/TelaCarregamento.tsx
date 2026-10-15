@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Spinner } from '@/components/Spinner'
 import type { CoresCena } from '@/components/carregamento/cenaVan'
 
-// Mesmo com o app pronto antes, a van fica na tela por esse tempo depois de aparecer.
+// Mesmo com o app pronto antes, o ônibus fica na tela por esse tempo depois de aparecer.
 const TEMPO_MINIMO_MS = 2500
 // Se o 3D demorar (rede lenta), o app não espera por ele mais do que isso.
 const ESPERA_MAXIMA_MS = 3000
@@ -34,7 +34,7 @@ function CenaVan({ onPronta, onFalha }: { onPronta: () => void; onFalha: () => v
     import('@/components/carregamento/cenaVan')
       .then(({ montarCenaVan }) => {
         if (cancelado || !palco.current) return
-        desmontar = montarCenaVan(palco.current, coresDoTema(), 'Van do transporte universitário em movimento')
+        desmontar = montarCenaVan(palco.current, coresDoTema(), 'Ônibus escolar do transporte universitário em movimento')
         setPronta(true)
         onPronta()
       })
@@ -56,7 +56,7 @@ function CenaVan({ onPronta, onFalha }: { onPronta: () => void; onFalha: () => v
 }
 
 /**
- * Camada de carregamento em tela cheia: a van do transporte andando e deixando um rastro de
+ * Camada de carregamento em tela cheia: o ônibus escolar andando e deixando um rastro de
  * partículas. Fica montada na raiz do app; aparece enquanto `carregando` for verdadeiro,
  * permanece pelo menos TEMPO_MINIMO_MS e sai com um fade.
  */

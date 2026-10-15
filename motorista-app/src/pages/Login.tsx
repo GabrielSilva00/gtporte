@@ -1,11 +1,10 @@
-import { useState } from 'react'; import { Bus, Eye, EyeOff, LogIn } from 'lucide-react'; import { Spinner } from '@/components/Spinner'
+import { useState } from 'react'; import { Logotipo } from '@/components/Logo'; import { Eye, EyeOff, LogIn } from 'lucide-react'; import { Spinner } from '@/components/Spinner'
 export function Login({onLogin}:{onLogin:(id:string,pw:string)=>Promise<void>}){
   const [id,setId]=useState('');const [pw,setPw]=useState('');const [show,setShow]=useState(false);const [err,setErr]=useState('');const [busy,setBusy]=useState(false)
   const go=async()=>{if(!id.trim()||!pw)return;setErr('');setBusy(true);try{await onLogin(id.trim(),pw)}catch(e){setErr((e as Error).message)}finally{setBusy(false)}}
   return <div className="flex min-h-screen flex-col items-center justify-center px-6">
     <div className="mb-8 flex flex-col items-center gap-3 anim-in">
-      <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gold-500/10"><Bus className="h-10 w-10 text-gold-500"/></div>
-      <h1 className="text-2xl font-bold">GTPORTE</h1><p className="text-sm text-white/50">App do Motorista</p></div>
+      <h1 className="sr-only">GTPorte — App do Motorista</h1><Logotipo tamanho={76} subtitulo="App do Motorista"/></div>
     <div className="w-full max-w-sm space-y-4 anim-in" style={{animationDelay:'.15s'}}>
       <div><label className="mb-1.5 block text-xs font-medium text-white/50">Login ou e-mail</label>
         <input className="input-dark" placeholder="Seu login" value={id} onChange={e=>setId(e.target.value)} onKeyDown={e=>e.key==='Enter'&&go()} autoCapitalize="off" autoCorrect="off"/></div>

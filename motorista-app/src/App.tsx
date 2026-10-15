@@ -11,6 +11,8 @@ import { CheckIn } from '@/pages/CheckIn'
 import { Avisos } from '@/pages/Avisos'
 import { Conversas } from '@/pages/Conversas'
 import { Perfil } from '@/pages/Perfil'
+import { Instalar } from '@/pages/Instalar'
+import { BarraOffline } from '@/components/BarraOffline'
 
 function Aviso({titulo,texto,acao}:{titulo:string;texto:string;acao?:{label:string;onClick:()=>void}}) {
   return <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-8 text-center">
@@ -26,6 +28,7 @@ function AppAutenticado({perfil,logout}:{perfil:TipoPerfil;logout:()=>void}) {
 
   return (
     <div className="mx-auto min-h-screen max-w-lg">
+      <BarraOffline />
       {tab === 'viagem' && <Viagem onIrParaCheckIn={()=>setTab('checkin')} />}
       {tab === 'checkin' && <CheckIn />}
       {tab === 'avisos' && <Avisos />}
@@ -37,6 +40,12 @@ function AppAutenticado({perfil,logout}:{perfil:TipoPerfil;logout:()=>void}) {
 }
 
 export default function App() {
+  // Link de download divulgado pela secretaria: página pública, sem login.
+  if (window.location.pathname.replace(/\/+$/, '') === '/instalar') return <Instalar />
+  return <AppPrincipal />
+}
+
+function AppPrincipal() {
   // Um unico useAuth: duas instancias mantinham sessoes independentes, cada uma
   // com sua propria subscription de onAuthStateChange.
   const { session, perfil, loading, isMotorista, login, logout } = useAuth()

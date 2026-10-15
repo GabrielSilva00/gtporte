@@ -21,6 +21,8 @@
     --c-edge: 226 231 238;
     --c-tint: 240 244 250;
     --c-primary: 30 64 175;
+    --c-logo-azul: 28 116 232;
+    --c-logo-marinho: 11 31 75;
     --c-primary-hover: 30 56 140;
     --c-primary-fg: 255 255 255;
     --c-accent: 234 106 54;
@@ -54,6 +56,8 @@
     --c-edge: 35 58 108;
     --c-tint: 22 40 80;
     --c-primary: 76 141 246;
+    --c-logo-azul: 59 142 245;
+    --c-logo-marinho: 232 238 248;
     --c-primary-hover: 59 125 235;
     --c-primary-fg: 255 255 255;
     --c-accent: 245 140 95;
@@ -143,6 +147,11 @@
     @apply btn bg-primary px-4 py-2.5 text-primary-fg shadow-sm hover:bg-primary-hover hover:shadow-md;
   }
 
+  /* Igual ao btn-primary, mas nunca escondido pelo modo só-consulta do celular. */
+  .btn-primary-sempre {
+    @apply btn bg-primary px-4 py-2.5 text-primary-fg shadow-sm hover:bg-primary-hover hover:shadow-md;
+  }
+
   .btn-ghost {
     @apply btn border border-edge bg-surface px-4 py-2.5 text-ink hover:border-soft/60 hover:bg-tint;
   }
@@ -192,4 +201,33 @@
   .escalonado > *:nth-child(7) { animation-delay: 240ms; }
   .escalonado > *:nth-child(8) { animation-delay: 280ms; }
   .escalonado > *:nth-child(n + 9) { animation-delay: 320ms; }
+}
+
+/* Logo: cada tema mostra a sua versão do emblema (src/components/Logo.tsx). */
+[data-tema='claro'] .logo-no-escuro,
+[data-tema='escuro'] .logo-no-claro {
+  display: none;
+}
+
+/*
+ * Celular, páginas só de consulta (src/lib/paginas.ts → modoMovel). A classe
+ * fica no <body> para alcançar também as janelas abertas por portal: os
+ * botões de gravar, aprovar e excluir somem; listas, filtros e detalhes ficam.
+ */
+body.modo-leitura .btn-primary,
+body.modo-leitura .btn-success,
+body.modo-leitura .btn-danger,
+body.modo-leitura [data-edicao] {
+  display: none !important;
+}
+
+@media (max-width: 767px) {
+  /* Tabelas largas rolam dentro do cartão em vez de estourar a página. */
+  .card:has(> table),
+  .card:has(> div > table) {
+    overflow-x: auto;
+  }
+  .card table {
+    min-width: 640px;
+  }
 }

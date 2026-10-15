@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { rotaInicial, useAuth } from './AuthProvider'
-import { IconeOnibus } from '../components/icons'
+import { OnibusEscolar } from '../components/OnibusEscolar'
 import { PAGINAS, type ChavePagina } from '../lib/paginas'
 import type { TipoPerfil } from '../lib/types'
 
@@ -65,11 +65,18 @@ export function RotaProtegida({
 
 function Carregando() {
   return (
-    <div className="flex min-h-screen items-center justify-center text-muted">
+    <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center text-muted">
       <div className="flex flex-col items-center gap-3">
-        <span className="animate-pulse text-primary">
-          <IconeOnibus size={30} />
-        </span>
+        <OnibusEscolar />
+        {/* faixa da estrada correndo sob o ônibus */}
+        <span
+          aria-hidden
+          className="-mt-2 h-[3px] w-40 animate-estrada rounded-full motion-reduce:animate-none"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, rgb(var(--c-soft)) 0 14px, transparent 14px 28px)',
+          }}
+        />
         <span className="text-[13px]">Carregando…</span>
       </div>
     </div>

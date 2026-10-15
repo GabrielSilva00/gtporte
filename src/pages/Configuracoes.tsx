@@ -338,7 +338,6 @@ export default function Configuracoes() {
   return (
     <div>
       <CabecalhoPagina
-        secao="Administração"
         titulo="Configurações"
         descricao="Aparência, campos globais do site, sua conta, mensagens prontas e limiares de alerta."
         className="mb-5"

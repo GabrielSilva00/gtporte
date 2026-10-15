@@ -17,6 +17,8 @@ export default {
         soft: cor('soft'),
         line: cor('line'),
         edge: cor('edge'),
+        'logo-azul': 'rgb(var(--c-logo-azul) / <alpha-value>)',
+        'logo-marinho': 'rgb(var(--c-logo-marinho) / <alpha-value>)',
         primary: { DEFAULT: cor('primary'), hover: cor('primary-hover'), fg: cor('primary-fg') },
         accent: cor('accent'),
         success: cor('success'),
@@ -39,6 +41,7 @@ export default {
         'realce-ate': cor('realce-ate'),
       },
       fontFamily: {
+        logo: ['Montserrat', 'Sohne', 'Arial', 'sans-serif'],
         sans: ['Sohne', '"Helvetica Neue"', 'Helvetica', 'Arial', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
         mono: ['ui-monospace', '"SF Mono"', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
@@ -69,6 +72,20 @@ export default {
         deslizar: {
           from: { opacity: '0.4', transform: 'translateX(32px)' },
           to: { opacity: '1', transform: 'none' },
+        },
+        'entrada-lateral': {
+          from: { transform: 'translateX(-100%)' },
+          to: { transform: 'none' },
+        },
+        balanco: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-1.5px)' },
+        },
+        girar: {
+          to: { transform: 'rotate(360deg)' },
+        },
+        estrada: {
+          to: { backgroundPosition: '-28px 0' },
         },
         esmaecer: {
           from: { opacity: '0' },
@@ -104,6 +121,10 @@ export default {
         entrada: 'entrada .38s cubic-bezier(.2,.7,.2,1) backwards',
         surgir: 'surgir .22s cubic-bezier(.2,.7,.2,1) backwards',
         deslizar: 'deslizar .26s cubic-bezier(.2,.7,.2,1) backwards',
+        'entrada-lateral': 'entrada-lateral .28s cubic-bezier(0.32, 0.72, 0, 1) backwards',
+        balanco: 'balanco .45s ease-in-out infinite',
+        girar: 'girar .6s linear infinite',
+        estrada: 'estrada .45s linear infinite',
         esmaecer: 'esmaecer .2s ease-out both',
         crescer: 'crescer .7s cubic-bezier(.2,.7,.2,1) both',
         pulsar: 'pulsar .35s ease-out',

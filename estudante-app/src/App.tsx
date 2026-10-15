@@ -9,6 +9,7 @@ import { SinoNotificacoes } from '@/components/SinoNotificacoes'
 import { MenuLateral } from '@/components/MenuLateral'
 import { TelaCarregamento } from '@/components/TelaCarregamento'
 import { Login } from '@/pages/Login'
+import { Instalar } from '@/pages/Instalar'
 import { Inicio } from '@/pages/Inicio'
 import { MinhaRota } from '@/pages/MinhaRota'
 import { RotasSemana } from '@/pages/RotasSemana'
@@ -147,6 +148,19 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
 }
 
 export default function App() {
+  // Link de download divulgado pela secretaria: página pública, sem login.
+  if (window.location.pathname.replace(/\/+$/, '') === '/instalar') {
+    return (
+      <Instalar
+        nomeApp="App do Estudante"
+        descricao="Acompanhe sua rota, confirme presença, envie documentos e fale com a secretaria e com o motorista."
+      />
+    )
+  }
+  return <AppPrincipal />
+}
+
+function AppPrincipal() {
   const { session, loading, login } = useAuth()
   const [criandoConta, setCriandoConta] = useState(false)
   const [carregandoApp, setCarregandoApp] = useState(true)

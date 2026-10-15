@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CloudOff, Eye, EyeOff, GraduationCap, LogIn, UserPlus } from 'lucide-react'
+import { Logotipo } from '@/components/Logo'
+import { CloudOff, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
 import { useConexao } from '@/hooks/useConexao'
 
@@ -40,11 +41,8 @@ export function Login({ onLogin, onCriarConta }: Props) {
       />
 
       <div className="anim-in relative mb-8 flex flex-col items-center gap-3">
-        <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-500/10 ring-1 ring-brand-500/20">
-          <GraduationCap className="h-10 w-10 text-brand-500" />
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight">GTPORTE</h1>
-        <p className="text-sm text-muted">Portal do Estudante</p>
+        <h1 className="sr-only">GTPorte — Portal do Estudante</h1>
+        <Logotipo tamanho={76} subtitulo="Portal do Estudante" />
       </div>
 
       <div className="anim-in relative w-full max-w-sm space-y-3" style={{ animationDelay: '.15s' }}>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, erroMsg } from '@/lib/supabase'
+import { comCache, ehFalhaDeRede, gravarCache, guardarNaFila, lerCache } from '@/lib/offline'
 
 // ---- Types ----
 export type SituacaoOp = 'aguardando'|'em_rota'|'concluida'
@@ -22,10 +23,14 @@ export function hoje(){ const d=new Date(); return `${d.getFullYear()}-${String(
  * policies (0002_rls.sql) e no prefixo do storage.
  */
 export async function meuMotoristaId():Promise<string|null> {
-  const {data:{user}}=await supabase.auth.getUser()
+  const {data:{session}}=await supabase.auth.getSession(); const user=session?.user ?? null
   if(!user) return null
-  const {data}=await supabase.from('motorista').select('id').eq('perfil_id',user.id).maybeSingle()
-  return (data as {id:string}|null)?.id ?? null
+  const {data,error}=await supabase.from('motorista').select('id').eq('perfil_id',user.id).maybeSingle()
+  // Sem internet, o ultimo id conhecido (guardado no SQLite do aparelho).
+  if(error&&ehFalhaDeRede(error)) return (await lerCache<string>('motorista_id'))?.valor ?? null
+  const id=(data as {id:string}|null)?.id ?? null
+  if(id) await gravarCache('motorista_id',id)
+  return id
 }
 
 export function useMotoristaId() {
@@ -47,8 +52,8 @@ export function useRotas() {
   const refresh = useCallback(async()=>{
     if(!motoristaId){ setRotas([]); setLoading(lm); return }
     setLoading(true)
-    const {data}=await supabase.from('vw_minhas_rotas_motorista').select('*').eq('motorista_id',motoristaId).order('horario_partida')
-    setRotas((data as RotaMot[])||[]); setLoading(false)
+    const {data}=await comCache<RotaMot[]>(`rotas:${motoristaId}`,()=>supabase.from('vw_minhas_rotas_motorista').select('*').eq('motorista_id',motoristaId).order('horario_partida'))
+    setRotas(data||[]); setLoading(false)
   },[motoristaId,lm])
   useEffect(()=>{refresh()},[refresh]); return {rotas,loading,refresh,motoristaId}
 }
@@ -63,9 +68,12 @@ export function usePassageiros(rotaId:string|null) {
   const refresh=useCallback(async()=>{
     if(!rotaId){ setPax([]); return }
     setLoading(true)
-    const {data:alocacoes}=await supabase.from('alocacao_estudante')
+    const chave=`passageiros:${rotaId}:${hoje()}`
+    const {data:alocacoes,error:erroAloc}=await supabase.from('alocacao_estudante')
       .select('id, estudante:estudante_id (id, nome, prontuario, curso, perfil_uso, universidade:universidade_id (nome))')
       .eq('rota_id',rotaId).eq('ativa',true).eq('situacao','alocado')
+    // Sem internet: a lista do dia guardada no aparelho, com os check-ins feitos offline.
+    if(erroAloc&&ehFalhaDeRede(erroAloc)){ setPax((await lerCache<Pax[]>(chave))?.valor??[]); setLoading(false); return }
     const lista=((alocacoes as any[])||[]).filter(a=>a.estudante)
     const ids=lista.map(a=>a.id)
     let presencas:any[]=[]
@@ -74,7 +82,7 @@ export function usePassageiros(rotaId:string|null) {
       presencas=(p as any[])||[]
     }
     const porAlocacao=new Map(presencas.map(p=>[p.alocacao_id,p]))
-    setPax(lista.map(a=>{
+    const montada=lista.map(a=>{
       const pr=porAlocacao.get(a.id)
       return {
         alocacao_id:a.id, estudante_id:a.estudante.id, nome:a.estudante.nome,
@@ -83,10 +91,22 @@ export function usePassageiros(rotaId:string|null) {
         confirmou_ida:!!pr?.confirmou_ida, hora_ida:pr?.hora_ida??null,
         confirmou_volta:!!pr?.confirmou_volta, hora_volta:pr?.hora_volta??null,
       } as Pax
-    }).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')))
+    }).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
+    setPax(montada); await gravarCache(chave,montada)
     setLoading(false)
   },[rotaId])
-  useEffect(()=>{refresh()},[refresh]); return {pax,loading,refresh}
+  useEffect(()=>{refresh()},[refresh])
+  /** Marca na tela (e no cache) o check-in feito sem internet. */
+  const marcarLocal=useCallback(async(estudanteId:string,trecho:Trecho)=>{
+    if(!rotaId)return
+    const agora=new Date().toISOString()
+    setPax(atual=>{
+      const nova=atual.map(p=>p.estudante_id!==estudanteId?p:trecho==='ida'?{...p,confirmou_ida:true,hora_ida:agora}:{...p,confirmou_volta:true,hora_volta:agora})
+      gravarCache(`passageiros:${rotaId}:${hoje()}`,nova)
+      return nova
+    })
+  },[rotaId])
+  return {pax,loading,refresh,marcarLocal}
 }
 
 export function useAvisos(rotaId:string|null) {
@@ -142,10 +162,19 @@ export async function registrarGPS(rotaId:string, lat:number, lng:number) {
 }
 
 // ---- Check-in / Check-out ----
-export async function confirmarPresenca(estudanteId:string, trecho:Trecho, data:string) {
-  const {data:r, error} = await supabase.rpc('confirmar_presenca', { p_estudante_id: estudanteId, p_trecho: trecho, p_data: data })
-  if(error) throw new Error(erroMsg(error))
-  return r as { mensagem:string }
+/**
+ * Check-in. Sem internet, fica na fila do SQLite do aparelho e e enviado
+ * quando a conexao voltar (offline: true avisa a tela).
+ */
+export async function confirmarPresenca(estudanteId:string, trecho:Trecho, data:string): Promise<{ mensagem:string; offline?:boolean }> {
+  const args={ p_estudante_id: estudanteId, p_trecho: trecho, p_data: data }
+  try{
+    const {data:r, error} = await supabase.rpc('confirmar_presenca', args)
+    if(!error) return r as { mensagem:string }
+    if(!ehFalhaDeRede(error)) throw new Error(erroMsg(error))
+  }catch(e){ if(!ehFalhaDeRede(e)) throw e }
+  await guardarNaFila('confirmar_presenca',args,`Check-in (${trecho}) de ${data.split('-').reverse().join('/')}`)
+  return { mensagem:'sem internet — check-in salvo no aparelho', offline:true }
 }
 
 export async function cancelarPresenca(estudanteId:string, trecho:Trecho, motivo:string, data:string) {
@@ -285,8 +314,8 @@ export function useConversasMotorista() {
   const [conversas,setConversas]=useState<ConversaMot[]>([]); const [loading,setLoading]=useState(true)
   const refresh=useCallback(async()=>{
     await supabase.rpc('garantir_grupos_das_rotas')
-    const {data}=await supabase.rpc('conversas_do_motorista')
-    setConversas((data as ConversaMot[])||[]); setLoading(false)
+    const {data}=await comCache<ConversaMot[]>('conversas_do_motorista',()=>supabase.rpc('conversas_do_motorista'))
+    setConversas(data||[]); setLoading(false)
   },[])
   useEffect(()=>{
     refresh()
@@ -303,8 +332,8 @@ export function useMensagensConversa(conversaId:string|null) {
   const [meuId,setMeuId]=useState<string|null>(null)
   const refresh=useCallback(async()=>{
     if(!conversaId){setMsgs([]);setLoading(false);return}
-    const {data:{user}}=await supabase.auth.getUser(); setMeuId(user?.id??null)
-    const {data,error}=await supabase.rpc('mensagens_da_conversa',{p_conversa_id:conversaId})
+    const {data:{session}}=await supabase.auth.getSession(); const user=session?.user ?? null; setMeuId(user?.id??null)
+    const {data,error}=await comCache<MsgConversa[]>(`conversa:${conversaId}`,()=>supabase.rpc('mensagens_da_conversa',{p_conversa_id:conversaId}))
     if(!error) setMsgs((data as MsgConversa[])||[])
     setLoading(false)
   },[conversaId])
@@ -318,8 +347,14 @@ export function useMensagensConversa(conversaId:string|null) {
   },[conversaId,refresh])
   const enviar=async(corpo:string)=>{
     if(!conversaId||!corpo.trim())return
-    const {error}=await supabase.rpc('enviar_mensagem_conversa',{p_conversa_id:conversaId,p_corpo:corpo.trim()})
-    if(error)throw new Error(erroMsg(error)); await refresh()
+    const args={p_conversa_id:conversaId,p_corpo:corpo.trim()}
+    try{
+      const {error}=await supabase.rpc('enviar_mensagem_conversa',args)
+      if(!error){ await refresh(); return 'enviado' as const }
+      if(!ehFalhaDeRede(error)) throw new Error(erroMsg(error))
+    }catch(e){ if(!ehFalhaDeRede(e)) throw e }
+    await guardarNaFila('enviar_mensagem_conversa',args,'Mensagem na conversa')
+    return 'na-fila' as const
   }
   const encerrar=async()=>{
     if(!conversaId)return
