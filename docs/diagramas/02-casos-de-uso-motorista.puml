@@ -8,15 +8,14 @@ actor "GPS do\naparelho" as G <<sistema>>
 
 rectangle "GTPORTE — App do Motorista (PWA)" {
   usecase "UC01 Efetuar login" as UC01
-  usecase "UC02 Receber notificações" as UC02
   usecase "UC18 Iniciar viagem e\ncompartilhar localização" as UC18
   usecase "UC19 Atualizar situação da rota\n(aguardando, em rota, concluída)" as UC19
-  usecase "Sugerir situação pelo\nmovimento do ônibus" as UC19b
-  usecase "UC20 Registrar embarque\nde passageiros" as UC20
+  usecase "UC20 Fazer check-in\ndos passageiros" as UC20
   usecase "Ler QR Code\ndo estudante" as UC20b
   usecase "Buscar estudante\npor nome ou prontuário" as UC20c
-  usecase "UC21 Desfazer embarque" as UC21
-  usecase "UC22 Consultar alunos por\nrota e dia da semana" as UC22
+  usecase "UC21 Desfazer check-in\ncom motivo" as UC21
+  usecase "UC22 Consultar passageiros\ndo dia" as UC22
+  usecase "UC43 Publicar avisos\naos passageiros da rota" as UC43
   usecase "UC23 Decidir pedidos de\nvolta avulsa e troca de rota" as UC23
   usecase "UC24 Conversar com os alunos\ne com o grupo da rota" as UC24
   usecase "UC25 Enviar documentos\n(CNH, exames, certificados)" as UC25
@@ -24,20 +23,17 @@ rectangle "GTPORTE — App do Motorista (PWA)" {
 }
 
 M --> UC01
-M --> UC02
 M --> UC19
 M --> UC20
 M --> UC21
 M --> UC22
+M --> UC43
 M --> UC23
 M --> UC24
 M --> UC25
 M --> UC26
-
-UC19 <.. UC19b : <<extend>>
 M --> UC18
 UC18 <-- G
-UC19b <-- G
 UC20 <.. UC20b : <<extend>>
 UC20 <.. UC20c : <<extend>>
 
@@ -45,8 +41,8 @@ skinparam legendBackgroundColor #FFF8E1
 skinparam legendBorderColor #C9A227
 skinparam legendFontSize 11
 legend bottom left
-• Sem internet, o embarque, o desfazer e a troca de situação
-   ficam numa fila no aparelho e são enviados quando a conexão
-   volta (RNF05/06).
+• Sem internet, o check-in fica na fila do banco SQLite do
+   aparelho e é enviado quando a conexão volta (RNF05/06).
+• A posição do GPS não entra na fila: sem rede, é descartada.
 endlegend
 @enduml

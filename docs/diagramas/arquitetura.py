@@ -133,15 +133,16 @@ def containers():
         s.seta([(x, 162), (x, 206)])
     s.caixa(30, 210, 290, 220, VERDE, 'App do Estudante', '[PWA — React 18, Vite, Tailwind]',
             ['Rota do dia e da semana, ônibus', 'no mapa (Leaflet), QR Code de', 'embarque, presença, documentos,',
-             'conversas e comunicados.', '', 'Service worker: instala o app,', 'guarda respostas da API (5 min)',
-             'e recebe as notificações push.'], tam_corpo=12.5)
+             'conversas e comunicados.', '', 'SQLite local (sql.js): cache das', 'consultas e fila de presenças e',
+             'mensagens; recebe o push.'], tam_corpo=12.5)
     s.caixa(355, 210, 290, 220, VERDE, 'App do Motorista', '[PWA — React 18, Vite, Tailwind]',
-            ['Viagem com GPS a cada 15 s,', 'check-in por QR Code (jsQR),', 'alunos por dia, histórico e conversas.', '',
-             'Sem internet: fila de embarques', 'e dados do dia no aparelho', '(localStorage); mapas e API', 'em cache no service worker.'],
+            ['Viagem com GPS a cada 15 s,', 'check-in por QR Code (jsQR),', 'avisos, conversas e histórico.', '',
+             'Sem internet: SQLite local', '(sql.js) com a lista de', 'passageiros em cache e a fila', 'de check-ins a enviar.'],
             tam_corpo=12.5)
     s.caixa(680, 210, 290, 220, AZUL, 'Painel Administrativo', '[SPA — React 18 e TanStack Query]',
             ['Cadastros, validação documental,', 'distribuição e alocação, presença,',
-             'comunicados, central de mensagens,', 'relatórios em PDF (jsPDF) e', 'Excel (xlsx), permissões por página.'],
+             'comunicados, central de mensagens,', 'relatórios em PDF (jsPDF) e', 'Excel (xlsx), permissões por página',
+             'e links de instalação dos apps.', 'No celular, abre em modo consulta.'],
             tam_corpo=12.5)
     s.caixa(30, 520, 940, 330, AZUL, None, borda=2.5)
     s.texto(50, 552, 'Supabase', 20, 'bold', '#1F4E79', 'start')
@@ -155,8 +156,8 @@ def containers():
     for x, t, sub, c in caixas:
         s.caixa(x, 575, 204, 120, AZUL, t, sub, c, tam_titulo=15, fundo='#fff', borda=1.5)
     s.caixa(50, 720, 640, 112, VERDE, 'Banco de dados PostgreSQL',
-            '39 tabelas · 6 views · 76 funções de negócio · 25 gatilhos',
-            ['Row Level Security em todas as tabelas (95 políticas, mais 8 no Storage):', 'a permissão é decidida pelo banco, não pelo aplicativo.'],
+            '38 tabelas · 6 views · 73 funções de negócio · 23 gatilhos',
+            ['Row Level Security em todas as tabelas (94 políticas, mais 8 no Storage):', 'a permissão é decidida pelo banco, não pelo aplicativo.'],
             tam_titulo=15, fundo='#fff', borda=1.5)
     s.caixa(710, 720, 240, 112, LARANJA, 'Edge Function', '[Deno — enviar-push]',
             ['Disparada por webhook a cada', 'notificação nova; envia o push'], tam_titulo=15, fundo='#fff', borda=1.5)
@@ -165,11 +166,11 @@ def containers():
     s.seta([(825, 434), (825, 516)], ['HTTPS/JSON', '+ WebSocket'], pos=(825, 476))
     s.seta([(692, 776), (706, 776)])
     s.caixa(380, 900, 290, 90, CINZA, 'Serviço de push', '[Google, Apple, Mozilla]', ['Entrega ao service worker'])
-    s.caixa(700, 900, 270, 90, CINZA, 'OpenStreetMap', '[Imagens do mapa]', ['Usado pelos dois apps'])
+    s.caixa(700, 900, 270, 90, CINZA, 'OpenStreetMap', '[Imagens do mapa]', ['Mapas dos dois apps'])
     s.seta([(830, 836), (830, 870), (525, 870), (525, 896)], 'Web Push (VAPID)', pos=(680, 870))
     s.seta([(376, 945), (14, 945), (14, 320), (26, 320)], 'notificação no celular', pos=(190, 945), tracejada=True)
     s.add('<text x="335" y="1004" font-size="12" fill="#666" text-anchor="middle" font-style="italic">'
-          'O push chega aos dois apps (estudante e motorista)</text>')
+          'O push com o app fechado chega ao app do estudante</text>')
     s.salvar('14-containers.svg')
 
 
@@ -180,11 +181,11 @@ def componentes_banco():
     s.caixa(30, 85, 940, 120, AZUL, None)
     s.texto(48, 110, 'Camada de acesso', 17, 'bold', '#1F4E79', 'start')
     for i, (t, d) in enumerate([('API REST (PostgREST)', 'Tabelas, views e RPC'), ('Auth (GoTrue)', 'Login, sessão e JWT'),
-                                ('Realtime', 'Mudanças ao vivo por WebSocket'), ('Row Level Security', '95 políticas nas tabelas')]):
+                                ('Realtime', 'Mudanças ao vivo por WebSocket'), ('Row Level Security', '94 políticas nas tabelas')]):
         s.caixa(48 + i * 230, 125, 214, 64, AZUL, t, None, [d], tam_titulo=14, fundo='#fff', borda=1.5, tam_corpo=12)
     s.seta([(500, 207), (500, 231)])
     s.caixa(30, 235, 940, 330, CINZA, None)
-    s.texto(48, 260, 'Dados — 39 tabelas por domínio', 17, 'bold', '#333', 'start')
+    s.texto(48, 260, 'Dados — 38 tabelas por domínio', 17, 'bold', '#333', 'start')
     grupos = [
         ('Identidade e acesso', ['perfil', 'permissao_pagina', 'push_inscricao', 'organizacao (+2)', 'configuracao_sistema']),
         ('Cadastro e documentos', ['estudante', 'motorista (+2)', 'documento', 'documento_motorista', 'alteracao_cadastral',
@@ -192,7 +193,7 @@ def componentes_banco():
         ('Operação', ['rota', 'veiculo', 'parada_rota', 'rota_universidade', 'grade_horaria', 'alocacao_estudante']),
         ('Presença e viagem', ['presenca', 'solicitacao_volta', 'troca_rota', 'localizacao_rota', 'passagem_universidade',
                                'feedback']),
-        ('Comunicação', ['conversa', 'conversa_mensagem', 'conversa_leitura', 'motivo_conversa', 'mensagem (+modelo)',
+        ('Comunicação', ['conversa', 'conversa_mensagem', 'motivo_conversa', 'mensagem (+modelo)',
                          'comunicado', 'aviso_rota', 'notificacao', 'log_administrativo']),
     ]
     for i, (t, itens) in enumerate(grupos):
@@ -207,13 +208,13 @@ def componentes_banco():
     s.texto(48, 620, 'Regras de negócio — funções SQL (security definer) e gatilhos', 17, 'bold', '#385723', 'start')
     funcs = [
         ('executar_distribuicao()', ['Cruza a grade de aulas com as', 'rotas, por dia, respeitando a', 'capacidade (RN02, RN03)']),
-        ('confirmar_presenca()', ['Check-in do aluno ou embarque', 'registrado pelo motorista;', 'ida e volta independentes']),
+        ('confirmar_presenca()', ['Confirmação do aluno ou check-in', 'feito pelo motorista; ida e', 'volta independentes (RN04)']),
         ('decidir_troca_rota() e', ['decidir_solicitacao_volta():', 'pedidos do aluno aprovados', 'pelo motorista ou secretaria']),
         ('aprovar_documento()', ['e rejeitar_documento(): libera', 'o aluno para usar o transporte', '(RN01, RN07)']),
         ('tg_geofence_universidade', ['A cada posição do ônibus, mede', 'a distância às universidades e', 'avisa os alunos ("chegando")']),
-        ('tg_notifica_* (6 gatilhos)', ['Geram notificações: mensagem,', 'validação, pedido de volta,', 'troca e cancelamento']),
+        ('tg_notifica_mensagem e _validacao', ['Notificam o aluno de mensagem', 'nova e da validação do', 'cadastro (tempo real e push)']),
         ('trg_log_* (auditoria)', ['Registram em log_administrativo', 'as mudanças em rotas, veículos,', 'alocações e documentos']),
-        ('revisar_alteracao_cadastral()', ['Aplica no cadastro a alteração', 'aprovada pela secretaria', '(RN12)']),
+        ('trg_rota_status_veiculo', ['Põe o veículo "em rota" ao ligá-lo', 'a uma rota ativa e "disponível"', 'ao sair da última (RN18)']),
     ]
     for i, (t, c) in enumerate(funcs):
         x = 44 + (i % 4) * 230
@@ -226,7 +227,7 @@ def componentes_banco():
     s.caixa(350, 865, 300, 120, LARANJA, 'Edge Function enviar-push', '[Deno]',
             ['Webhook de INSERT em notificacao;', 'envia Web Push (VAPID) às', 'inscrições do destinatário'])
     s.caixa(670, 865, 300, 120, LARANJA, 'Migrations versionadas', '[supabase/migrations]',
-            ['27 arquivos SQL com tabelas,', 'políticas, funções e gatilhos;', 'testes SQL em supabase/testes'])
+            ['28 arquivos SQL com tabelas,', 'políticas, funções e gatilhos;', 'testes SQL em supabase/testes'])
     s.salvar('15-componentes-backend.svg')
 
 
@@ -238,25 +239,24 @@ def componentes_apps():
         ('Painel Administrativo', AZUL, [
             ('Páginas (18)', ['Visão geral, Estudantes, Motoristas,', 'Veículos, Universidades, Rotas,', 'Pontos de parada, Alocação,',
                               'Presença, Documentos, Alterações,', 'Solicitações, Mensagens, Conversas,', 'Comunicados, Relatórios,',
-                              'Funcionários, Configurações']),
+                              'Funcionários, Configurações', '(no celular: modo consulta)']),
             ('Estado e dados', ['TanStack Query (cache e', 'revalidação), React Router,', 'rotas protegidas por perfil', 'e por página (minhas_paginas)']),
-            ('Bibliotecas', ['exportar: PDF (jsPDF) e', 'Excel (xlsx); qrcode;', 'validarSenha; format']),
+            ('Bibliotecas', ['exportar: PDF (jsPDF) e', 'Excel (xlsx); qrcode (links', 'dos apps); manifesto (lista de', 'passageiros); validarSenha']),
         ]),
         ('App do Estudante (PWA)', VERDE, [
-            ('Telas (10)', ['Início (atalhos), Minha Rota', '(mapa ao vivo), Rotas da semana,', 'Documentos, Conversas, Histórico,',
-                            'Feedback, Perfil, Completar', 'cadastro, Login']),
+            ('Telas (11)', ['Início (atalhos), Minha Rota', '(mapa ao vivo), Rotas da semana,', 'Documentos, Conversas, Histórico,',
+                            'Feedback, Perfil, Completar', 'cadastro, Login, Instalar']),
             ('Hooks', ['useEstudante, useRotasSemana,', 'useConversas, useComunicados,', 'useGrade, useAlteracoes,',
-                       'useAcesso, useNotificacoes']),
-            ('Bibliotecas', ['cpf (validação), push,', 'conexao (barra on-line/off-line),', 'TelaCarregamento (Three.js)']),
-            ('Service worker', ['Precache do app; API em', 'NetworkFirst (5 min); push-sw.js']),
+                       'useAcesso, useNotificacoes,', 'useFilaOffline']),
+            ('Bibliotecas', ['offline (SQLite sql.js: cache', 'e fila), cpf, push, instalacao,', 'TelaCarregamento (Three.js)']),
+            ('Service worker', ['Precache do app e do SQLite', '(wasm); API em NetworkFirst', '(5 min); push-sw.js']),
         ]),
         ('App do Motorista (PWA)', VERDE, [
-            ('Telas (9)', ['Viagem (GPS, situação), Check-in,', 'Rotas por dia, Mensagens,', 'Conversas, Histórico (detalhe),',
-                           'Documentos, Perfil, Login']),
-            ('Hooks', ['useMotorista (passageiros,', 'histórico, conversas, mapa),', 'useAuth, useNotificacoes,', 'useTema, useConexao']),
-            ('Bibliotecas', ['filaOffline (fila e sincronização),', 'cacheLocal (dados do dia),', 'movimento (situação pelo GPS),',
-                             'qr (jsQR), push, conexao']),
-            ('Service worker', ['Precache; API em NetworkFirst', '(4 s, 24 h); mapas em', 'CacheFirst (14 dias); push-sw.js']),
+            ('Telas (10)', ['Viagem (GPS, situação), Check-in,', 'Avisos, Mensagens, Conversas,', 'Histórico, Documentos, Perfil,',
+                            'Login, Instalar']),
+            ('Hooks', ['useMotorista (rotas, passageiros,', 'avisos, conversas, histórico,', 'mapa), useAuth, useFilaOffline']),
+            ('Bibliotecas', ['offline (SQLite sql.js: cache', 'e fila de check-ins), qr (jsQR),', 'instalacao, supabase']),
+            ('Service worker', ['Precache do app e do SQLite', '(wasm); API em NetworkFirst', '(5 min)']),
         ]),
     ]
     alturas = [sum(34 + len(l) * 16.5 + 12 for _, l in b) for _, _, b in cols]
@@ -308,36 +308,37 @@ def artefato(s, x, y, w, h, nome, sub=None, cor='#44546A', banco=False):
 def implantacao():
     s = Svg(1000, 860)
     cabecalho(s, 'GTPORTE — Diagrama de Implantação', 'Onde cada parte do sistema roda em produção')
-    no3d(s, 30, 100, 290, 165, 'Celular do estudante', '«Android ou iPhone»')
-    s.add('<rect x="45" y="148" width="260" height="105" rx="6" fill="#fff" stroke="#8497B0" stroke-dasharray="5 4"/>')
+    no3d(s, 30, 100, 290, 195, 'Celular do estudante', '«Android ou iPhone»')
+    s.add('<rect x="45" y="148" width="260" height="135" rx="6" fill="#fff" stroke="#8497B0" stroke-dasharray="5 4"/>')
     s.texto(175, 166, 'Navegador (Chrome / Safari)', 12, 'normal', '#555')
-    artefato(s, 58, 178, 120, 62, 'App do', 'Estudante (PWA)')
-    artefato(s, 188, 178, 106, 62, 'Service', 'worker')
-    no3d(s, 30, 295, 290, 235, 'Celular do motorista', '«Android ou iPhone»')
-    s.add('<rect x="45" y="343" width="260" height="128" rx="6" fill="#fff" stroke="#8497B0" stroke-dasharray="5 4"/>')
-    s.texto(175, 361, 'Navegador (Chrome / Safari)', 12, 'normal', '#555')
-    artefato(s, 58, 372, 120, 46, 'App do', 'Motorista (PWA)')
-    artefato(s, 188, 372, 106, 46, 'Service', 'worker')
-    artefato(s, 58, 424, 236, 42, 'localStorage: fila e dados do dia', banco=True)
-    artefato(s, 58, 478, 236, 40, 'GPS e câmera do aparelho')
-    no3d(s, 30, 560, 290, 115, 'Computador da secretaria')
-    s.add('<rect x="45" y="590" width="260" height="75" rx="6" fill="#fff" stroke="#8497B0" stroke-dasharray="5 4"/>')
-    s.texto(175, 607, 'Navegador', 12, 'normal', '#555')
-    artefato(s, 75, 616, 200, 42, 'Painel Administrativo (SPA)')
+    artefato(s, 58, 176, 120, 48, 'App do', 'Estudante (PWA)')
+    artefato(s, 188, 176, 106, 48, 'Service', 'worker')
+    artefato(s, 58, 232, 236, 42, 'SQLite (sql.js): cache e fila', banco=True)
+    no3d(s, 30, 315, 290, 235, 'Celular do motorista', '«Android ou iPhone»')
+    s.add('<rect x="45" y="363" width="260" height="128" rx="6" fill="#fff" stroke="#8497B0" stroke-dasharray="5 4"/>')
+    s.texto(175, 381, 'Navegador (Chrome / Safari)', 12, 'normal', '#555')
+    artefato(s, 58, 392, 120, 46, 'App do', 'Motorista (PWA)')
+    artefato(s, 188, 392, 106, 46, 'Service', 'worker')
+    artefato(s, 58, 444, 236, 42, 'SQLite (sql.js): cache e fila', banco=True)
+    artefato(s, 58, 498, 236, 40, 'GPS e câmera do aparelho')
+    no3d(s, 30, 580, 290, 105, 'Computador da secretaria')
+    s.add('<rect x="45" y="608" width="260" height="67" rx="6" fill="#fff" stroke="#8497B0" stroke-dasharray="5 4"/>')
+    s.texto(175, 625, 'Navegador', 12, 'normal', '#555')
+    artefato(s, 75, 630, 200, 38, 'Painel Administrativo (SPA)')
 
     no3d(s, 420, 100, 330, 470, 'Supabase Cloud', '«plataforma gerenciada»', fundo='#F7FAFD')
     s.add('<rect x="436" y="150" width="298" height="170" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.3"/>')
     s.texto(585, 170, 'API Gateway (HTTPS e WSS)', 12.5, 'bold', '#1F4E79')
     for i, (n, d) in enumerate([('PostgREST', 'API REST'), ('GoTrue', 'autenticação'), ('Realtime', 'WebSocket'), ('Storage', 'arquivos')]):
         artefato(s, 448 + (i % 2) * 142, 184 + (i // 2) * 66, 132, 56, n, d)
-    artefato(s, 470, 340, 230, 90, 'PostgreSQL', '39 tabelas, RLS, funções', banco=True)
+    artefato(s, 470, 340, 230, 90, 'PostgreSQL', '38 tabelas, RLS, funções', banco=True)
     s.add('<rect x="436" y="450" width="298" height="104" rx="6" fill="#fff" stroke="#9C5700" stroke-width="1.3"/>')
     s.texto(585, 470, 'Edge Runtime (Deno)', 12.5, 'bold', '#9C5700')
     artefato(s, 490, 482, 190, 56, 'enviar-push', 'Edge Function')
     s.seta([(585, 322), (585, 336)])
     s.seta([(585, 432), (585, 446)], None)
 
-    s.caixa(800, 395, 175, 110, CINZA, 'Serviços de push', '[Google, Apple, Mozilla]', ['Entregam aos', 'service workers'], tam_titulo=14, tam_corpo=12)
+    s.caixa(800, 395, 175, 110, CINZA, 'Serviços de push', '[Google, Apple, Mozilla]', ['Entregam ao app', 'do estudante'], tam_titulo=14, tam_corpo=12)
     s.caixa(800, 160, 175, 100, CINZA, 'OpenStreetMap', '[servidores de tiles]', ['Mapas dos apps'], tam_titulo=14, tam_corpo=12)
     no3d(s, 420, 640, 330, 175, 'Vercel', '«CDN — três projetos»', cor=('#404040', '', ''), fundo='#FAFAFA')
     for i, (n, d) in enumerate([('gtporte', 'painel (raiz)'), ('estudante-app', 'PWA'), ('motorista-app', 'PWA')]):
@@ -349,9 +350,9 @@ def implantacao():
     s.seta([(887, 724), (887, 738)])
 
     s.seta([(322, 209), (416, 209)], ['HTTPS + WSS', '(JWT)'], pos=(369, 190))
-    s.seta([(322, 395), (416, 395)], ['HTTPS + WSS', '(JWT)'], pos=(369, 376))
-    s.seta([(322, 637), (360, 637), (360, 540), (416, 540)], ['HTTPS + WSS', '(JWT)'], pos=(369, 590))
-    s.seta([(175, 680), (175, 728), (416, 728)], 'baixam os apps (HTTPS)', pos=(290, 728), tracejada=True)
+    s.seta([(322, 415), (416, 415)], ['HTTPS + WSS', '(JWT)'], pos=(369, 396))
+    s.seta([(322, 640), (360, 640), (360, 552), (416, 552)], ['HTTPS + WSS', '(JWT)'], pos=(369, 600))
+    s.seta([(175, 688), (175, 738), (416, 738)], 'baixam os apps (/instalar)', pos=(290, 738), tracejada=True)
     s.seta([(682, 510), (796, 470)], 'Web Push', pos=(745, 470))
     s.seta([(796, 727), (752, 727)], None)
     s.texto(774, 718, 'publica', 11, 'normal', '#44546A', estilo='italic')

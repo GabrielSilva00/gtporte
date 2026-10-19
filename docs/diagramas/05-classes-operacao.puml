@@ -9,17 +9,18 @@ skinparam ranksep 55
 class Estudante
 class Motorista {
   --
-  registrarEmbarque(estudante, trecho)
-  desfazerEmbarque(estudante, trecho)
+  fazerCheckin(estudante, trecho)
+  desfazerCheckin(estudante, trecho, motivo)
   atualizarSituacaoRota(rota, situacao)
   enviarPosicao(lat, lng)
+  publicarAviso(rota, mensagem)
 }
 class Universidade
 class Veiculo {
   placa: texto
   modelo: texto
   capacidadeMaxima: inteiro
-  status: texto
+  status: StatusVeiculo
 }
 class Rota {
   codigo: texto
@@ -59,10 +60,10 @@ class AlocacaoEstudante {
 }
 class Presenca {
   data: data
-  checkinAlunoIda, checkinAlunoVolta: data/hora
-  embarqueIda, embarqueVolta: data/hora
+  confirmouIda, confirmouVolta: booleano
+  horaIda, horaVolta: data/hora
   cancelouIda, cancelouVolta: booleano
-  motivoCancelamento: texto
+  motivoCancelamento (ida e volta): texto
   --
   confirmar(trecho)
   cancelar(trecho, motivo)
@@ -72,6 +73,16 @@ enum SituacaoOperacional {
   em_rota
   concluida
 }
+enum StatusVeiculo {
+  disponivel
+  em_rota
+  manutencao
+}
+note bottom of StatusVeiculo
+  em_rota e disponivel são definidos
+  pelo banco ao vincular a rota ativa;
+  manutencao é escolha da secretaria.
+end note
 
 Estudante "1" -down- "0..*" AlocacaoEstudante
 AlocacaoEstudante "0..*" -right- "1" Rota
@@ -84,4 +95,5 @@ Rota "1" -down- "0..*" PassagemUniversidade
 PassagemUniversidade "0..*" -down- "1" Universidade
 ParadaRota "0..*" -down- "0..1" Universidade
 Veiculo -[hidden]down- SituacaoOperacional
+SituacaoOperacional -[hidden]down- StatusVeiculo
 @enduml

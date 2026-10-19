@@ -33,12 +33,6 @@ entity conversa_mensagem {
   * eh_bot : boolean
   * criado_em : timestamptz
 }
-entity conversa_leitura {
-  * <b>conversa_id</b> : uuid <<PK>>
-  * <b>perfil_id</b> : uuid <<PK>>
-  --
-  * lida_ate : timestamptz
-}
 entity motivo_conversa {
   * <b>id</b> : uuid <<PK>>
   --
@@ -144,6 +138,4 @@ conversa_mensagem }o--o| perfil
 conversa }o--o| motivo_conversa
 notificacao }o--|| perfil
 push_inscricao }o--|| perfil
-conversa_leitura }o--|| conversa
-conversa_leitura }o--|| perfil
 @enduml

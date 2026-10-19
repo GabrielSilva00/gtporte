@@ -8,40 +8,44 @@ skinparam BoxPadding 4
 
 actor "Motorista" as M
 participant "App do Motorista\n(tela Check-in)" as App
-participant "Fila offline\n(localStorage)" as Fila
+participant "Banco local SQLite\n(sql.js no IndexedDB)" as Local
 participant "Supabase\nAPI REST" as API
 database "PostgreSQL\nconfirmar_presenca()" as DB
 
 M -> App : lê o QR Code ou busca o estudante
-App -> App : marca "embarcou" na lista\n(atualização otimista)
-App -> Fila : enfileirar(confirmar, estudante, trecho, data)
-Fila -> Fila : juntar(): confirmar + desfazer\ndo mesmo aluno se anulam
-
 alt aparelho com internet
-  App -> Fila : sincronizar()
-  Fila -> API : rpc confirmar_presenca(estudante, trecho, data)
+  App -> API : rpc confirmar_presenca(estudante, trecho, data)
   API -> DB : executa com o JWT do motorista
   DB -> DB : RLS e regra: o aluno é da rota\ndo motorista naquele dia?
-  DB --> API : grava embarque_ida_em / embarque_volta_em
-  API --> Fila : 200 OK
-  Fila -> Fila : remove o item da fila
-  Fila --> App : lista conferida
-else sem internet
-  Fila --> App : falha de rede: o item fica na fila
-  App --> M : "Aguardando internet" ao lado do nome
-  ... a conexão volta (evento online) ...
-  App -> Fila : sincronizar()
-  Fila -> API : envia os itens na ordem em que foram feitos
-  API -> DB : rpc confirmar_presenca(...)
-  DB --> API : OK
-  API --> Fila : 200 OK
-  Fila --> App : fila vazia
+  DB --> API : grava confirmou_ida e hora_ida\n(ou os campos da volta)
+  API --> App : 200 OK
+  App --> M : marca o passageiro na lista
+else sem internet (ou falha de rede)
+  App -> Local : guardarNaFila(confirmar_presenca, args, descrição)
+  Local -> Local : insere na tabela fila e salva\no arquivo no IndexedDB
+  App --> M : barra "Sem internet — usando dados salvos\n· 1 ação(ões) para enviar"
+  ... a conexão volta (evento online) ou passa 1 minuto ...
+  App -> Local : sincronizar()
+  loop cada item, na ordem em que foi feito
+    Local -> API : rpc confirmar_presenca(args)
+    API -> DB : executa com o JWT do motorista
+    alt aceito
+      DB --> API : OK
+      API --> Local : remove o item da fila
+    else recusado pela regra de negócio
+      DB --> API : erro
+      API --> Local : remove o item e guarda o motivo
+    else nova falha de rede
+      Local -> Local : soma uma tentativa e para;\no restante espera a próxima vez
+    end
+  end
+  Local --> App : enviados e recusados
+  App --> M : aviso do resultado (recusas aparecem na tela)
 end
-App --> M : aviso "Embarque sincronizado"
 
-note over App, Fila
-  Posições de GPS não entram na fila: enviadas
-  atrasadas, disparariam o aviso de "ônibus
-  chegando" fora de hora.
+note over App, Local
+  Ficam fora da fila: posição de GPS (chegaria atrasada e
+  dispararia o aviso de ônibus próximo), troca de ônibus e
+  envio de documentos.
 end note
 @enduml

@@ -28,7 +28,7 @@ GRUPOS={
    ['rota','veiculo','parada_rota','rota_universidade','alocacao_estudante','presenca','localizacao_rota',
     'passagem_universidade','solicitacao_volta','troca_rota','feedback'], 12),
  '09-der-comunicacao': ('DER — comunicação, notificações e auditoria',
-   ['conversa','conversa_mensagem','conversa_leitura','motivo_conversa','mensagem','mensagem_modelo','comunicado',
+   ['conversa','conversa_mensagem','motivo_conversa','mensagem','mensagem_modelo','comunicado',
     'aviso_rota','notificacao','push_inscricao','log_administrativo'], 10),
 }
 IGNORAR={'criado_em','atualizado_em'}
@@ -42,11 +42,10 @@ ESCOLHA={
  'organizacao_abrangencia':'observacao','configuracao_sistema':'valor descricao',
  'rota':'codigo nome horario_partida horario_retorno status situacao_operacional','veiculo':'placa modelo capacidade_maxima status',
  'parada_rota':'ordem nome latitude longitude minutos_partida','alocacao_estudante':'dia_semana situacao origem ativa',
- 'presenca':'data checkin_aluno_ida_em checkin_aluno_volta_em embarque_ida_em embarque_volta_em cancelou_ida cancelou_volta motivo_tipo_ida motivo_tipo_volta',
+ 'presenca':'data confirmou_ida hora_ida confirmou_volta hora_volta cancelou_ida cancelou_volta motivo_tipo_ida motivo_tipo_volta',
  'localizacao_rota':'latitude longitude registrado_em','passagem_universidade':'data trecho entrou_em saiu_em avisou_a_caminho',
  'solicitacao_volta':'data justificativa status','troca_rota':'data trecho status','feedback':'nota comentario',
- 'conversa':'tipo destino situacao ultima_em','conversa_mensagem':'corpo eh_bot criado_em','conversa_leitura':'lida_ate',
- 'motivo_conversa':'destino titulo ordem','mensagem':'tipo motivo status assunto expira_em','mensagem_modelo':'titulo automatica evento',
+ 'conversa':'tipo destino situacao ultima_em','conversa_mensagem':'corpo eh_bot criado_em', 'motivo_conversa':'destino titulo ordem','mensagem':'tipo motivo status assunto expira_em','mensagem_modelo':'titulo automatica evento',
  'comunicado':'titulo alcance prioridade expira_em','aviso_rota':'mensagem','notificacao':'tipo titulo urgente lida_em',
  'push_inscricao':'endpoint','log_administrativo':'acao entidade detalhe criado_em'}
 for nome,(titulo,tabs,maxcols) in GRUPOS.items():

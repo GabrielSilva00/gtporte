@@ -44,12 +44,15 @@ class Conversa {
   situacao: bot | humano | encerrada
   --
   enviarMensagem(corpo)
-  marcarLida()
   encerrar()
 }
 class ConversaMensagem {
   corpo: texto
   ehBot: booleano
+  criadoEm: data/hora
+}
+class AvisoRota {
+  mensagem: texto
   criadoEm: data/hora
 }
 class MotivoConversa {
@@ -98,6 +101,8 @@ Conversa "0..*" -up- "0..1" Rota : grupo da >
 Conversa "0..*" -right- "0..1" MotivoConversa
 ConversaMensagem "0..*" -down- "0..1" Perfil : autor >
 Comunicado "0..*" -up- "0..1" Rota
+AvisoRota "0..*" -up- "1" Rota : da >
+AvisoRota "0..*" -down- "1" Perfil : autor >
 Comunicado "0..*" -up- "0..1" Universidade
 Perfil "1" -right- "0..*" Notificacao : recebe >
 Perfil "1" -down- "0..*" PushInscricao

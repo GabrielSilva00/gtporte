@@ -70,15 +70,15 @@ entity presenca {
   --
   * alocacao_id : uuid <<FK>>
   * data : date
-  checkin_aluno_ida_em : timestamptz
-  checkin_aluno_volta_em : timestamptz
-  embarque_ida_em : timestamptz
-  embarque_volta_em : timestamptz
+  * confirmou_ida : boolean
+  hora_ida : timestamptz
+  * confirmou_volta : boolean
+  hora_volta : timestamptz
   * cancelou_ida : boolean
   * cancelou_volta : boolean
   motivo_tipo_ida : motivo_cancelamento
   motivo_tipo_volta : motivo_cancelamento
-  <i>… mais 9 colunas</i>
+  <i>… mais 5 colunas</i>
 }
 entity localizacao_rota {
   * <b>id</b> : uuid <<PK>>
