@@ -1,5 +1,5 @@
 -- ============================================================================
--- ZERAR ESTUDANTES — PASSO 2 DE 2: APAGAR  (DESTRUTIVO E SEM DESFAZER)
+-- ZERAR ESTUDANTES — PASSO 3 DE 3: APAGAR  (DESTRUTIVO E SEM DESFAZER)
 --
 -- Apaga TODOS os estudantes e tudo que depende deles:
 --   cadastro, login (auth.users), documentos, grade, alocações em rotas,
@@ -12,10 +12,10 @@
 --
 -- Como usar (Supabase → SQL Editor, que roda como o usuário postgres):
 --   1. Faça backup (Database → Backups) se houver qualquer dado que importe.
---   2. Rode o passo 1 e confira os números.
+--   2. Rode o passo 2 (conferir) e confira os números.
 --   3. Rode este arquivo inteiro. Ele roda numa transação: se qualquer
 --      verificação de segurança falhar, nada é apagado.
---   4. Rode o passo 1 de novo: tudo deve estar em 0 (e os "FICA" iguais).
+--   4. Rode o passo 2 (conferir) de novo: tudo deve estar em 0 (e os "FICA" iguais).
 --   5. Apague pelo painel as pastas listadas em "Storage" (veja o fim do arquivo).
 --
 -- Quer só ensaiar? Troque o COMMIT do final por ROLLBACK.

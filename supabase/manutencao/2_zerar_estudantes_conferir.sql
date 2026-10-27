@@ -1,5 +1,5 @@
 -- ============================================================================
--- ZERAR ESTUDANTES — PASSO 1 DE 2: CONFERIR (não altera nada)
+-- ZERAR ESTUDANTES — PASSO 2 DE 3: CONFERIR (não altera nada)
 --
 -- Rode no Supabase → SQL Editor ANTES do passo 2. Mostra quantas linhas serão
 -- apagadas em cada tabela e quais pastas do Storage precisarão ser removidas
