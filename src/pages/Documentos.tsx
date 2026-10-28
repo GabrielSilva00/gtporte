@@ -9,7 +9,7 @@ import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Esta
 import { useToast } from '../components/ui/Toast'
 import { Avatar } from '../components/ui/Avatar'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
-import { IconeArquivo, IconeBusca, IconeChevron, IconeInfo } from '../components/icons'
+import { IconeArquivo, IconeBusca, IconeChevron, IconeInfo, IconeOlho } from '../components/icons'
 import {
   ROTULO_DOCUMENTO,
   ROTULO_DOCUMENTO_MOTORISTA,
@@ -77,6 +77,8 @@ export default function Documentos() {
   const [aba, setAba] = useState<Aba>('pendente')
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [previews, setPreviews] = useState<Record<string, string>>({})
+  // Documento aberto em tamanho grande, por cima do detalhe
+  const [ampliadoId, setAmpliadoId] = useState<string | null>(null)
   const [modalRejeicao, setModalRejeicao] = useState<{
     doc?: DocNormalizado
     todos?: boolean
@@ -167,6 +169,9 @@ export default function Documentos() {
     () => (fila ?? []).find((e) => e.id === selecionadoId) ?? null,
     [fila, selecionadoId],
   )
+  useEffect(() => setAmpliadoId(null), [selecionadoId])
+  // Lido da fila a cada render: aprovar na janela grande já mostra o novo status
+  const ampliado = selecionado?.documentos.find((d) => d.id === ampliadoId) ?? null
 
   // Gera signed URLs para pré-visualizar os arquivos do bucket privado
   useEffect(() => {
@@ -177,7 +182,7 @@ export default function Documentos() {
       for (const doc of selecionado.documentos) {
         const { data } = await supabase.storage
           .from(BUCKET_DOCUMENTOS)
-          .createSignedUrl(doc.storage_path, 300)
+          .createSignedUrl(doc.storage_path, 900)
         if (data?.signedUrl) entradas[doc.id] = data.signedUrl
       }
       if (ativo) setPreviews(entradas)
@@ -203,7 +208,10 @@ export default function Documentos() {
       const { error: err } = await supabase.rpc(rpc, { p_documento_id: documentoId })
       if (err) throw err
     },
-    onSuccess: () => aoConcluir('Documento aprovado.'),
+    onSuccess: () => {
+      aoConcluir('Documento aprovado.')
+      setAmpliadoId(null)
+    },
     onError: (e) => toast.erro(mensagemErro(e)),
   })
 
@@ -219,6 +227,7 @@ export default function Documentos() {
     onSuccess: () => {
       aoConcluir('Documento rejeitado.')
       setModalRejeicao(null)
+      setAmpliadoId(null)
       setObservacao('')
     },
     onError: (e) => toast.erro(mensagemErro(e)),
@@ -459,13 +468,32 @@ export default function Documentos() {
                     className="overflow-hidden rounded-[10px] border border-edge transition-shadow duration-200 hover:shadow-elevado"
                   >
                     <div
-                      className="relative flex h-[136px] w-full items-center justify-center bg-panel"
+                      className="relative flex h-[200px] w-full items-center justify-center bg-panel"
                       style={{
                         backgroundImage:
                           'repeating-linear-gradient(45deg, rgb(var(--c-line)) 0 6px, transparent 6px 12px)',
                       }}
                     >
-                      {url ? (
+                      {url && formatoArquivo(d) !== 'outro' ? (
+                        <button
+                          type="button"
+                          onClick={() => setAmpliadoId(d.id)}
+                          className="group absolute inset-0 overflow-hidden"
+                          aria-label={`Ampliar ${d.rotulo}`}
+                        >
+                          <Previa url={url} doc={d} miniatura />
+                          {/* Celular e alguns navegadores não desenham PDF dentro da página */}
+                          {formatoArquivo(d) === 'pdf' && (
+                            <span className="absolute left-2 top-2 flex max-w-[70%] items-center gap-1 rounded-md border border-edge bg-surface px-1.5 py-0.5 text-[10px] text-muted">
+                              <IconeArquivo size={11} />
+                              <span className="truncate font-mono">PDF · {d.nome_arquivo}</span>
+                            </span>
+                          )}
+                          <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-[rgb(var(--c-sombra)/0.55)] py-1.5 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                            <IconeOlho size={13} /> Ampliar
+                          </span>
+                        </button>
+                      ) : url ? (
                         <a
                           href={url}
                           target="_blank"
@@ -542,6 +570,68 @@ export default function Documentos() {
         )}
       </Modal>
 
+      {/* Documento em tamanho grande, com as mesmas ações do cartão */}
+      <Modal
+        aberto={!!ampliado}
+        titulo={ampliado?.rotulo ?? ''}
+        descricao={
+          ampliado ? `${selecionado?.nome ?? ''} · enviado ${dataHoraBR(ampliado.criado_em)}` : undefined
+        }
+        largura={1100}
+        onFechar={() => setAmpliadoId(null)}
+        rodape={
+          ampliado && (
+            <>
+              {previews[ampliado.id] && (
+                <a
+                  href={previews[ampliado.id]}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-ghost mr-auto px-3.5 py-2 text-[12.5px]"
+                >
+                  Abrir em nova aba
+                </a>
+              )}
+              {ehAdmin && ampliado.status === 'aprovado' && (
+                <button
+                  onClick={() => cancelarAprovacao.mutate(ampliado.id)}
+                  disabled={cancelarAprovacao.isPending}
+                  className="btn-ghost px-3.5 py-2 text-[12.5px]"
+                >
+                  Cancelar aprovação
+                </button>
+              )}
+              {ehAdmin && ampliado.status !== 'aprovado' && (
+                <>
+                  <button
+                    onClick={() => setModalRejeicao({ doc: ampliado })}
+                    className="btn-danger px-3.5 py-2 text-[12.5px]"
+                  >
+                    Rejeitar
+                  </button>
+                  <button
+                    onClick={() => aprovar.mutate(ampliado.id)}
+                    disabled={aprovar.isPending}
+                    className="btn-success px-3.5 py-2 text-[12.5px]"
+                  >
+                    Aprovar
+                  </button>
+                </>
+              )}
+            </>
+          )
+        }
+      >
+        {ampliado &&
+          (previews[ampliado.id] ? (
+            <div className="flex h-[70vh] items-center justify-center overflow-hidden rounded-[10px] border border-edge bg-panel">
+              <Previa url={previews[ampliado.id]} doc={ampliado} />
+            </div>
+          ) : (
+            <Vazio titulo="Arquivo indisponível" />
+          ))}
+      </Modal>
+
       {/* Modal de observação obrigatória na rejeição */}
       <Modal
         aberto={modalRejeicao !== null}
@@ -613,6 +703,38 @@ const TIPO_ORDEM_MOTORISTA: TipoDocumentoMotorista[] = [
   'certificado',
   'outro',
 ]
+
+type FormatoArquivo = 'imagem' | 'pdf' | 'outro'
+
+/** Pela extensão do arquivo guardado: os apps gravam `<tipo>-<data>.<extensão>`. */
+function formatoArquivo(d: Pick<DocNormalizado, 'storage_path' | 'nome_arquivo'>): FormatoArquivo {
+  const ext = (d.storage_path.split('.').pop() || d.nome_arquivo.split('.').pop() || '').toLowerCase()
+  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'heif'].includes(ext)) return 'imagem'
+  if (ext === 'pdf') return 'pdf'
+  return 'outro'
+}
+
+/** Mostra a imagem ou o PDF enviado. Na miniatura o PDF não recebe cliques: o clique amplia. */
+function Previa({ url, doc, miniatura }: { url: string; doc: DocNormalizado; miniatura?: boolean }) {
+  if (formatoArquivo(doc) === 'imagem') {
+    return (
+      <img
+        src={url}
+        alt={`${doc.rotulo} enviado`}
+        loading="lazy"
+        className={miniatura ? 'h-full w-full object-cover object-top' : 'max-h-full max-w-full object-contain'}
+      />
+    )
+  }
+  return (
+    <iframe
+      src={`${url}#toolbar=${miniatura ? 0 : 1}&navpanes=0&view=FitH`}
+      title={`${doc.rotulo} enviado`}
+      className={`h-full w-full border-0 bg-surface ${miniatura ? 'pointer-events-none' : ''}`}
+      tabIndex={miniatura ? -1 : undefined}
+    />
+  )
+}
 
 function normalizarEstudante(docs: Documento[]): DocNormalizado[] {
   return docs
