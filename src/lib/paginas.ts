@@ -51,6 +51,35 @@ export interface Pagina {
   grupo?: GrupoPagina
 }
 
+/**
+ * Como cada página se comporta no celular. O painel foi feito para o
+ * computador: no celular a maior parte vira só consulta, e o que depende de
+ * tela grande (relatórios, permissões, configuração) fica indisponível.
+ * Páginas fora desta lista funcionam por completo.
+ */
+export type ModoMovel = 'completo' | 'leitura' | 'indisponivel'
+
+const MODO_MOVEL: Partial<Record<ChavePagina, ModoMovel>> = {
+  alocacao: 'leitura',
+  presenca: 'leitura',
+  rotas: 'leitura',
+  paradas: 'leitura',
+  estudantes: 'leitura',
+  veiculos: 'leitura',
+  motoristas: 'leitura',
+  universidades: 'leitura',
+  comunicados: 'leitura',
+  documentos: 'leitura',
+  alteracoes: 'leitura',
+  relatorios: 'indisponivel',
+  funcionarios: 'indisponivel',
+  configuracoes: 'indisponivel',
+}
+
+export function modoMovel(chave: ChavePagina | undefined): ModoMovel {
+  return (chave && MODO_MOVEL[chave]) || 'completo'
+}
+
 export type GrupoPagina = 'central-mensagens'
 
 export const GRUPOS: Record<GrupoPagina, { rotulo: string; Icone: typeof IconeDashboard }> = {

@@ -19,8 +19,14 @@ export interface DefinicaoCampo {
   opcoes?: { valor: string; rotulo: string }[]
   ajuda?: string
   placeholder?: string
-  /** Quantas colunas o campo ocupa no grid de 2 colunas. */
+  /** Legado: 2 = linha inteira. Prefira `largura`. */
   colSpan?: 1 | 2
+  /**
+   * Colunas ocupadas na grade de 4 (GradeCampos). Sem isso a largura vem do
+   * tipo: dados curtos (CPF, CEP, data, telefone, número) ocupam 1 coluna,
+   * texto e listas 2, texto longo a linha inteira.
+   */
+  largura?: 1 | 2 | 3 | 4
   obrigatorio?: boolean
 }
 
@@ -60,9 +66,25 @@ function digitos(valor: string, max: number) {
  * dezenas de campos (motorista, organização) sejam descritas como dados
  * em vez de JSX repetido.
  */
+const TIPOS_CURTOS: TipoCampo[] = ['data', 'numero', 'moeda', 'cep', 'cpf', 'cnpj', 'telefone']
+
+const SPAN: Record<1 | 2 | 3 | 4, string> = {
+  1: 'sm:col-span-1',
+  2: 'sm:col-span-2',
+  3: 'sm:col-span-3',
+  4: 'sm:col-span-4',
+}
+
+function larguraDoCampo(campo: DefinicaoCampo, tipo: TipoCampo): 1 | 2 | 3 | 4 {
+  if (campo.largura) return campo.largura
+  if (campo.colSpan === 2 || tipo === 'textarea') return 4
+  if (TIPOS_CURTOS.includes(tipo)) return 1
+  return 2
+}
+
 export function Campo({ campo, valor, onMudar, somenteLeitura }: Props) {
   const tipo = campo.tipo ?? 'texto'
-  const span = campo.colSpan === 2 ? 'sm:col-span-2' : ''
+  const span = SPAN[larguraDoCampo(campo, tipo)]
 
   if (tipo === 'booleano') {
     return (
@@ -158,7 +180,10 @@ function controle(
   )
 }
 
-/** Grid padrão de duas colunas para blocos de campos. */
+/**
+ * Grade de 4 colunas para blocos de campos; cada Campo escolhe a própria
+ * largura pelo tipo de dado, para campo curto não ocupar a linha toda.
+ */
 export function GradeCampos({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">{children}</div>
+  return <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-4">{children}</div>
 }

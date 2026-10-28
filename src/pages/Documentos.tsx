@@ -9,7 +9,7 @@ import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Esta
 import { useToast } from '../components/ui/Toast'
 import { Avatar } from '../components/ui/Avatar'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
-import { IconeArquivo, IconeBusca, IconeChevron, IconeFechar, IconeInfo } from '../components/icons'
+import { IconeArquivo, IconeBusca, IconeChevron, IconeInfo } from '../components/icons'
 import {
   ROTULO_DOCUMENTO,
   ROTULO_DOCUMENTO_MOTORISTA,
@@ -161,9 +161,11 @@ export default function Documentos() {
   }, [fila, aba, busca])
 
   // Nada aberto até clicar no nome: o detalhe não aparece sozinho.
+  // Procura na fila inteira: aprovar tudo muda a pessoa de aba, e a janela
+  // continua aberta mostrando o resultado.
   const selecionado = useMemo(
-    () => listaAba.find((e) => e.id === selecionadoId) ?? null,
-    [listaAba, selecionadoId],
+    () => (fila ?? []).find((e) => e.id === selecionadoId) ?? null,
+    [fila, selecionadoId],
   )
 
   // Gera signed URLs para pré-visualizar os arquivos do bucket privado
@@ -342,24 +344,16 @@ export default function Documentos() {
             </label>
           </div>
 
-          <div
-            className={`grid grid-cols-1 gap-3.5 ${
-              selecionado
-                ? 'lg:h-[calc(100vh-250px)] lg:min-h-[480px] lg:grid-cols-[320px_1fr]'
-                : ''
-            }`}
-          >
-            {/* Fila — no celular some quando alguém está aberto */}
-            <div
-              className={`card flex flex-col overflow-hidden ${selecionado ? 'hidden lg:flex' : ''}`}
-            >
-              <div className="flex-1 overflow-y-auto">
+          <div>
+            {/* Fila: clicar no nome abre uma janela só com os documentos dessa pessoa */}
+            <div className="card flex flex-col overflow-hidden">
+              <div className="flex-1">
                 {listaAba.map((e) => {
                   const ativo = selecionado?.id === e.id
                   return (
                     <button
                       key={e.id}
-                      onClick={() => setSelecionadoId(ativo ? null : e.id)}
+                      onClick={() => setSelecionadoId(e.id)}
                       className={`group relative flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition-colors last:border-b-0 ${
                         ativo ? 'bg-primary/[0.07]' : 'hover:bg-tint'
                       }`}
@@ -414,144 +408,139 @@ export default function Documentos() {
                 )}
               </div>
             </div>
-
-            {/* Detalhe: só aparece depois de clicar no nome */}
-            {selecionado && (
-              <div
-                key={selecionado.id}
-                className="card flex animate-deslizar flex-col overflow-hidden"
-              >
-                <div className="flex flex-wrap items-start gap-3 border-b border-edge bg-panel px-5 py-4">
-                  <Avatar nome={selecionado.nome} tamanho={42} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[17px] font-semibold">{selecionado.nome}</div>
-                    <div className="mt-0.5 text-[12.5px] text-muted">{selecionado.detalhe}</div>
-                  </div>
-                  {ehAdmin && (
-                    <div className="flex shrink-0 gap-2">
-                      {selecionado.documentos.some((d) => d.status !== 'aprovado') && (
-                        <button
-                          onClick={() => setModalRejeicao({ todos: true })}
-                          className="btn-danger px-3.5 py-2 text-[12.5px]"
-                        >
-                          Rejeitar tudo
-                        </button>
-                      )}
-                      <button
-                        onClick={() => revisarTudo.mutate({ status: 'aprovado' })}
-                        disabled={revisarTudo.isPending}
-                        className="btn-success px-3.5 py-2 text-[12.5px]"
-                      >
-                        Aprovar tudo
-                      </button>
-                    </div>
-                  )}
-                  <button
-                    onClick={() => setSelecionadoId(null)}
-                    title="Fechar"
-                    aria-label="Fechar"
-                    className="rounded-lg p-1.5 text-soft transition-colors hover:bg-tint hover:text-ink"
-                  >
-                    <IconeFechar size={16} />
-                  </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-4">
-                  <div className="escalonado grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                    {selecionado.documentos.map((d) => {
-                      const c = CORES_SIGLA[d.status]
-                      const url = previews[d.id]
-                      return (
-                        <div
-                          key={d.id}
-                          className="overflow-hidden rounded-[10px] border border-edge transition-shadow duration-200 hover:shadow-elevado"
-                        >
-                          <div
-                            className="relative flex h-[136px] w-full items-center justify-center bg-panel"
-                            style={{
-                              backgroundImage:
-                                'repeating-linear-gradient(45deg, rgb(var(--c-line)) 0 6px, transparent 6px 12px)',
-                            }}
-                          >
-                            {url ? (
-                              <a
-                                href={url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex max-w-[90%] items-center gap-1.5 rounded-md border border-edge bg-surface px-2 py-1.5 text-[10.5px] text-muted hover:border-primary/40"
-                              >
-                                <IconeArquivo size={12} />
-                                <span className="truncate font-mono">{d.nome_arquivo}</span>
-                              </a>
-                            ) : (
-                              <span className="rounded-md border border-edge bg-surface px-2 py-1.5 text-[10.5px] text-soft">
-                                arquivo indisponível
-                              </span>
-                            )}
-                            <span
-                              className="absolute right-2 top-2 rounded-full px-1.5 py-px text-[9.5px] uppercase"
-                              style={{ background: c.bg, color: c.fg }}
-                            >
-                              {d.status}
-                            </span>
-                          </div>
-
-                          <div className="px-3 py-2.5">
-                            <div className="text-[12px] font-medium">{d.rotulo}</div>
-                            <div className="mt-0.5 text-[10.5px] text-soft">
-                              Enviado {dataHoraBR(d.criado_em)}
-                            </div>
-                            {d.validade && (
-                              <div className="mt-0.5 text-[10.5px] text-muted">
-                                Válido até {dataBR(d.validade)}
-                              </div>
-                            )}
-                            {d.observacao && (
-                              <div className="mt-1.5 rounded-md bg-bg-danger px-2 py-1 text-[10.5px] text-danger">
-                                {d.observacao}
-                              </div>
-                            )}
-
-                            {ehAdmin && (
-                              <div className="mt-2 flex gap-1.5">
-                                {d.status === 'aprovado' ? (
-                                  <button
-                                    onClick={() => cancelarAprovacao.mutate(d.id)}
-                                    disabled={cancelarAprovacao.isPending}
-                                    className="flex-1 rounded-md border border-edge py-1 text-[11px] text-muted hover:border-warn hover:text-warn"
-                                  >
-                                    Cancelar aprovação
-                                  </button>
-                                ) : (
-                                  <>
-                                    <button
-                                      onClick={() => setModalRejeicao({ doc: d })}
-                                      className="flex-1 rounded-md border border-danger py-1 text-[11px] text-danger hover:bg-bg-danger"
-                                    >
-                                      Rejeitar
-                                    </button>
-                                    <button
-                                      onClick={() => aprovar.mutate(d.id)}
-                                      disabled={aprovar.isPending}
-                                      className="flex-1 rounded-md bg-success py-1 text-[11px] font-medium text-white hover:brightness-95"
-                                    >
-                                      Aprovar
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </>
       )}
+
+      {/* Detalhe: janela só com os documentos de quem foi clicado */}
+      <Modal
+        aberto={!!selecionado}
+        titulo={selecionado?.nome ?? ''}
+        descricao={selecionado?.detalhe}
+        largura={1000}
+        onFechar={() => setSelecionadoId(null)}
+        rodape={
+          <>
+            {ehAdmin && selecionado?.documentos.some((d) => d.status !== 'aprovado') && (
+              <button
+                onClick={() => setModalRejeicao({ todos: true })}
+                className="btn-danger mr-auto px-3.5 py-2 text-[12.5px]"
+              >
+                Rejeitar tudo
+              </button>
+            )}
+            <button
+              onClick={() => setSelecionadoId(null)}
+              className="btn-ghost px-3.5 py-2 text-[12.5px]"
+            >
+              Fechar
+            </button>
+            {ehAdmin && (
+              <button
+                onClick={() => revisarTudo.mutate({ status: 'aprovado' })}
+                disabled={revisarTudo.isPending}
+                className="btn-success px-3.5 py-2 text-[12.5px]"
+              >
+                Aprovar tudo
+              </button>
+            )}
+          </>
+        }
+      >
+        {selecionado && (
+          <div>
+            <div className="escalonado grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {selecionado.documentos.map((d) => {
+                const c = CORES_SIGLA[d.status]
+                const url = previews[d.id]
+                return (
+                  <div
+                    key={d.id}
+                    className="overflow-hidden rounded-[10px] border border-edge transition-shadow duration-200 hover:shadow-elevado"
+                  >
+                    <div
+                      className="relative flex h-[136px] w-full items-center justify-center bg-panel"
+                      style={{
+                        backgroundImage:
+                          'repeating-linear-gradient(45deg, rgb(var(--c-line)) 0 6px, transparent 6px 12px)',
+                      }}
+                    >
+                      {url ? (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex max-w-[90%] items-center gap-1.5 rounded-md border border-edge bg-surface px-2 py-1.5 text-[10.5px] text-muted hover:border-primary/40"
+                        >
+                          <IconeArquivo size={12} />
+                          <span className="truncate font-mono">{d.nome_arquivo}</span>
+                        </a>
+                      ) : (
+                        <span className="rounded-md border border-edge bg-surface px-2 py-1.5 text-[10.5px] text-soft">
+                          arquivo indisponível
+                        </span>
+                      )}
+                      <span
+                        className="absolute right-2 top-2 rounded-full px-1.5 py-px text-[9.5px] uppercase"
+                        style={{ background: c.bg, color: c.fg }}
+                      >
+                        {d.status}
+                      </span>
+                    </div>
+
+                    <div className="px-3 py-2.5">
+                      <div className="text-[12px] font-medium">{d.rotulo}</div>
+                      <div className="mt-0.5 text-[10.5px] text-soft">
+                        Enviado {dataHoraBR(d.criado_em)}
+                      </div>
+                      {d.validade && (
+                        <div className="mt-0.5 text-[10.5px] text-muted">
+                          Válido até {dataBR(d.validade)}
+                        </div>
+                      )}
+                      {d.observacao && (
+                        <div className="mt-1.5 rounded-md bg-bg-danger px-2 py-1 text-[10.5px] text-danger">
+                          {d.observacao}
+                        </div>
+                      )}
+
+                      {ehAdmin && (
+                        <div className="mt-2 flex gap-1.5">
+                          {d.status === 'aprovado' ? (
+                            <button
+                              onClick={() => cancelarAprovacao.mutate(d.id)}
+                              disabled={cancelarAprovacao.isPending}
+                              className="flex-1 rounded-md border border-edge py-1 text-[11px] text-muted hover:border-warn hover:text-warn"
+                            >
+                              Cancelar aprovação
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                onClick={() => setModalRejeicao({ doc: d })}
+                                className="flex-1 rounded-md border border-danger py-1 text-[11px] text-danger hover:bg-bg-danger"
+                              >
+                                Rejeitar
+                              </button>
+                              <button
+                                onClick={() => aprovar.mutate(d.id)}
+                                disabled={aprovar.isPending}
+                                className="flex-1 rounded-md bg-success py-1 text-[11px] font-medium text-white hover:brightness-95"
+                              >
+                                Aprovar
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Modal de observação obrigatória na rejeição */}
       <Modal

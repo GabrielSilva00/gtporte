@@ -29,6 +29,7 @@ import {
   ROTULO_PERFIL_USO,
   TIPOS_DOCUMENTO,
   type Alocacao,
+  type Documento,
   type Estudante,
   type PerfilUso,
   type StatusDocumental,
@@ -78,6 +79,9 @@ export default function Estudantes() {
   const [form, setForm] = useState<Formulario>(VAZIO)
   const [grade, setGrade] = useState<MapaGrade>(gradeVazia)
   const [arquivos, setArquivos] = useState<Partial<Record<TipoDocumento, File>>>({})
+  // Documentos já gravados no banco: sem isso, ao reabrir o cadastro os
+  // cartões voltavam em branco e parecia que nada tinha sido enviado.
+  const [enviados, setEnviados] = useState<Partial<Record<TipoDocumento, Documento>>>({})
   const [foto, setFoto] = useState<File | null>(null)
   const [fotoUrl, setFotoUrl] = useState<string | null>(null)
 
@@ -239,6 +243,7 @@ export default function Estudantes() {
   async function abrirEdicao(e: Estudante) {
     setEditando(e)
     setArquivos({})
+    setEnviados({})
     setFoto(null)
     setFotoUrl(null)
     if (e.foto_path) {
@@ -260,11 +265,16 @@ export default function Estudantes() {
       perfil_uso: e.perfil_uso,
     })
 
-    const { data } = await supabase
-      .from('grade_horaria')
-      .select('dia_semana, hora_inicio, hora_fim')
-      .eq('estudante_id', e.id)
+    const [{ data }, { data: docs }] = await Promise.all([
+      supabase.from('grade_horaria').select('dia_semana, hora_inicio, hora_fim').eq('estudante_id', e.id),
+      supabase.from('documento').select('*').eq('estudante_id', e.id),
+    ])
     setGrade(gradeDeLinhas(data ?? []))
+    setEnviados(
+      Object.fromEntries(((docs ?? []) as Documento[]).map((d) => [d.tipo, d])) as Partial<
+        Record<TipoDocumento, Documento>
+      >,
+    )
     setAberto(true)
   }
 
@@ -275,6 +285,7 @@ export default function Estudantes() {
     setForm(VAZIO)
     setGrade(gradeVazia())
     setArquivos({})
+    setEnviados({})
     setAberto(true)
   }
 
@@ -294,7 +305,11 @@ export default function Estudantes() {
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="titulo-pagina">Estudantes</h1>
-          <div className="mt-1 text-[13px] text-muted">
+          <div className="mt-1 max-w-2xl text-[13px] text-muted">
+            Quem usa o transporte. O estudante se cadastra pelo aplicativo; aqui a secretaria
+            confere os dados, valida e corrige o cadastro.
+          </div>
+          <div className="mt-1 text-[12px] text-soft">
             {numero(estudantes?.length)} cadastrados
             {filtrados.length !== estudantes?.length && ` · ${filtrados.length} no filtro`}
           </div>
@@ -450,18 +465,8 @@ export default function Estudantes() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="col-span-2">
-              <span className="field-label">Prontuário</span>
-              <input
-                value={editando?.prontuario ?? 'Gerado ao salvar'}
-                readOnly
-                disabled
-                title="Identificador gerado pelo sistema"
-                className="field font-mono text-muted"
-              />
-            </label>
-            <label className="col-span-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+            <label className="sm:col-span-4">
               <span className="field-label">Nome completo</span>
               <input
                 value={form.nome}
@@ -470,16 +475,29 @@ export default function Estudantes() {
                 className="field"
               />
             </label>
-            <label>
+            <label className="sm:col-span-2">
+              <span className="field-label">Prontuário</span>
+              <input
+                value={editando?.prontuario ?? 'Automático'}
+                readOnly
+                disabled
+                title="Identificador gerado pelo sistema"
+                className="field font-mono text-muted"
+              />
+              <span className="mt-1 block text-[11.5px] text-soft">Gerado ao salvar.</span>
+            </label>
+            <label className="sm:col-span-2">
               <span className="field-label">CPF</span>
               <input
                 value={form.cpf}
                 onChange={(e) => setForm({ ...form, cpf: e.target.value })}
                 placeholder="000.000.000-00"
+                inputMode="numeric"
+                maxLength={14}
                 className="field font-mono"
               />
             </label>
-            <label>
+            <label className="sm:col-span-2">
               <span className="field-label">Data de nascimento</span>
               <input
                 type="date"
@@ -488,16 +506,18 @@ export default function Estudantes() {
                 className="field"
               />
             </label>
-            <label>
+            <label className="sm:col-span-2">
               <span className="field-label">Telefone</span>
               <input
+                type="tel"
                 value={form.telefone}
                 onChange={(e) => setForm({ ...form, telefone: e.target.value })}
                 placeholder="(18) 9 0000-0000"
+                maxLength={16}
                 className="field"
               />
             </label>
-            <label>
+            <label className="sm:col-span-3">
               <span className="field-label">E-mail</span>
               <input
                 type="email"
@@ -507,7 +527,7 @@ export default function Estudantes() {
                 className="field"
               />
             </label>
-            <label className="col-span-2">
+            <label className="sm:col-span-3">
               <span className="field-label">Endereço</span>
               <input
                 value={form.endereco}
@@ -522,7 +542,7 @@ export default function Estudantes() {
         <section className="mb-6">
           <div className="eyebrow mb-3">Dados acadêmicos</div>
           <div className="grid grid-cols-2 gap-3">
-            <label className="col-span-2">
+            <label>
               <span className="field-label">Curso</span>
               <input
                 value={form.curso}
@@ -561,7 +581,7 @@ export default function Estudantes() {
                 ))}
               </select>
             </label>
-            <label className="col-span-2">
+            <label>
               <span className="field-label">Perfil de uso</span>
               <select
                 value={form.perfil_uso}
@@ -591,23 +611,56 @@ export default function Estudantes() {
             Todo envio entra como <b>pendente</b> e precisa de aprovação do administrador antes da
             alocação.
           </p>
+          <div className="mb-2.5 flex items-center gap-2 text-[12px]">
+            <span className="rounded-full bg-bg-success px-2.5 py-0.5 font-medium text-success">
+              {TIPOS_DOCUMENTO.filter((t) => arquivos[t] || enviados[t]).length} de{' '}
+              {TIPOS_DOCUMENTO.length} enviados
+            </span>
+            {TIPOS_DOCUMENTO.some((t) => !arquivos[t] && !enviados[t]) && (
+              <span className="text-muted">Os cartões em branco ainda faltam.</span>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-3">
             {TIPOS_DOCUMENTO.map((tipo) => {
               const arquivo = arquivos[tipo]
+              const doc = enviados[tipo]
+              // Novo arquivo escolhido agora > documento já salvo > faltando
+              const rejeitado = !arquivo && doc?.status === 'rejeitado'
+              const ok = !!arquivo || (!!doc && !rejeitado)
+              const legenda = arquivo
+                ? `${arquivo.name} · será enviado ao salvar`
+                : doc
+                  ? `${doc.nome_arquivo} · ${
+                      doc.status === 'aprovado'
+                        ? 'aprovado'
+                        : doc.status === 'rejeitado'
+                          ? 'rejeitado, envie outro'
+                          : 'aguardando análise'
+                    }`
+                  : 'Falta enviar · PDF, JPG ou PNG'
               return (
                 <label
                   key={tipo}
-                  className={`flex cursor-pointer items-center gap-3 rounded-field border border-dashed px-3 py-3 transition-colors ${
-                    arquivo ? 'border-success bg-bg-success' : 'border-edge hover:border-primary/40'
+                  title={rejeitado && doc?.observacao ? doc.observacao : undefined}
+                  className={`flex cursor-pointer items-center gap-3 rounded-field border px-3 py-3 transition-colors ${
+                    ok
+                      ? 'border-success bg-bg-success'
+                      : rejeitado
+                        ? 'border-danger bg-bg-danger'
+                        : 'border-dashed border-edge hover:border-primary/40'
                   }`}
                 >
-                  <span className={arquivo ? 'text-success' : 'text-soft'}>
-                    {arquivo ? <IconeCheck size={16} /> : <IconeUpload size={16} />}
+                  <span className={ok ? 'text-success' : rejeitado ? 'text-danger' : 'text-soft'}>
+                    {ok ? <IconeCheck size={16} /> : <IconeUpload size={16} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[12.5px] font-medium">{ROTULO_DOCUMENTO[tipo]}</span>
-                    <span className="block truncate text-[11px] text-muted">
-                      {arquivo ? arquivo.name : 'PDF, JPG ou PNG'}
+                    <span
+                      className={`block truncate text-[11px] ${
+                        ok ? 'text-success' : rejeitado ? 'text-danger' : 'text-muted'
+                      }`}
+                    >
+                      {legenda}
                     </span>
                   </span>
                   <input

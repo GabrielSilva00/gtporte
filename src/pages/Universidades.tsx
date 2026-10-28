@@ -180,7 +180,8 @@ export default function Universidades() {
           <div>
             <h1 className="titulo-pagina">Universidades</h1>
             <div className="mt-1 text-[13px] text-muted">
-              Instituições atendidas pelo transporte
+              Instituições atendidas pelo transporte. O raio de cada campus define quando os alunos
+              são avisados de que o ônibus está chegando
               {!!contadores?.irrestritas && (
                 <>
                   {' · '}

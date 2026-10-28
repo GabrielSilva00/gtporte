@@ -4,6 +4,7 @@ import { mensagemErro, supabase } from '../lib/supabase'
 import { dataHoraBR } from '../lib/format'
 import { Avatar } from '../components/ui/Avatar'
 import { Tabs } from '../components/ui/Tabs'
+import { JanelaDetalhe } from '../components/ui/JanelaDetalhe'
 import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
 import { IconeChevron, IconeEnviar, IconeFechar } from '../components/icons'
@@ -178,24 +179,16 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
           }
         />
       ) : (
-        <div
-          className={`grid grid-cols-1 gap-3.5 ${
-            selecionada ? 'lg:grid-cols-[minmax(0,360px)_1fr]' : ''
-          }`}
-        >
-          {/* Lista — no celular some quando uma conversa está aberta */}
-          <div
-            className={`card h-fit divide-y divide-line overflow-hidden ${
-              selecionada ? 'hidden lg:block' : ''
-            }`}
-          >
+        <div>
+          {/* Lista: clicar no nome abre a conversa numa janela própria */}
+          <div className="card h-fit divide-y divide-line overflow-hidden">
             {lista.map((c) => {
               const ativa = c.id === selecionadaId
               const aguardando = c.aguardando && c.situacao !== 'encerrada' && tipo === 'secretaria'
               return (
                 <button
                   key={c.id}
-                  onClick={() => setSelecionadaId(ativa ? null : c.id)}
+                  onClick={() => setSelecionadaId(c.id)}
                   className={`group relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors ${
                     ativa ? 'bg-primary/[0.07]' : 'hover:bg-tint'
                   }`}
@@ -212,7 +205,9 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className={`truncate text-[13px] ${aguardando ? 'font-semibold' : 'font-medium'}`}>
+                      <span
+                        className={`truncate text-[13px] ${aguardando ? 'font-semibold' : 'font-medium'}`}
+                      >
                         {tituloConversa(c)}
                       </span>
                       <span className="shrink-0 font-mono text-[10.5px] text-soft">
@@ -221,7 +216,9 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5">
                       <span className="truncate text-[12px] font-medium text-primary">
-                        {c.tipo === 'grupo' ? `Motorista: ${c.motorista ?? '—'}` : (c.assunto ?? 'Sem motivo')}
+                        {c.tipo === 'grupo'
+                          ? `Motorista: ${c.motorista ?? '—'}`
+                          : (c.assunto ?? 'Sem motivo')}
                       </span>
                       {c.situacao === 'encerrada' && (
                         <span className="shrink-0 rounded-full bg-tint px-1.5 text-[10px] text-soft">
@@ -229,9 +226,9 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
                         </span>
                       )}
                     </div>
-                    {!selecionada && (
-                      <div className="mt-0.5 truncate text-[11.5px] text-muted">{c.ultima_msg ?? '—'}</div>
-                    )}
+                    <div className="mt-0.5 truncate text-[11.5px] text-muted">
+                      {c.ultima_msg ?? '—'}
+                    </div>
                   </div>
                   <span className="shrink-0 -rotate-90 text-soft">
                     <IconeChevron size={13} />
@@ -241,12 +238,20 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
             })}
           </div>
 
-          {/* Fio da conversa: só aparece depois de clicar no nome */}
-          {selecionada && (
-            <div key={selecionada.id} className="card flex min-h-[420px] animate-deslizar flex-col overflow-hidden p-0">
-              <Fio conversa={selecionada} onFechar={() => setSelecionadaId(null)} />
-            </div>
-          )}
+          {/* Fio da conversa: janela só com a conversa clicada */}
+          <JanelaDetalhe
+            aberto={!!selecionada}
+            onFechar={() => setSelecionadaId(null)}
+            rotulo={selecionada ? tituloConversa(selecionada) : 'Conversa'}
+          >
+            {selecionada && (
+              <Fio
+                key={selecionada.id}
+                conversa={selecionada}
+                onFechar={() => setSelecionadaId(null)}
+              />
+            )}
+          </JanelaDetalhe>
         </div>
       )}
     </>
@@ -313,7 +318,7 @@ function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: 
         <Avatar nome={tituloConversa(conversa)} tamanho={40} />
         <div className="min-w-0 flex-1">
           <div className="text-[15px] font-semibold">
-            {conversa.tipo === 'grupo' ? conversa.rota : conversa.assunto ?? 'Conversa'}
+            {conversa.tipo === 'grupo' ? conversa.rota : (conversa.assunto ?? 'Conversa')}
           </div>
           <div className="mt-1 text-[12px] text-muted">
             {conversa.tipo === 'grupo'
@@ -344,7 +349,7 @@ function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: 
         </button>
       </div>
 
-      <div className="flex max-h-[520px] flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
+      <div className="flex min-h-[240px] flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
         {isLoading ? (
           <CarregandoTabela linhas={3} />
         ) : (
@@ -353,7 +358,10 @@ function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: 
             const doMotorista = m.autor_tipo === 'motorista'
             if (m.eh_bot) {
               return (
-                <div key={m.id} className="self-center rounded-full bg-tint px-3 py-1 text-[11px] text-muted">
+                <div
+                  key={m.id}
+                  className="self-center rounded-full bg-tint px-3 py-1 text-[11px] text-muted"
+                >
                   {m.corpo}
                 </div>
               )
@@ -371,7 +379,11 @@ function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: 
               >
                 <div
                   className={`mb-0.5 flex items-baseline justify-between gap-3 text-[11px] ${
-                    daSecretaria ? 'text-primary-fg/80' : doMotorista ? 'font-semibold text-warn' : 'text-muted'
+                    daSecretaria
+                      ? 'text-primary-fg/80'
+                      : doMotorista
+                        ? 'font-semibold text-warn'
+                        : 'text-muted'
                   }`}
                 >
                   <span className="font-medium">
@@ -397,8 +409,8 @@ function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: 
           className="field resize-none"
         />
         <div className="mt-2.5 flex justify-end gap-2">
-          <button onClick={onFechar} className="btn-ghost lg:hidden">
-            Voltar
+          <button onClick={onFechar} className="btn-ghost">
+            Fechar
           </button>
           <button
             onClick={() => responder.mutate()}

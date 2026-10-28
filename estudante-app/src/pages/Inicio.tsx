@@ -107,8 +107,12 @@ export function Inicio({
   const confirmar = async (trecho: 'ida' | 'volta') => {
     setBusy(trecho)
     try {
-      await confirmarPresenca(trecho)
-      toast('Presença confirmada!')
+      const r = await confirmarPresenca(trecho)
+      toast(
+        r === 'na-fila'
+          ? 'Sem internet: confirmação salva no aparelho. Será enviada quando a conexão voltar.'
+          : 'Presença confirmada!',
+      )
       await refresh()
       if (est?.prontuario) setQr(trecho)
     } catch (e) {

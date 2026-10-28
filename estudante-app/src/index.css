@@ -23,6 +23,8 @@
     --c-err: 190 24 60;
     --c-info: 3 105 161;
     --c-shadow: 15 23 42;
+    --c-logo-azul: 28 116 232;
+    --c-logo-marinho: 11 31 75;
   }
 
   .dark {
@@ -40,6 +42,8 @@
     --c-err: 253 138 155;
     --c-info: 56 189 248;
     --c-shadow: 0 0 0;
+    --c-logo-azul: 59 142 245;
+    --c-logo-marinho: 232 238 248;
   }
 
   * { -webkit-tap-highlight-color: transparent; }

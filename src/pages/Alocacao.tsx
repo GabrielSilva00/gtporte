@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOcupacaoRotas } from '../hooks/useCadastros'
 import { mensagemErro, supabase } from '../lib/supabase'
-import { hora, percentual } from '../lib/format'
+import { DIAS_SEMANA, hora, percentual } from '../lib/format'
 import { Avatar } from '../components/ui/Avatar'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
 import { HorarioRota } from '../components/ui/HorarioRota'
@@ -121,20 +121,31 @@ export default function Alocacao() {
     onError: (e) => toast.erro(mensagemErro(e)),
   })
 
-  const { porRota, fila, semRota } = useMemo(() => {
+  const { porRota, fila, semRota, diasPor } = useMemo(() => {
     const porRota = new Map<string, AlocacaoTipo[]>()
     const fila: AlocacaoTipo[] = []
     const semRota: AlocacaoTipo[] = []
+    // Desde a 0022 a distribuição cria uma alocação por dia da semana: o
+    // mesmo estudante aparece uma vez por grupo, com os dias reunidos.
+    const diasPor = new Map<string, (number | null)[]>()
 
     ;(alocacoes ?? []).forEach((a) => {
-      if (a.rota_id && a.situacao === 'alocado') {
-        const lista = porRota.get(a.rota_id) ?? []
+      const grupo =
+        a.rota_id && a.situacao === 'alocado' ? a.rota_id : a.situacao === 'sem_rota' ? 'sem' : 'fila'
+      const chave = `${grupo}:${a.estudante_id}`
+      const dias = diasPor.get(chave)
+      if (dias) {
+        dias.push(a.dia_semana ?? null)
+        return
+      }
+      diasPor.set(chave, [a.dia_semana ?? null])
+
+      if (grupo === 'sem') semRota.push(a)
+      else if (grupo === 'fila') fila.push(a)
+      else {
+        const lista = porRota.get(grupo) ?? []
         lista.push(a)
-        porRota.set(a.rota_id, lista)
-      } else if (a.situacao === 'sem_rota') {
-        semRota.push(a)
-      } else {
-        fila.push(a)
+        porRota.set(grupo, lista)
       }
     })
 
@@ -144,8 +155,17 @@ export default function Alocacao() {
     fila.sort(porNome)
     semRota.sort(porNome)
 
-    return { porRota, fila, semRota }
+    return { porRota, fila, semRota, diasPor }
   }, [alocacoes])
+
+  /** "Seg, Qua, Sex" — ou nada quando a alocação vale para todos os dias. */
+  function diasDe(grupo: string, estudanteId: string): string {
+    const dias = diasPor.get(`${grupo}:${estudanteId}`) ?? []
+    if (dias.length === 0 || dias.includes(null)) return ''
+    return DIAS_SEMANA.filter((d) => dias.includes(d.numero))
+      .map((d) => d.curto)
+      .join(', ')
+  }
 
   const rotasAtivas = useMemo(
     () => (ocupacoes ?? []).filter((o) => o.status !== 'inativa'),
@@ -172,9 +192,10 @@ export default function Alocacao() {
   }
 
   const totais = useMemo(() => {
-    let alocado = 0
-    porRota.forEach((lista) => (alocado += lista.length))
-    return { alocado, fila: fila.length, semRota: semRota.length }
+    // Estudantes distintos: quem usa duas rotas em dias diferentes conta uma vez
+    const alocados = new Set<string>()
+    porRota.forEach((lista) => lista.forEach((a) => alocados.add(a.estudante_id)))
+    return { alocado: alocados.size, fila: fila.length, semRota: semRota.length }
   }, [porRota, fila, semRota])
 
   const totalGeral = totais.alocado + totais.fila + totais.semRota
@@ -293,6 +314,7 @@ export default function Alocacao() {
                 grades={grades}
                 onAlternar={() => alternarRota(o.rota_id)}
                 onSelecionar={abrirCartao}
+                dias={(id) => diasDe(o.rota_id, id)}
               />
             ))}
 
@@ -313,6 +335,7 @@ export default function Alocacao() {
           tom="warn"
           itens={fila}
           onSelecionar={abrirCartao}
+          dias={(id) => diasDe('fila', id)}
         />
         <ListaPendencia
           titulo="Sem rota compatível"
@@ -320,6 +343,7 @@ export default function Alocacao() {
           tom="danger"
           itens={semRota}
           onSelecionar={abrirCartao}
+          dias={(id) => diasDe('sem', id)}
         />
       </div>
 
@@ -446,6 +470,7 @@ function CartaoRota({
   grades,
   onAlternar,
   onSelecionar,
+  dias,
 }: {
   rota: OcupacaoRota
   alocados: AlocacaoTipo[]
@@ -453,6 +478,8 @@ function CartaoRota({
   grades?: Map<string, string>
   onAlternar: () => void
   onSelecionar: (a: AlocacaoTipo) => void
+  /** Dias em que o estudante usa este grupo (vazio = todos). */
+  dias: (estudanteId: string) => string
 }) {
   const pct = percentual(alocados.length, rota.capacidade_maxima)
   const restam = rota.capacidade_maxima - alocados.length
@@ -534,9 +561,13 @@ function CartaoRota({
                 <LinhaEstudante
                   key={a.id}
                   alocacao={a}
-                  detalhe={`${a.estudante?.curso ?? '—'} · ${
-                    grades?.get(a.estudante_id) ?? 'sem grade'
-                  }`}
+                  detalhe={[
+                    a.estudante?.curso ?? '—',
+                    grades?.get(a.estudante_id) ?? 'sem grade',
+                    dias(a.estudante_id),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                   onSelecionar={onSelecionar}
                 />
               ))}
@@ -560,12 +591,14 @@ function ListaPendencia({
   tom,
   itens,
   onSelecionar,
+  dias,
 }: {
   titulo: string
   descricao: string
   tom: keyof typeof TOM
   itens: AlocacaoTipo[]
   onSelecionar: (a: AlocacaoTipo) => void
+  dias: (estudanteId: string) => string
 }) {
   const { texto, fundo, faixa, Icone } = TOM[tom]
   return (
@@ -588,7 +621,7 @@ function ListaPendencia({
           <LinhaEstudante
             key={a.id}
             alocacao={a}
-            detalhe={a.motivo ?? 'Aguardando vaga'}
+            detalhe={[a.motivo ?? 'Aguardando vaga', dias(a.estudante_id)].filter(Boolean).join(' · ')}
             faixa={faixa}
             onSelecionar={onSelecionar}
           />

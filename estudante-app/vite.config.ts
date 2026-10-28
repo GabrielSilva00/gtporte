@@ -18,26 +18,28 @@ export default defineConfig({
       // Sem service worker em desenvolvimento: senao o precache passa a
       // frente do dev server e as alteracoes nao aparecem.
       devOptions: { enabled: false },
-      includeAssets: ['apple-touch-icon.png'],
       manifest: {
-        name: 'GTPORTE Estudante',
+        name: 'GTPorte Estudante',
+        description: 'Rota, presença, documentos e mensagens do transporte acadêmico.',
         short_name: 'Estudante',
-        theme_color: '#0F172A',
-        background_color: '#0F172A',
+        theme_color: '#1C74E8',
+        background_color: '#FFFFFF',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // wasm: o SQLite local (sql.js) precisa estar no cache para abrir sem internet.
+        globPatterns: ['**/*.{js,css,html,png,svg,woff,woff2,wasm}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         // Recebe o Web Push (public/push-sw.js).
         importScripts: ['push-sw.js'],

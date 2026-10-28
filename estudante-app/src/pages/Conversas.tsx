@@ -106,7 +106,7 @@ function Bolha({
           {m.corpo}
         </p>
         <p className={`mt-1 text-[10px] ${meu ? 'text-white/60' : 'text-faint'}`}>
-          {hora(m.criado_em)}
+          {m.pendente ? 'Aguardando internet para enviar' : hora(m.criado_em)}
         </p>
       </div>
     </div>

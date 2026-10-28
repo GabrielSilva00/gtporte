@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { createGTporteStudentVanModel } from './vanModelo'
 import { aplicarPictogramaEstudante } from './decalEstudante'
+import { ACRESCIMO_COMPRIMENTO, esticarX, montarOnibusEscolar, pintarOnibusEscolar } from './onibusEscolar'
 
 export interface CoresCena {
   /** Cor principal das partículas do rastro */
@@ -207,15 +208,18 @@ export function montarCenaVan(container: HTMLElement, cores: CoresCena, rotulo: 
   sol.position.set(2, 6, 8)
   cena.add(sol)
 
+  // A van do modelo vira ônibus escolar: amarela, mais longa e com a faixa "ESCOLAR".
   const van = createGTporteStudentVanModel()
+  pintarOnibusEscolar(van)
   const soltarPictograma = aplicarPictogramaEstudante(van)
   const rodas = fundirPecasEstaticas(van)
+  montarOnibusEscolar(van, rodas)
   cena.add(van)
   const emissor =
     (van.userData.sculptRuntime?.sockets?.['chassis:rear-trail'] as THREE.Object3D | undefined) ?? null
 
   const sombra = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.2, 2.8),
+    new THREE.PlaneGeometry(7.2 + ACRESCIMO_COMPRIMENTO, 2.8),
     new THREE.MeshBasicMaterial({ map: texturaSombra(), color: cores.sombra, transparent: true, opacity: 0.45, depthWrite: false }),
   )
   sombra.rotation.x = -Math.PI / 2
@@ -250,21 +254,23 @@ export function montarCenaVan(container: HTMLElement, cores: CoresCena, rotulo: 
     van.updateMatrixWorld(true)
     if (emissor) emissor.getWorldPosition(pontoEmissao)
     else pontoEmissao.set(-3, 0.25, 0)
+    // O soquete do escapamento não acompanha o alongamento da carroceria.
+    pontoEmissao.x = esticarX(pontoEmissao.x)
     return pontoEmissao
   }
   rastro.iniciar(lerEmissor())
 
   const camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.1, 60)
-  const alvo = new THREE.Vector3(-1.1, 1.05, 0)
+  const alvo = new THREE.Vector3(-1.5, 1.05, 0)
   const enquadrar = () => {
     const largura = Math.max(1, container.clientWidth)
     const altura = Math.max(1, container.clientHeight)
     renderer.setSize(largura, altura, false)
     camera.aspect = largura / altura
     camera.updateProjectionMatrix()
-    // Distância que faz caber a van e ~4 m de rastro na largura disponível.
+    // Distância que faz caber o ônibus e ~4 m de rastro na largura disponível.
     const meiaLarguraFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)
-    const distancia = 5.6 / Math.tan(meiaLarguraFov)
+    const distancia = (5.6 + ACRESCIMO_COMPRIMENTO / 2) / Math.tan(meiaLarguraFov)
     camera.position.set(alvo.x + distancia * 0.32, alvo.y + distancia * 0.2, distancia * 0.93)
     camera.lookAt(alvo)
     const tanMeioFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))

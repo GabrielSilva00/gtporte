@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { rotaInicial, useAuth } from '../auth/AuthProvider'
-import { IconeOnibus } from '../components/icons'
-import heroLogin from '../assets/home-hero.jpg'
+import { IconeAlerta, IconeOlho, IconeOlhoFechado } from '../components/icons'
+import { Logotipo } from '../components/Logo'
 import { DOMINIO_LOGIN, mensagemErro, supabase } from '../lib/supabase'
 import { useToast } from '../components/ui/Toast'
 
@@ -56,10 +56,9 @@ export default function Login() {
   const [params] = useSearchParams()
   const publicoDaUrl = params.get('publico')
   const [publico] = useState<Publico>(publicoDaUrl === 'motorista' ? 'motorista' : 'servidor')
-  /** Servidor e motorista entram por login; não há mais acesso por e-mail aqui. */
-  const usaLogin = true
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [verSenha, setVerSenha] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -98,7 +97,7 @@ export default function Login() {
       const msg = mensagemErro(err)
       setErro(
         msg.includes('Invalid login credentials') || msg.includes('Login não encontrado')
-          ? `${publico === 'servidor' ? 'Login' : 'E-mail'} ou senha incorretos.`
+          ? 'Login ou senha incorretos.'
           : msg,
       )
     } finally {
@@ -133,128 +132,111 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[1.7fr_1fr]">
-      {/* Painel institucional */}
-      <div className="relative hidden overflow-hidden bg-primary lg:block">
-        <img
-          src={heroLogin}
-          alt="Estudante embarcando no transporte acadêmico"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        {/* Sobreposição: garante contraste do texto claro sobre a foto. */}
-        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/75 to-primary/35" />
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-bg px-4 py-10">
+      {/* Fundo: só um halo suave na cor da marca, sem foto nem texto. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-[-240px] h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-3xl"
+      />
 
-        <div className="relative flex h-full flex-col justify-between p-11 text-primary-fg">
-          <div className="flex items-center gap-2.5">
-            <IconeOnibus size={30} />
-            <span className="text-[15px] font-semibold tracking-[0.02em]">GTPORTE</span>
-          </div>
-
-          <div className="max-w-[520px]">
-            <h1 className="mb-[18px] text-[40px] font-medium leading-[1.12] tracking-[-0.015em]">
-              Gestão do transporte acadêmico
-            </h1>
-            <p className="text-[15px] leading-[1.55] opacity-85">
-              Cadastro digital, validação de documentos, distribuição automática por horário de aulas
-              e confirmação diária de presença, em um só lugar.
-            </p>
-          </div>
-
-          <div className="font-mono text-[11px] tracking-[0.06em] opacity-60">
-            © 2026 Prefeitura de Araçatuba · Núcleo de TI
-          </div>
+      <main className="relative w-full max-w-[380px] animate-entrada">
+        <div className="mb-7 flex justify-center">
+          <Logotipo tamanho={50} />
         </div>
-      </div>
 
-      {/* Formulário */}
-      <div className="flex items-center justify-center bg-bg p-8 lg:p-11">
-        <form onSubmit={submeter} className="w-full max-w-[360px]">
-          <div className="mb-2 flex items-center gap-2 lg:hidden">
-            <span className="text-primary">
-              <IconeOnibus size={24} />
-            </span>
-            <span className="text-[15px] font-semibold">GTPORTE</span>
-          </div>
+        <form
+          onSubmit={submeter}
+          noValidate
+          className="card px-6 py-7 sm:px-7"
+          aria-describedby={erro ? 'erro-login' : undefined}
+        >
+          <h1 className="text-[19px] font-semibold tracking-[-0.01em]">Entrar</h1>
+          <p className="mb-6 mt-1 text-[13px] text-muted">
+            {publico === 'motorista' ? 'Acesso do motorista.' : 'Acesso do Setor de Transporte.'}
+          </p>
 
-          <div className="eyebrow mb-2">Entrar</div>
-          <h2 className="mb-1.5 text-[26px] font-semibold tracking-[-0.01em]">Acesse sua conta</h2>
-          {publico === 'servidor' && (
-            <p className="mb-5 text-[13.5px] text-muted">Acesso restrito ao Setor de Transporte.</p>
-          )}
-          {publico === 'motorista' && (
-            <p className="mb-5 text-[13.5px] text-muted">Painel do motorista.</p>
-          )}
-
-          {/* O acesso de servidor é a exceção: fica indicado, não em destaque. */}
-          {usaLogin && (
-            <div className="mb-4 flex items-center justify-between rounded-btn border border-edge bg-panel px-3 py-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-                {publico === 'motorista' ? 'Acesso do motorista' : 'Acesso de servidor'}
-              </span>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-4">
             <label className="block">
-              <span className="field-label">
-                {usaLogin ? 'Login ou e-mail' : 'E-mail institucional'}
-              </span>
+              <span className="field-label">Login ou e-mail</span>
               <input
-                type={usaLogin ? 'text' : 'email'}
+                type="text"
                 required
-                autoComplete={usaLogin ? 'username' : 'email'}
+                autoFocus
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={
-                  usaLogin ? 'marina.rocha' : 'voce@aracatuba.sp.gov.br'
-                }
-                className="field"
+                placeholder="seu.login"
+                className="field h-11"
               />
             </label>
 
-            <label className="block">
-              <span className="mb-1.5 flex items-baseline justify-between">
-                <span className="text-xs font-medium">Senha</span>
+            <div>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <label htmlFor="senha" className="text-xs font-medium text-ink">
+                  Senha
+                </label>
                 <button
                   type="button"
                   onClick={recuperarSenha}
-                  className="text-xs text-primary hover:text-primary-hover"
+                  className="rounded text-xs text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 >
                   Esqueci minha senha
                 </button>
-              </span>
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="••••••••"
-                className="field"
-              />
-            </label>
+              </div>
+              <div className="relative">
+                <input
+                  id="senha"
+                  type={verSenha ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  className="field h-11 pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerSenha((v) => !v)}
+                  aria-label={verSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={verSenha}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-field text-soft transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                >
+                  {verSenha ? <IconeOlhoFechado size={17} /> : <IconeOlho size={17} />}
+                </button>
+              </div>
+            </div>
 
             {erro && (
-              <div className="rounded-btn border border-danger/30 bg-bg-danger px-3 py-2.5 text-[12.5px] text-danger">
+              <div
+                id="erro-login"
+                role="alert"
+                className="flex animate-surgir items-start gap-2 rounded-btn border border-danger/30 bg-bg-danger px-3 py-2.5 text-[12.5px] text-danger"
+              >
+                <span className="mt-px shrink-0">
+                  <IconeAlerta size={14} />
+                </span>
                 {erro}
               </div>
             )}
 
-            <button type="submit" disabled={enviando} className="btn-primary mt-2 w-full py-3">
+            <button
+              type="submit"
+              disabled={enviando || !email.trim() || !senha}
+              className="btn-primary mt-1 h-11 w-full disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
+            >
+              {enviando && (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-fg/40 border-t-primary-fg" />
+              )}
               {enviando ? 'Entrando…' : 'Entrar'}
             </button>
-
-            <div className="mt-3 text-center text-[12.5px] text-muted">
-              {publico === 'motorista'
-                ? 'Seu acesso é criado pelo Setor de Transporte.'
-                : 'A conta de servidor é criada pelo Setor de Transporte.'}
-            </div>
-            <div className="mt-4 border-t border-line pt-3 text-center text-[11.5px] text-soft">
-              É estudante? O acesso e o cadastro acontecem pelo aplicativo do estudante.
-            </div>
           </div>
         </form>
-      </div>
+
+        <p className="mt-6 text-center text-[11.5px] text-soft">
+          Prefeitura de Araçatuba · Setor de Transporte
+        </p>
+      </main>
     </div>
   )
 }

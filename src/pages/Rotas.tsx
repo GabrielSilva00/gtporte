@@ -119,6 +119,8 @@ export default function Rotas() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['rotas'] })
       qc.invalidateQueries({ queryKey: ['ocupacao-rotas'] })
+      // o gatilho da 0028 muda o status do veículo vinculado
+      qc.invalidateQueries({ queryKey: ['veiculos'] })
       toast.sucesso(editando ? 'Rota atualizada.' : 'Rota cadastrada.')
       fechar()
     },
@@ -169,7 +171,7 @@ export default function Rotas() {
       <CabecalhoPagina
         secao="Operação"
         titulo="Rotas"
-        descricao={`${rotas?.length ?? 0} rotas cadastradas`}
+        descricao={`Cada rota liga um veículo e um motorista a um horário de ida e volta. ${rotas?.length ?? 0} cadastradas.`}
         acoes={
           ehAdmin && (
             <button onClick={abrirNovo} className="btn-primary">

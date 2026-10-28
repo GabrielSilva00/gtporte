@@ -15,6 +15,8 @@ export default {
         raised: 'rgb(var(--c-raised) / <alpha-value>)',
         line: 'rgb(var(--c-line) / <alpha-value>)',
         ink: 'rgb(var(--c-ink) / <alpha-value>)',
+        'logo-azul': 'rgb(var(--c-logo-azul) / <alpha-value>)',
+        'logo-marinho': 'rgb(var(--c-logo-marinho) / <alpha-value>)',
         muted: 'rgb(var(--c-muted) / <alpha-value>)',
         faint: 'rgb(var(--c-faint) / <alpha-value>)',
         brand: {
@@ -26,7 +28,7 @@ export default {
         err: 'rgb(var(--c-err) / <alpha-value>)',
         info: 'rgb(var(--c-info) / <alpha-value>)',
       },
-      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], logo: ['Montserrat', 'Inter', 'Arial', 'sans-serif'] },
       boxShadow: {
         card: '0 1px 2px rgb(var(--c-shadow) / 0.06), 0 4px 16px rgb(var(--c-shadow) / 0.04)',
         lift: '0 4px 12px rgb(var(--c-shadow) / 0.10), 0 12px 32px rgb(var(--c-shadow) / 0.08)',

@@ -44,20 +44,20 @@ const ESTADOS_CIVIS = [
 
 export const CAMPOS_PESSOAIS: DefinicaoCampo[] = [
   { chave: 'cpf', rotulo: 'CPF', tipo: 'cpf', placeholder: '000.000.000-00' },
-  { chave: 'rg', rotulo: 'RG', placeholder: '00.000.000-0' },
+  { chave: 'rg', rotulo: 'RG', placeholder: '00.000.000-0', largura: 1 },
   { chave: 'data_nascimento', rotulo: 'Data de nascimento', tipo: 'data' },
-  { chave: 'estado_civil', rotulo: 'Estado civil', tipo: 'select', opcoes: ESTADOS_CIVIS },
+  { chave: 'estado_civil', rotulo: 'Estado civil', tipo: 'select', opcoes: ESTADOS_CIVIS, largura: 1 },
   { chave: 'telefone', rotulo: 'Telefone', tipo: 'telefone', placeholder: '(18) 99999-0000' },
-  { chave: 'email', rotulo: 'E-mail', tipo: 'email', placeholder: 'nome@exemplo.com' },
+  { chave: 'email', rotulo: 'E-mail', tipo: 'email', placeholder: 'nome@exemplo.com', largura: 3 },
 ]
 
 export const CAMPOS_ENDERECO: DefinicaoCampo[] = [
   { chave: 'cep', rotulo: 'CEP', tipo: 'cep', placeholder: '16050-000' },
-  { chave: 'logradouro', rotulo: 'Logradouro', colSpan: 2, placeholder: 'Rua, avenida…' },
-  { chave: 'numero', rotulo: 'Número' },
-  { chave: 'complemento', rotulo: 'Complemento', placeholder: 'Apto, bloco…' },
+  { chave: 'logradouro', rotulo: 'Logradouro', largura: 3, placeholder: 'Rua, avenida…' },
+  { chave: 'numero', rotulo: 'Número', largura: 1 },
+  { chave: 'complemento', rotulo: 'Complemento', placeholder: 'Apto, bloco…', largura: 1 },
   { chave: 'bairro', rotulo: 'Bairro' },
-  { chave: 'uf', rotulo: 'UF', placeholder: 'SP' },
+  { chave: 'uf', rotulo: 'UF', placeholder: 'SP', largura: 1 },
 ]
 
 export const CAMPOS_CNH: DefinicaoCampo[] = [

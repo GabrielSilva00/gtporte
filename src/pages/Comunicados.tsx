@@ -75,7 +75,9 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
     queryFn: async () => {
       const { data, error } = await supabase
         .from('comunicado')
-        .select('id,titulo,corpo,alcance,rota_id,universidade_id,prioridade,publicado_em,expira_em,ativo')
+        .select(
+          'id,titulo,corpo,alcance,rota_id,universidade_id,prioridade,publicado_em,expira_em,ativo',
+        )
         .order('publicado_em', { ascending: false })
         .limit(100)
       if (error) throw error
@@ -176,12 +178,10 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
             {data.map((c) => {
               const vencido = !!c.expira_em && new Date(c.expira_em) <= new Date()
               const vigente = c.ativo && !vencido
-              const aberto = abertoId === c.id
               return (
-                <div key={c.id} className={aberto ? 'bg-panel' : ''}>
+                <div key={c.id}>
                   <button
-                    onClick={() => setAbertoId(aberto ? null : c.id)}
-                    aria-expanded={aberto}
+                    onClick={() => setAbertoId(c.id)}
                     className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-tint"
                   >
                     <span
@@ -228,42 +228,77 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
                           No ar
                         </span>
                       )}
-                      <span
-                        className={`text-soft transition-transform duration-200 ${aberto ? '' : '-rotate-90'}`}
-                      >
+                      <span className={`text-soft transition-transform duration-200 -rotate-90`}>
                         <IconeChevron size={14} />
                       </span>
                     </div>
                   </button>
-
-                  {/* Texto completo: só aparece depois de clicar no título */}
-                  {aberto && (
-                    <div className="animate-entrada px-4 pb-4 pl-[64px]">
-                      <p className="whitespace-pre-line text-[13px] leading-relaxed text-ink/85">{c.corpo}</p>
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11.5px] text-muted">
-                          {c.expira_em
-                            ? `Expira em ${dataHoraBR(c.expira_em)}`
-                            : 'Sem data de expiração'}
-                        </span>
-                        {vigente && (
-                          <button
-                            onClick={() => arquivar.mutate(c.id)}
-                            disabled={arquivar.isPending}
-                            className="btn-ghost px-3 py-1.5 text-[12px]"
-                          >
-                            Arquivar
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
                 </div>
               )
             })}
           </div>
         )}
       </div>
+
+      {/* Comunicado aberto numa janela só dele */}
+      {(() => {
+        const c = data?.find((x) => x.id === abertoId)
+        const vigente = !!c && c.ativo && !(c.expira_em && new Date(c.expira_em) <= new Date())
+        return (
+          <Modal
+            aberto={!!c}
+            titulo={c?.titulo ?? ''}
+            descricao={c ? `${alvo(c)} · publicado em ${dataHoraBR(c.publicado_em)}` : undefined}
+            largura={560}
+            onFechar={() => setAbertoId(null)}
+            rodape={
+              <>
+                {vigente && c && (
+                  <button
+                    onClick={() => arquivar.mutate(c.id, { onSuccess: () => setAbertoId(null) })}
+                    disabled={arquivar.isPending}
+                    className="btn-danger mr-auto"
+                  >
+                    Arquivar
+                  </button>
+                )}
+                <button onClick={() => setAbertoId(null)} className="btn-ghost">
+                  Fechar
+                </button>
+              </>
+            }
+          >
+            {c && (
+              <>
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {c.prioridade !== 'normal' && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        c.prioridade === 'urgente'
+                          ? 'bg-bg-danger text-danger'
+                          : 'bg-bg-warn text-fg-warn'
+                      }`}
+                    >
+                      {ROTULO_PRIORIDADE[c.prioridade]}
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] ${
+                      vigente ? 'bg-bg-success text-success' : 'bg-tint text-muted'
+                    }`}
+                  >
+                    {vigente ? 'No ar' : c.ativo ? 'Expirado' : 'Arquivado'}
+                  </span>
+                </div>
+                <p className="whitespace-pre-line text-[13.5px] leading-relaxed">{c.corpo}</p>
+                <p className="mt-4 text-[11.5px] text-muted">
+                  {c.expira_em ? `Expira em ${dataHoraBR(c.expira_em)}` : 'Sem data de expiração'}
+                </p>
+              </>
+            )}
+          </Modal>
+        )
+      })()}
 
       <Modal aberto={modal} titulo="Novo comunicado" onFechar={() => setModal(false)}>
         <div className="flex flex-col gap-3">

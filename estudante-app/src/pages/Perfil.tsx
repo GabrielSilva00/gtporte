@@ -539,7 +539,7 @@ export function Perfil({
       <div className="card anim-in space-y-3">
         <div className="flex items-center gap-3 text-sm text-muted">
           <Smartphone className="h-4 w-4" />
-          <span>GTPORTE Estudante v1.0</span>
+          <span>GTPorte Estudante v1.0</span>
         </div>
         <p className="text-[11px] text-faint">
           Instale na tela inicial do celular para acesso rápido.
