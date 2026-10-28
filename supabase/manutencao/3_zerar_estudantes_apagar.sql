@@ -112,8 +112,9 @@ commit;
 --
 -- O Supabase bloqueia DELETE em storage.objects por SQL (os arquivos reais
 -- ficariam órfãos). Pelo painel: Storage → bucket "documentos" → entre em cada
--- pasta listada no passo 1 em "Storage → documentos/<pasta>/" e apague-a.
--- NÃO apague as pastas dos motoristas (o passo 1 não as lista).
--- Se o passo 1 mostrar linhas "Storage" depois de rodar este passo, as pastas
+-- pasta listada no passo 2 em "Storage → documentos/<pasta>/" e apague-a.
+-- NÃO apague a pasta "motorista": é onde ficam os documentos dos motoristas
+-- (o passo 2 não a lista).
+-- Se o passo 2 mostrar linhas "Storage" depois de rodar este passo, as pastas
 -- são justamente as que sobraram dos alunos.
 -- ============================================================================

@@ -1,11 +1,11 @@
 -- ============================================================================
 -- ZERAR ESTUDANTES — PASSO 2 DE 3: CONFERIR (não altera nada)
 --
--- Rode no Supabase → SQL Editor ANTES do passo 2. Mostra quantas linhas serão
+-- Rode no Supabase → SQL Editor ANTES do passo 3. Mostra quantas linhas serão
 -- apagadas em cada tabela e quais pastas do Storage precisarão ser removidas
 -- à mão (o Supabase não deixa apagar o arquivo real por SQL).
 --
--- Também serve depois do passo 2: tudo deve aparecer com 0.
+-- Também serve depois do passo 3: tudo deve aparecer com 0.
 -- ============================================================================
 
 with perfis_aluno as (
@@ -42,10 +42,12 @@ itens as (
                                                                              where data = current_date
   union all
   -- Pastas do bucket "documentos" que NÃO são de motorista: são as dos alunos.
+  -- Os arquivos dos motoristas ficam em documentos/motorista/<id>/ e nunca entram aqui.
   select 20, 'Storage → documentos/' || coalesce((storage.foldername(name))[1], '(raiz)') || '/ (apagar pelo painel)',
          count(*)
     from storage.objects
    where bucket_id = 'documentos'
+     and coalesce((storage.foldername(name))[1], '') <> 'motorista'
      and coalesce((storage.foldername(name))[1], '') not in (select id::text from public.motorista)
    group by (storage.foldername(name))[1]
   union all
