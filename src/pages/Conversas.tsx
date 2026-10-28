@@ -7,7 +7,8 @@ import { Tabs } from '../components/ui/Tabs'
 import { JanelaDetalhe } from '../components/ui/JanelaDetalhe'
 import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
-import { IconeChevron, IconeEnviar, IconeFechar } from '../components/icons'
+import { IconeChevron, IconeEnviar, IconeFechar, IconeMais } from '../components/icons'
+import { MensagemDireta } from '../components/MensagemDireta'
 
 type Aba = 'secretaria' | 'motorista' | 'grupo' | 'motivos'
 type Destino = 'secretaria' | 'motorista'
@@ -21,6 +22,8 @@ interface ConversaAtendimento {
   estudante_id: string | null
   estudante_nome: string | null
   prontuario: string | null
+  /** Conversa da secretaria com este motorista (0031). */
+  motorista_id: string | null
   rota: string | null
   motorista: string | null
   criado_em: string
@@ -59,6 +62,7 @@ interface Motivo {
  */
 export default function Conversas({ embutida = false }: { embutida?: boolean }) {
   const [aba, setAba] = useState<Aba>('secretaria')
+  const [novaMensagem, setNovaMensagem] = useState(false)
   const qc = useQueryClient()
 
   // Mensagem nova em qualquer conversa atualiza lista e fio abertos.
@@ -100,16 +104,30 @@ export default function Conversas({ embutida = false }: { embutida?: boolean }) 
         </div>
       )}
 
-      <Tabs
-        variante="pilulas"
-        abas={[
-          { chave: 'secretaria', rotulo: 'Atendimento', contador: aguardando || undefined },
-          { chave: 'motorista', rotulo: 'Com motoristas' },
-          { chave: 'grupo', rotulo: 'Grupos das rotas' },
-          { chave: 'motivos', rotulo: 'Motivos de contato' },
-        ]}
-        ativa={aba}
-        onMudar={setAba}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          variante="pilulas"
+          abas={[
+            { chave: 'secretaria', rotulo: 'Atendimento', contador: aguardando || undefined },
+            { chave: 'motorista', rotulo: 'Alunos com motoristas' },
+            { chave: 'grupo', rotulo: 'Grupos das rotas' },
+            { chave: 'motivos', rotulo: 'Motivos de contato' },
+          ]}
+          ativa={aba}
+          onMudar={setAba}
+        />
+        <button onClick={() => setNovaMensagem(true)} className="btn-primary px-3.5 py-2 text-[12.5px]">
+          <IconeMais size={14} />
+          Nova mensagem
+        </button>
+      </div>
+
+      <MensagemDireta
+        aberto={novaMensagem}
+        onFechar={() => {
+          setNovaMensagem(false)
+          setAba('secretaria')
+        }}
       />
 
       <div key={aba} className="mt-4 animate-entrada">
@@ -127,8 +145,14 @@ async function listar(tipo: Exclude<Aba, 'motivos'>) {
   return (data ?? []) as ConversaAtendimento[]
 }
 
+/** Sem o "(motorista)" do título: as iniciais saem do nome da pessoa. */
+function nomeAvatar(c: ConversaAtendimento) {
+  return c.motorista_id ? (c.motorista ?? 'Motorista') : tituloConversa(c)
+}
+
 function tituloConversa(c: ConversaAtendimento) {
   if (c.tipo === 'grupo') return c.rota ?? 'Grupo da rota'
+  if (c.motorista_id) return `${c.motorista ?? 'Motorista'} (motorista)`
   return c.estudante_nome ?? 'Estudante removido'
 }
 
@@ -172,7 +196,7 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
           titulo="Nenhuma conversa"
           descricao={
             tipo === 'secretaria'
-              ? 'Quando um estudante abrir uma conversa com a secretaria pelo app, ela aparece aqui.'
+              ? 'Conversas abertas pelos estudantes no app e as mensagens enviadas pela secretaria (botão Nova mensagem) aparecem aqui.'
               : tipo === 'motorista'
                 ? 'Conversas entre estudantes e motoristas aparecem aqui para acompanhamento.'
                 : 'Os grupos são criados quando estudantes validados entram nas rotas.'
@@ -195,7 +219,7 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
                 >
                   {ativa && <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" />}
                   <span className="relative">
-                    <Avatar nome={tituloConversa(c)} tamanho={34} />
+                    <Avatar nome={nomeAvatar(c)} tamanho={34} />
                     {aguardando && (
                       <span
                         className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-accent ring-2 ring-surface"
@@ -315,7 +339,7 @@ function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: 
   return (
     <>
       <div className="flex items-start gap-3 border-b border-line bg-panel px-5 py-4">
-        <Avatar nome={tituloConversa(conversa)} tamanho={40} />
+        <Avatar nome={nomeAvatar(conversa)} tamanho={40} />
         <div className="min-w-0 flex-1">
           <div className="text-[15px] font-semibold">
             {conversa.tipo === 'grupo' ? conversa.rota : (conversa.assunto ?? 'Conversa')}
@@ -323,7 +347,9 @@ function Fio({ conversa, onFechar }: { conversa: ConversaAtendimento; onFechar: 
           <div className="mt-1 text-[12px] text-muted">
             {conversa.tipo === 'grupo'
               ? `Motorista: ${conversa.motorista ?? '—'}`
-              : `${conversa.estudante_nome ?? '—'} · prontuário ${conversa.prontuario ?? '—'}`}
+              : conversa.motorista_id
+                ? `Motorista ${conversa.motorista ?? '—'}`
+                : `${conversa.estudante_nome ?? '—'} · prontuário ${conversa.prontuario ?? '—'}`}
             {conversa.tipo === 'direta' && conversa.destino === 'motorista' && (
               <> · com o motorista {conversa.motorista ?? '—'}</>
             )}{' '}

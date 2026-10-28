@@ -50,7 +50,11 @@ function ConversaAberta({ c, onVoltar }: { c: ConversaMot; onVoltar: () => void 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold">{c.titulo}</p>
           <p className="truncate text-[11px] text-white/40">
-            {grupo ? c.rota : `Motivo: ${c.assunto ?? '—'} · ${c.rota}`}
+            {grupo
+              ? c.rota
+              : c.com_secretaria
+                ? `Assunto: ${c.assunto ?? '—'}`
+                : `Motivo: ${c.assunto ?? '—'} · ${c.rota ?? '—'}`}
           </p>
         </div>
         {!grupo && c.situacao !== 'encerrada' && (
@@ -155,10 +159,48 @@ export function Conversas() {
     )
   }
 
-  const diretas = conversas.filter((c) => c.tipo === 'direta')
+  const diretas = conversas.filter((c) => c.tipo === 'direta' && !c.com_secretaria)
   const grupos = conversas.filter((c) => c.tipo === 'grupo')
+  const daSecretaria = conversas.filter((c) => c.com_secretaria)
   const pendentes = diretas.filter((c) => c.aguardando && c.situacao !== 'encerrada').length
-  const lista = aba === 'alunos' ? diretas : grupos
+  const pendentesSecretaria = daSecretaria.filter((c) => c.aguardando && c.situacao !== 'encerrada').length
+  const lista = aba === 'alunos' ? diretas : aba === 'grupos' ? grupos : daSecretaria
+
+  const listaConversas = (
+    <div className="space-y-2">
+      {lista.map((c) => (
+        <button key={c.id} onClick={() => setAberta(c)} className="card flex w-full items-center gap-3 text-left">
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gold-500/10 text-gold-500">
+            {c.tipo === 'grupo' ? (
+              <Users className="h-5 w-5" />
+            ) : c.com_secretaria ? (
+              <Building2 className="h-5 w-5" />
+            ) : (
+              <UserRound className="h-5 w-5" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className={`truncate text-sm ${c.aguardando && c.tipo === 'direta' ? 'font-bold' : 'font-semibold'}`}>
+                {c.titulo}
+              </p>
+              <span className="flex-shrink-0 text-[10px] text-white/30">{quando(c.ultima_em)}</span>
+            </div>
+            {c.tipo === 'direta' && (
+              <p className="text-[11px] font-medium text-gold-400">
+                {c.assunto ?? 'Sem motivo'}
+                {c.situacao === 'encerrada' && <span className="text-white/30"> · encerrada</span>}
+              </p>
+            )}
+            <p className="truncate text-xs text-white/40">{c.ultima_msg ?? c.rota}</p>
+          </div>
+          {c.aguardando && c.tipo === 'direta' && c.situacao !== 'encerrada' && (
+            <span className="h-2 w-2 flex-shrink-0 rounded-full bg-gold-500" />
+          )}
+        </button>
+      ))}
+    </div>
+  )
 
   return (
     <div className="space-y-4 px-4 pb-24 pt-4">
@@ -184,14 +226,21 @@ export function Conversas() {
             {id === 'alunos' && pendentes > 0 && (
               <span className="rounded-full bg-rose-500 px-1.5 text-[10px] text-white">{pendentes}</span>
             )}
+            {id === 'secretaria' && pendentesSecretaria > 0 && (
+              <span className="rounded-full bg-rose-500 px-1.5 text-[10px] text-white">{pendentesSecretaria}</span>
+            )}
           </button>
         ))}
       </div>
 
       {aba === 'secretaria' ? (
-        <div className="-mx-4 -mt-4">
-          <Mensagens />
-        </div>
+        <>
+          {/* Mensagens que a secretaria mandou direto para o motorista */}
+          {lista.length > 0 && listaConversas}
+          <div className={lista.length > 0 ? '-mx-4' : '-mx-4 -mt-4'}>
+            <Mensagens />
+          </div>
+        </>
       ) : loading ? (
         <div className="flex justify-center py-12">
           <Spinner />
@@ -206,33 +255,7 @@ export function Conversas() {
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {lista.map((c) => (
-            <button key={c.id} onClick={() => setAberta(c)} className="card flex w-full items-center gap-3 text-left">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gold-500/10 text-gold-500">
-                {c.tipo === 'grupo' ? <Users className="h-5 w-5" /> : <UserRound className="h-5 w-5" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className={`truncate text-sm ${c.aguardando && c.tipo === 'direta' ? 'font-bold' : 'font-semibold'}`}>
-                    {c.titulo}
-                  </p>
-                  <span className="flex-shrink-0 text-[10px] text-white/30">{quando(c.ultima_em)}</span>
-                </div>
-                {c.tipo === 'direta' && (
-                  <p className="text-[11px] font-medium text-gold-400">
-                    {c.assunto ?? 'Sem motivo'}
-                    {c.situacao === 'encerrada' && <span className="text-white/30"> · encerrada</span>}
-                  </p>
-                )}
-                <p className="truncate text-xs text-white/40">{c.ultima_msg ?? c.rota}</p>
-              </div>
-              {c.aguardando && c.tipo === 'direta' && c.situacao !== 'encerrada' && (
-                <span className="h-2 w-2 flex-shrink-0 rounded-full bg-gold-500" />
-              )}
-            </button>
-          ))}
-        </div>
+        listaConversas
       )}
     </div>
   )
