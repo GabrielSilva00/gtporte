@@ -70,11 +70,19 @@ export function usePassageiros(rotaId:string|null) {
     setLoading(true)
     const chave=`passageiros:${rotaId}:${hoje()}`
     const {data:alocacoes,error:erroAloc}=await supabase.from('alocacao_estudante')
-      .select('id, estudante:estudante_id (id, nome, prontuario, curso, perfil_uso, universidade:universidade_id (nome))')
+      .select('id, dia_semana, estudante:estudante_id (id, nome, prontuario, curso, perfil_uso, universidade:universidade_id (nome))')
       .eq('rota_id',rotaId).eq('ativa',true).eq('situacao','alocado')
+      // Desde a 0022 o aluno pode ter uma rota por dia: so entra quem vai hoje.
+      .or(`dia_semana.eq.${new Date().getDay()},dia_semana.is.null`)
     // Sem internet: a lista do dia guardada no aparelho, com os check-ins feitos offline.
     if(erroAloc&&ehFalhaDeRede(erroAloc)){ setPax((await lerCache<Pax[]>(chave))?.valor??[]); setLoading(false); return }
-    const lista=((alocacoes as any[])||[]).filter(a=>a.estudante)
+    // Uma linha por aluno: a alocacao do dia vence a que vale para todos os dias.
+    const porAluno=new Map<string,any>()
+    for(const a of ((alocacoes as any[])||[]).filter(a=>a.estudante)){
+      const atual=porAluno.get(a.estudante.id)
+      if(!atual||(atual.dia_semana==null&&a.dia_semana!=null)) porAluno.set(a.estudante.id,a)
+    }
+    const lista=[...porAluno.values()]
     const ids=lista.map(a=>a.id)
     let presencas:any[]=[]
     if(ids.length>0){
@@ -288,12 +296,14 @@ export interface ConversaMot {
   situacao: 'bot' | 'humano' | 'encerrada'
   titulo: string
   assunto: string | null
-  rota_id: string
-  rota: string
+  rota_id: string | null
+  rota: string | null
   ultima_em: string
   ultima_msg: string | null
   /** A ultima fala e de outra pessoa: esperando resposta do motorista. */
   aguardando: boolean
+  /** Conversa aberta pela secretaria com este motorista (0031). */
+  com_secretaria?: boolean
 }
 
 export interface MsgConversa {
