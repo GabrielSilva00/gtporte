@@ -7,11 +7,18 @@ import { Avatar } from '../components/ui/Avatar'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
 import { HorarioRota } from '../components/ui/HorarioRota'
 import { NumeroAnimado } from '../components/ui/Numero'
-import { Modal } from '../components/ui/Modal'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { useToast } from '../components/ui/Toast'
 import { CarregandoCards, ErroCarregamento } from '../components/ui/Estados'
-import { IconeAlerta, IconeCheck, IconeChevron, IconeRecarregar, IconeRelogio } from '../components/icons'
+import {
+  IconeAlerta,
+  IconeBusca,
+  IconeCheck,
+  IconeChevron,
+  IconeRecarregar,
+  IconeRelogio,
+} from '../components/icons'
+import { VinculoRotas, type EstudanteSelecionado } from './alocacao/VinculoRotas'
 import type {
   Alocacao as AlocacaoTipo,
   OcupacaoRota,
@@ -21,7 +28,8 @@ import type {
 /**
  * RF09 (distribuição automática) e RF10 (ajuste manual).
  * A regra de negócio inteira roda no Postgres — ver executar_distribuicao()
- * e mover_alocacao_manual() em supabase/migrations/.
+ * e definir_rotas_estudante() em supabase/migrations/. O ajuste manual é
+ * por dia: a janela do estudante mostra a grade e a rota de cada dia.
  */
 export default function Alocacao() {
   const { data: ocupacoes, isLoading: carregandoRotas } = useOcupacaoRotas()
@@ -30,8 +38,7 @@ export default function Alocacao() {
 
   const [resultado, setResultado] = useState<ResultadoDistribuicao | null>(null)
   const [abertas, setAbertas] = useState<Set<string>>(new Set())
-  const [selecionado, setSelecionado] = useState<AlocacaoTipo | null>(null)
-  const [rotaDestino, setRotaDestino] = useState('')
+  const [selecionado, setSelecionado] = useState<EstudanteSelecionado | null>(null)
 
   const { data: alocacoes, isLoading, error } = useQuery({
     queryKey: ['alocacoes-painel'],
@@ -101,26 +108,6 @@ export default function Alocacao() {
     onError: (e) => toast.erro(mensagemErro(e)),
   })
 
-  const mover = useMutation({
-    mutationFn: async ({ estudanteId, rotaId }: { estudanteId: string; rotaId: string | null }) => {
-      const { error: err } = await supabase.rpc('mover_alocacao_manual', {
-        p_estudante_id: estudanteId,
-        p_rota_destino_id: rotaId,
-      })
-      if (err) throw err
-    },
-    onSuccess: (_dados, variaveis) => {
-      toast.sucesso(
-        variaveis.rotaId
-          ? 'Estudante movido para a rota selecionada.'
-          : 'Estudante removido da rota e enviado para a fila de espera.',
-      )
-      fecharCartao()
-      invalidar()
-    },
-    onError: (e) => toast.erro(mensagemErro(e)),
-  })
-
   const { porRota, fila, semRota, diasPor } = useMemo(() => {
     const porRota = new Map<string, AlocacaoTipo[]>()
     const fila: AlocacaoTipo[] = []
@@ -182,13 +169,13 @@ export default function Alocacao() {
   }
 
   function abrirCartao(a: AlocacaoTipo) {
-    setSelecionado(a)
-    setRotaDestino('')
-  }
-
-  function fecharCartao() {
-    setSelecionado(null)
-    setRotaDestino('')
+    if (!a.estudante) return
+    setSelecionado({
+      id: a.estudante_id,
+      nome: a.estudante.nome,
+      prontuario: a.estudante.prontuario,
+      curso: a.estudante.curso,
+    })
   }
 
   const totais = useMemo(() => {
@@ -223,17 +210,6 @@ export default function Alocacao() {
     },
   ]
 
-  /** Vagas restantes por rota — usado para bloquear destinos lotados (RN03). */
-  const vagas = useMemo(() => {
-    const mapa = new Map<string, number>()
-    rotasAtivas.forEach((o) => {
-      mapa.set(o.rota_id, o.capacidade_maxima - (porRota.get(o.rota_id)?.length ?? 0))
-    })
-    return mapa
-  }, [rotasAtivas, porRota])
-
-  const rotaAtualDoSelecionado = selecionado?.rota_id ?? null
-
   return (
     <div>
       <CabecalhoPagina
@@ -241,16 +217,19 @@ export default function Alocacao() {
         titulo="Alocação"
         descricao="Distribui estudantes nas rotas compatíveis com sua grade respeitando a capacidade dos veículos."
         acoes={
-          <button
-            onClick={() => executar.mutate()}
-            disabled={executar.isPending}
-            className="btn-primary px-[18px] py-2.5"
-          >
-            <span className={executar.isPending ? 'animate-spin' : ''}>
-              <IconeRecarregar size={15} />
-            </span>
-            {executar.isPending ? 'Processando…' : 'Executar alocação'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <BuscaEstudante onEscolher={setSelecionado} />
+            <button
+              onClick={() => executar.mutate()}
+              disabled={executar.isPending}
+              className="btn-primary px-[18px] py-2.5"
+            >
+              <span className={executar.isPending ? 'animate-spin' : ''}>
+                <IconeRecarregar size={15} />
+              </span>
+              {executar.isPending ? 'Processando…' : 'Executar alocação'}
+            </button>
+          </div>
         }
       />
 
@@ -347,117 +326,17 @@ export default function Alocacao() {
         />
       </div>
 
-      {/* ---------------- Cartão de ações do estudante ---------------- */}
-      <Modal
-        aberto={!!selecionado}
-        titulo={selecionado?.estudante?.nome ?? 'Estudante'}
-        descricao={
-          selecionado
-            ? `Prontuário ${selecionado.estudante?.prontuario ?? '-'} · ${
-                selecionado.estudante?.curso ?? 'curso não informado'
-              }`
-            : undefined
-        }
-        largura={520}
-        onFechar={fecharCartao}
-        rodape={
-          <>
-            {rotaAtualDoSelecionado && (
-              <button
-                onClick={() =>
-                  selecionado &&
-                  mover.mutate({ estudanteId: selecionado.estudante_id, rotaId: null })
-                }
-                disabled={mover.isPending}
-                className="btn-danger mr-auto"
-              >
-                Remover da rota
-              </button>
-            )}
-            <button onClick={fecharCartao} className="btn-ghost">
-              Cancelar
-            </button>
-            <button
-              onClick={() =>
-                selecionado &&
-                mover.mutate({ estudanteId: selecionado.estudante_id, rotaId: rotaDestino })
-              }
-              disabled={!rotaDestino || mover.isPending}
-              className="btn-primary"
-            >
-              {mover.isPending ? 'Salvando…' : rotaAtualDoSelecionado ? 'Trocar de rota' : 'Alocar na rota'}
-            </button>
-          </>
-        }
-      >
-        {selecionado && (
-          <div className="flex flex-col gap-3.5">
-            <div className="flex items-center gap-3 rounded-btn border border-line bg-panel px-3.5 py-3">
-              <Avatar nome={selecionado.estudante?.nome ?? '?'} tamanho={38} />
-              <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-medium">{selecionado.estudante?.nome}</div>
-                <div className="mt-0.5 font-mono text-[11.5px] text-muted">
-                  {grades?.get(selecionado.estudante_id) ?? 'sem grade horária'}
-                </div>
-              </div>
-              <div className="shrink-0 text-right text-[11.5px]">
-                <div className="text-soft">Situação atual</div>
-                <div
-                  className={`mt-0.5 inline-block rounded-full px-2 py-0.5 font-medium ${
-                    selecionado.rota
-                      ? 'bg-primary/10 text-primary'
-                      : selecionado.situacao === 'sem_rota'
-                        ? 'bg-bg-danger text-danger'
-                        : 'bg-bg-warn text-fg-warn'
-                  }`}
-                >
-                  {selecionado.rota
-                    ? selecionado.rota.codigo
-                    : selecionado.situacao === 'sem_rota'
-                      ? 'Sem rota'
-                      : 'Fila de espera'}
-                </div>
-              </div>
-            </div>
-
-            {selecionado.motivo && (
-              <div className="flex gap-2 rounded-btn bg-bg-warn px-3.5 py-2.5 text-[12px] text-fg-warn">
-                <span className="mt-px shrink-0">
-                  <IconeAlerta size={14} />
-                </span>
-                {selecionado.motivo}
-              </div>
-            )}
-
-            <label>
-              <span className="field-label">
-                {rotaAtualDoSelecionado ? 'Nova rota' : 'Rota de destino'}
-              </span>
-              <select
-                value={rotaDestino}
-                onChange={(e) => setRotaDestino(e.target.value)}
-                className="field"
-              >
-                <option value="">Selecione…</option>
-                {rotasAtivas
-                  .filter((o) => o.rota_id !== rotaAtualDoSelecionado)
-                  .map((o) => {
-                    const livres = vagas.get(o.rota_id) ?? 0
-                    return (
-                      <option key={o.rota_id} value={o.rota_id} disabled={livres <= 0}>
-                        {o.codigo} · {o.nome} · {livres > 0 ? `${livres} vaga(s)` : 'sem vaga'}
-                      </option>
-                    )
-                  })}
-              </select>
-              <span className="mt-1 block text-[11.5px] text-muted">
-                O ajuste é marcado como manual e a próxima distribuição automática o preserva
-                (RN10).
-              </span>
-            </label>
-          </div>
-        )}
-      </Modal>
+      {/* ---------------- Grade e rotas do estudante, dia a dia ---------------- */}
+      <VinculoRotas
+        estudante={selecionado}
+        rotas={rotasAtivas}
+        alocacoes={alocacoes ?? []}
+        onFechar={() => setSelecionado(null)}
+        onSalvo={() => {
+          setSelecionado(null)
+          invalidar()
+        }}
+      />
     </div>
   )
 }
@@ -678,5 +557,76 @@ function LinhaEstudante({
         </span>
       </span>
     </button>
+  )
+}
+
+/** Abre a janela de qualquer estudante, mesmo quem ainda não foi distribuído. */
+function BuscaEstudante({ onEscolher }: { onEscolher: (e: EstudanteSelecionado) => void }) {
+  const [termo, setTermo] = useState('')
+  const [aberta, setAberta] = useState(false)
+  const busca = termo.trim()
+
+  const { data, isFetching } = useQuery({
+    queryKey: ['alocacao-busca-estudante', busca],
+    enabled: busca.length >= 2,
+    queryFn: async () => {
+      const filtro = busca.replace(/[,%()]/g, ' ')
+      const { data: lista, error } = await supabase
+        .from('estudante')
+        .select('id, nome, prontuario, curso')
+        .eq('ativo', true)
+        .or(`nome.ilike.%${filtro}%,prontuario.ilike.%${filtro}%`)
+        .order('nome')
+        .limit(8)
+      if (error) throw error
+      return (lista ?? []) as EstudanteSelecionado[]
+    },
+  })
+
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-soft">
+        <IconeBusca size={14} />
+      </span>
+      <input
+        value={termo}
+        onChange={(e) => {
+          setTermo(e.target.value)
+          setAberta(true)
+        }}
+        onFocus={() => setAberta(true)}
+        onBlur={() => setTimeout(() => setAberta(false), 150)}
+        placeholder="Vincular estudante a rotas…"
+        aria-label="Buscar estudante para vincular a rotas"
+        className="field w-[260px] py-2 pl-9 text-[12.5px]"
+      />
+      {aberta && busca.length >= 2 && (
+        <div className="absolute right-0 z-20 mt-1 w-full min-w-[260px] overflow-hidden rounded-field border border-edge bg-surface shadow-elevado">
+          {(data ?? []).map((e) => (
+            <button
+              key={e.id}
+              onMouseDown={(ev) => ev.preventDefault()}
+              onClick={() => {
+                onEscolher(e)
+                setTermo('')
+                setAberta(false)
+              }}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-tint"
+            >
+              <Avatar nome={e.nome} tamanho={24} />
+              <span className="min-w-0">
+                <span className="block truncate text-[12.5px]">{e.nome}</span>
+                <span className="block truncate text-[10.5px] text-soft">
+                  {e.prontuario ?? '—'} · {e.curso ?? 'curso não informado'}
+                </span>
+              </span>
+            </button>
+          ))}
+          {!isFetching && (data ?? []).length === 0 && (
+            <div className="px-3 py-3 text-[12px] text-soft">Nenhum estudante encontrado.</div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
