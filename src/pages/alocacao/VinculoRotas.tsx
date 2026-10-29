@@ -388,7 +388,8 @@ export function VinculoRotas({ estudante, rotas, alocacoes, onFechar, onSalvo }:
           <p className="text-[11.5px] text-muted">
             A rota escolhida fica como ajuste manual: a próxima distribuição automática não a
             altera (RN10). Voltar um dia para "Automático" deixa esse dia sem rota até a próxima
-            distribuição.
+            distribuição. "Tirar de todas as rotas" põe o estudante na fila de espera, e a próxima
+            distribuição tenta alocá-lo de novo.
           </p>
         </div>
       )}

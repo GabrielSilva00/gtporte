@@ -39,6 +39,7 @@ Implementação do relatório técnico **RT-TDS-2026-008 v0.6** (`docs/`, diagra
    | `0030_distribuicao_por_horario_do_dia.sql` | Distribuição escolhe a rota de cada dia pela cidade, universidade, perfil de uso e horário das aulas daquele dia |
    | `0031_mensagem_direta_da_secretaria.sql` | Secretaria escreve direto no chat de um ou vários estudantes e motoristas |
    | `0032_rotas_por_dia_manual.sql` | Ajuste manual da alocação por dia: grade do estudante com a rota de cada dia ao lado |
+   | `0033_fila_manual_volta_para_distribuicao.sql` | Fila de espera manual volta para a distribuição automática; só a rota escolhida à mão é preservada |
    | `supabase/migrations/0027_conversas_motivos_geofence.sql` | Conversas sem chatbot com motivos, notificações, raio das universidades, acesso limitado até a validação, histórico de atividade e Realtime |
 
    Depois da 0027, rode `supabase/testes/fluxo_estudante_secretaria.sql` para conferir
