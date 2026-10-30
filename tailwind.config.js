@@ -36,6 +36,9 @@ export default {
         nav: cor('nav'),
         'nav-fg': cor('nav-fg'),
         'nav-ativo': cor('nav-ativo'),
+        'nav-item-ativo': cor('nav-item-ativo'),
+        'nav-item-ativo-fg': cor('nav-item-ativo-fg'),
+        'nav-hover': cor('nav-hover'),
         // degradê do banner e do logotipo
         'realce-de': cor('realce-de'),
         'realce-ate': cor('realce-ate'),
