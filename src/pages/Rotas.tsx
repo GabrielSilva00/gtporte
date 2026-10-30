@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   useCidades,
@@ -19,6 +19,7 @@ import { Modal } from '../components/ui/Modal'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
+import { FiltroLista, type FiltroSituacao } from '../components/ui/FiltroLista'
 import { IconeInfo, IconeMais, IconeVeiculo } from '../components/icons'
 import type { Rota, StatusRota } from '../lib/types'
 
@@ -65,8 +66,22 @@ export default function Rotas() {
   const toast = useToast()
 
   const [aberto, setAberto] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [situacao, setSituacao] = useState<FiltroSituacao>('ativos')
   const [editando, setEditando] = useState<Rota | null>(null)
   const [form, setForm] = useState<Formulario>(VAZIO)
+
+  const filtradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase()
+    return (rotas ?? []).filter(
+      (r) =>
+        (situacao === 'todos' || (situacao === 'ativos') === (r.status !== 'inativa')) &&
+        (!termo ||
+          `${r.codigo} ${r.nome} ${r.motorista?.nome ?? ''} ${r.veiculo?.placa ?? ''}`
+            .toLowerCase()
+            .includes(termo)),
+    )
+  }, [rotas, busca, situacao])
 
   const ocupacaoPorRota = new Map((ocupacoes ?? []).map((o) => [o.rota_id, o]))
 
@@ -191,6 +206,17 @@ export default function Rotas() {
         </div>
       )}
 
+      <FiltroLista
+        busca={busca}
+        onBusca={setBusca}
+        placeholder="Buscar código, nome, motorista ou placa"
+        situacao={situacao}
+        onSituacao={setSituacao}
+        rotulos={{ ativos: 'Ativas', inativos: 'Inativas', todos: 'Todas' }}
+        total={filtradas.length}
+        className="mb-4"
+      />
+
       {error && <ErroCarregamento mensagem={mensagemErro(error)} />}
       {isLoading && <CarregandoCards itens={4} altura={230} />}
 
@@ -201,9 +227,13 @@ export default function Rotas() {
         />
       )}
 
-      {rotas && rotas.length > 0 && (
+      {rotas && rotas.length > 0 && filtradas.length === 0 && (
+        <Vazio titulo="Nenhuma rota neste filtro" />
+      )}
+
+      {filtradas.length > 0 && (
         <div className="escalonado grid grid-cols-1 gap-3 xl:grid-cols-2">
-          {rotas.map((r) => {
+          {filtradas.map((r) => {
             const cap = r.veiculo?.capacidade_maxima ?? 0
             const usada = ocupacaoPorRota.get(r.id)?.ocupacao ?? 0
             const pct = percentual(usada, cap)
@@ -368,7 +398,9 @@ export default function Rotas() {
           <div className="col-span-2">
             <span className="field-label">Universidades atendidas</span>
             <div className="mt-1 grid grid-cols-1 gap-1.5 rounded-field border border-edge p-2.5 sm:grid-cols-2">
-              {universidades?.map((u) => {
+              {universidades
+                ?.filter((u) => u.ativa !== false || form.universidade_ids.includes(u.id))
+                .map((u) => {
                 const marcada = form.universidade_ids.includes(u.id)
                 return (
                   <label

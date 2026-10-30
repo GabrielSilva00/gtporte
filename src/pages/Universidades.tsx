@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCidades, useUniversidades } from '../hooks/useCadastros'
 import { mensagemErro, supabase } from '../lib/supabase'
+import { UFS } from '../lib/format'
 import { Modal } from '../components/ui/Modal'
+import { MapaPonto } from '../components/MapaPonto'
+import { FiltroLista, type FiltroSituacao } from '../components/ui/FiltroLista'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
 import { IconeMais, IconeUniversidade } from '../components/icons'
@@ -35,10 +38,13 @@ export default function Universidades() {
     complemento: '',
     bairro: '',
     cep: '',
-    latitude: '',
-    longitude: '',
-    raio_aviso_m: '500',
+    latitude: null as number | null,
+    longitude: null as number | null,
+    raio_aviso_m: 500,
+    ativa: true,
   })
+  const [busca, setBusca] = useState('')
+  const [situacao, setSituacao] = useState<FiltroSituacao>('ativos')
   const [formCidade, setFormCidade] = useState({ nome: '', uf: 'SP' })
 
   // Contadores reais por universidade (substituem os números fixos do protótipo).
@@ -93,18 +99,10 @@ export default function Universidades() {
         complemento: formUni.complemento.trim() || null,
         bairro: formUni.bairro.trim() || null,
         cep: formUni.cep.trim() || null,
-        latitude: formUni.latitude.trim() ? Number(formUni.latitude.replace(',', '.')) : null,
-        longitude: formUni.longitude.trim() ? Number(formUni.longitude.replace(',', '.')) : null,
-        raio_aviso_m: Number(formUni.raio_aviso_m) || 500,
-      }
-      if (
-        (payload.latitude !== null && (Number.isNaN(payload.latitude) || Math.abs(payload.latitude) > 90)) ||
-        (payload.longitude !== null && (Number.isNaN(payload.longitude) || Math.abs(payload.longitude) > 180))
-      ) {
-        throw new Error('Latitude ou longitude inválida. Use o formato -21.2089.')
-      }
-      if (payload.raio_aviso_m < 50 || payload.raio_aviso_m > 10000) {
-        throw new Error('O raio precisa ficar entre 50 e 10.000 metros.')
+        latitude: formUni.latitude,
+        longitude: formUni.longitude,
+        raio_aviso_m: formUni.raio_aviso_m,
+        ativa: formUni.ativa,
       }
       const resposta = editandoUni
         ? await supabase.from('universidade').update(payload).eq('id', editandoUni.id)
@@ -148,9 +146,10 @@ export default function Universidades() {
       complemento: '',
       bairro: '',
       cep: '',
-      latitude: '',
-      longitude: '',
-      raio_aviso_m: '500',
+      latitude: null,
+      longitude: null,
+      raio_aviso_m: 500,
+      ativa: true,
     })
     setModalUni(true)
   }
@@ -166,12 +165,32 @@ export default function Universidades() {
       complemento: u.complemento ?? '',
       bairro: u.bairro ?? '',
       cep: u.cep ?? '',
-      latitude: u.latitude != null ? String(u.latitude) : '',
-      longitude: u.longitude != null ? String(u.longitude) : '',
-      raio_aviso_m: String(u.raio_aviso_m ?? 500),
+      latitude: u.latitude ?? null,
+      longitude: u.longitude ?? null,
+      raio_aviso_m: u.raio_aviso_m ?? 500,
+      ativa: u.ativa ?? true,
     })
     setModalUni(true)
   }
+
+  const filtradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase()
+    return (universidades ?? []).filter(
+      (u) =>
+        (situacao === 'todos' || (situacao === 'ativos') === (u.ativa ?? true)) &&
+        (!termo || `${u.nome} ${u.cidade?.nome ?? ''}`.toLowerCase().includes(termo)),
+    )
+  }, [universidades, busca, situacao])
+
+  const cidadeDaUni = cidades?.find((c) => c.id === formUni.cidade_id)
+  const enderecoUni = [
+    [formUni.logradouro, formUni.numero].filter(Boolean).join(', '),
+    formUni.bairro,
+    cidadeDaUni ? `${cidadeDaUni.nome} - ${cidadeDaUni.uf}` : '',
+    formUni.cep,
+  ]
+    .filter((x) => x && x.trim())
+    .join(', ')
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
@@ -196,6 +215,17 @@ export default function Universidades() {
           </button>
         </div>
 
+        <FiltroLista
+          busca={busca}
+          onBusca={setBusca}
+          placeholder="Buscar por nome ou cidade"
+          situacao={situacao}
+          onSituacao={setSituacao}
+          rotulos={{ ativos: 'Ativas', inativos: 'Inativas', todos: 'Todas' }}
+          total={filtradas.length}
+          className="mb-4"
+        />
+
         {error && <ErroCarregamento mensagem={mensagemErro(error)} />}
         {isLoading && <CarregandoCards itens={6} altura={168} />}
 
@@ -206,9 +236,13 @@ export default function Universidades() {
           />
         )}
 
-        {universidades && universidades.length > 0 && (
+        {universidades && universidades.length > 0 && filtradas.length === 0 && (
+          <Vazio titulo="Nenhuma universidade neste filtro" />
+        )}
+
+        {filtradas.length > 0 && (
           <div className="escalonado grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-            {universidades.map((u) => {
+            {filtradas.map((u) => {
               const c = contadores?.porUni.get(u.id)
               const rotas = c?.rotas ?? contadores?.irrestritas ?? 0
               return (
@@ -223,7 +257,14 @@ export default function Universidades() {
                   >
                     <IconeUniversidade size={22} strokeWidth={1.6} />
                   </div>
-                  <div className="mt-3 text-[14.5px] font-semibold">{u.nome}</div>
+                  <div className="mt-3 flex items-center gap-2 text-[14.5px] font-semibold">
+                    {u.nome}
+                    {u.ativa === false && (
+                      <span className="rounded-full bg-tint px-1.5 py-px text-[10px] font-medium text-soft">
+                        inativa
+                      </span>
+                    )}
+                  </div>
                   <div className="mt-0.5 text-[12px] text-muted">
                     {u.cidade?.nome ?? '-'}, {u.cidade?.uf ?? ''}
                   </div>
@@ -387,48 +428,59 @@ export default function Universidades() {
           </div>
 
           <div className="rounded-field border border-edge p-3">
-            <div className="text-[12.5px] font-semibold">Raio de aviso do ônibus</div>
+            <div className="text-[12.5px] font-semibold">Local do campus e raio de aviso</div>
             <p className="mb-2.5 mt-0.5 text-[11.5px] text-muted">
-              Quando o ônibus entra neste raio, os estudantes desta universidade recebem “o
-              motorista está próximo”; ao sair, os da próxima universidade da rota recebem “o
-              ônibus já está a caminho”. O raio aparece só no mapa do motorista. Sem
-              coordenadas, vale a posição da parada ligada à universidade.
+              Marque o campus no mapa e ajuste o círculo. Quando o ônibus entra nele, os estudantes
+              desta universidade recebem “o motorista está próximo”; ao sair, os da próxima
+              universidade da rota recebem “o ônibus já está a caminho”.
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <label>
-                <span className="field-label">Latitude</span>
-                <input
-                  value={formUni.latitude}
-                  onChange={(e) => setFormUni({ ...formUni, latitude: e.target.value })}
-                  placeholder="-21.2089"
-                  inputMode="decimal"
-                  className="field font-mono"
-                />
-              </label>
-              <label>
-                <span className="field-label">Longitude</span>
-                <input
-                  value={formUni.longitude}
-                  onChange={(e) => setFormUni({ ...formUni, longitude: e.target.value })}
-                  placeholder="-50.4328"
-                  inputMode="decimal"
-                  className="field font-mono"
-                />
-              </label>
-              <label className="col-span-2 sm:col-span-1">
-                <span className="field-label">Raio (metros)</span>
-                <input
-                  type="number"
-                  min={50}
-                  max={10000}
-                  step={50}
-                  value={formUni.raio_aviso_m}
-                  onChange={(e) => setFormUni({ ...formUni, raio_aviso_m: e.target.value })}
-                  className="field font-mono"
-                />
-              </label>
-            </div>
+            <MapaPonto
+              valor={
+                formUni.latitude != null && formUni.longitude != null
+                  ? { lat: formUni.latitude, lng: formUni.longitude }
+                  : null
+              }
+              onMudar={(c) => setFormUni((f) => ({ ...f, latitude: c.lat, longitude: c.lng }))}
+              raio={formUni.raio_aviso_m}
+              endereco={enderecoUni}
+              altura={280}
+            />
+            <label className="mt-3 block">
+              <span className="field-label flex items-center justify-between">
+                <span>Tamanho do raio</span>
+                <span className="font-mono text-ink">
+                  {formUni.raio_aviso_m >= 1000
+                    ? `${(formUni.raio_aviso_m / 1000).toLocaleString('pt-BR')} km`
+                    : `${formUni.raio_aviso_m} m`}
+                </span>
+              </span>
+              <input
+                type="range"
+                min={50}
+                max={3000}
+                step={50}
+                value={formUni.raio_aviso_m}
+                onChange={(e) => setFormUni({ ...formUni, raio_aviso_m: Number(e.target.value) })}
+                className="w-full accent-primary"
+                aria-label="Tamanho do raio de aviso"
+              />
+            </label>
           </div>
+
+          <label className="flex items-start gap-2.5 rounded-field border border-edge p-3">
+            <input
+              type="checkbox"
+              checked={formUni.ativa}
+              onChange={(e) => setFormUni({ ...formUni, ativa: e.target.checked })}
+              className="mt-0.5 h-3.5 w-3.5 accent-primary"
+            />
+            <span>
+              <span className="block text-[13px] text-ink">Universidade ativa</span>
+              <span className="mt-0.5 block text-[11.5px] text-muted">
+                Inativa some das listas de cadastro e de rotas, mas o histórico continua.
+              </span>
+            </span>
+          </label>
 
           <div>
             <span className="field-label">Cor de identificação</span>
@@ -489,12 +541,17 @@ export default function Universidades() {
           </label>
           <label>
             <span className="field-label">UF</span>
-            <input
+            <select
               value={formCidade.uf}
-              onChange={(e) => setFormCidade({ ...formCidade, uf: e.target.value.toUpperCase() })}
-              maxLength={2}
-              className="field font-mono uppercase"
-            />
+              onChange={(e) => setFormCidade({ ...formCidade, uf: e.target.value })}
+              className="field"
+            >
+              {UFS.map((uf) => (
+                <option key={uf} value={uf}>
+                  {uf}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
       </Modal>

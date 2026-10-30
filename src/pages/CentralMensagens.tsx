@@ -12,19 +12,19 @@ type AbaCentral = Extract<ChavePagina, 'mensagens' | 'conversas' | 'comunicados'
 
 const ABAS: { chave: AbaCentral; rotulo: string; descricao: string }[] = [
   {
-    chave: 'mensagens',
-    rotulo: 'Caixa de entrada',
-    descricao: 'Mensagens enviadas ao setor de transporte pelo painel do estudante e do motorista.',
-  },
-  {
     chave: 'conversas',
-    rotulo: 'Conversas do app',
-    descricao: 'Atendimento pelo aplicativo, conversas com motoristas e grupos das rotas.',
+    rotulo: 'Conversas',
+    descricao: 'Converse com estudantes e motoristas pelo chat do aplicativo e acompanhe os grupos das rotas.',
   },
   {
     chave: 'comunicados',
     rotulo: 'Comunicados',
     descricao: 'Avisos da secretaria que aparecem na tela inicial do aplicativo do estudante.',
+  },
+  {
+    chave: 'mensagens',
+    rotulo: 'Mensagens antigas',
+    descricao: 'Recados do canal antigo (portal web). As conversas novas ficam na aba Conversas.',
   },
 ]
 
@@ -44,7 +44,11 @@ export default function CentralMensagens({ aba }: { aba: AbaCentral }) {
     comunicados: undefined,
   }
 
-  const abas = ABAS.filter((a) => podeAcessar(a.chave)).map((a) => ({
+  // O canal antigo só aparece enquanto ainda houver recado aberto nele
+  const abas = ABAS.filter(
+    (a) =>
+      podeAcessar(a.chave) && (a.chave !== 'mensagens' || aba === 'mensagens' || !!contadores?.mensagens),
+  ).map((a) => ({
     chave: a.chave,
     rotulo: a.rotulo,
     contador: contador[a.chave],

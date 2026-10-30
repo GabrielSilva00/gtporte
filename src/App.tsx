@@ -22,8 +22,8 @@ import Universidades from './pages/Universidades'
 import Presenca from './pages/Presenca'
 import Relatorios from './pages/Relatorios'
 import Funcionarios from './pages/Funcionarios'
-import Mensagens from './pages/Mensagens'
 import CentralMensagens from './pages/CentralMensagens'
+import Solicitacoes from './pages/Solicitacoes'
 import Configuracoes from './pages/Configuracoes'
 
 // Estudante
@@ -174,7 +174,7 @@ export default function App() {
           path="solicitacoes"
           element={
             <RotaProtegida perfis={[...STAFF]} pagina="solicitacoes">
-              <Mensagens tipo="solicitacao" />
+              <Solicitacoes />
             </RotaProtegida>
           }
         />

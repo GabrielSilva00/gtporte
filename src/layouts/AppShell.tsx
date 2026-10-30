@@ -70,7 +70,7 @@ export default function AppShell() {
     () =>
       CATEGORIAS.map((titulo) => {
         const itens: ItemMenu[] = []
-        PAGINAS.filter((p) => p.categoria === titulo && podeAcessar(p.chave)).forEach((p) => {
+        PAGINAS.filter((p) => p.categoria === titulo && !p.avulsa && podeAcessar(p.chave)).forEach((p) => {
           if (!p.grupo) {
             itens.push({ ...p, caminhos: [p.caminho], chaves: [p.chave] })
             return
@@ -85,7 +85,17 @@ export default function AppShell() {
           }
         })
         return { titulo, itens }
-      }).filter((s) => s.itens.length > 0),
+      })
+        // Páginas avulsas (Configurações) vêm por último, fora de qualquer grupo
+        .concat({
+          titulo: '',
+          itens: PAGINAS.filter((p) => p.avulsa && podeAcessar(p.chave)).map((p) => ({
+            ...p,
+            caminhos: [p.caminho],
+            chaves: [p.chave],
+          })),
+        })
+        .filter((s) => s.itens.length > 0),
     [podeAcessar],
   )
 
@@ -107,6 +117,45 @@ export default function AppShell() {
   async function sairDoSistema() {
     await sair()
     navegar('/login', { replace: true })
+  }
+
+  /** Um item do menu lateral (link da página, com contador). */
+  function itemMenu(item: ItemMenu) {
+    const { caminho, caminhos, chaves, rotulo, Icone } = item
+    const badge = chaves.reduce((t, c) => t + (badges[c] ?? 0), 0)
+    const ativo = caminhos.includes(local.pathname)
+    return (
+      <NavLink
+        key={caminho}
+        to={caminho}
+        end={caminho === '/'}
+        title={recolhido ? rotulo : undefined}
+        className={`group relative flex items-center gap-[11px] rounded-[9px] py-2 text-left text-[13.5px] transition-all duration-150 ${
+          recolhido ? 'justify-center px-0' : 'px-2.5'
+        } ${
+          ativo
+            ? 'bg-nav-item-ativo font-semibold text-nav-item-ativo-fg shadow-card'
+            : 'font-medium text-nav-fg hover:bg-nav-hover hover:text-ink'
+        }`}
+      >
+        <span className="relative flex h-[18px] w-[18px] shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110">
+          <Icone size={17} />
+          {recolhido && badge > 0 && (
+            <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-accent" />
+          )}
+        </span>
+        {!recolhido && (
+          <>
+            <span className="flex-1 truncate">{rotulo}</span>
+            {badge > 0 && (
+              <span className="rounded-full bg-accent px-1.5 py-px font-mono text-[10.5px] font-medium text-white">
+                {badge}
+              </span>
+            )}
+          </>
+        )}
+      </NavLink>
+    )
   }
 
   const paginaAtual = PAGINAS.find((p) => p.caminho === local.pathname)
@@ -157,7 +206,7 @@ export default function AppShell() {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 pb-3">
-          {secoes.map((sec) => {
+          {secoes.filter((sec) => sec.titulo !== '').map((sec) => {
             const aberta = recolhido || abertos.has(sec.titulo)
             return (
               <div key={sec.titulo}>
@@ -165,7 +214,7 @@ export default function AppShell() {
                   <button
                     onClick={() => alternarCategoria(sec.titulo)}
                     aria-expanded={aberta}
-                    className="flex w-full items-center gap-1.5 rounded-field px-2.5 pb-1.5 pt-4 text-left text-[10px] font-medium uppercase tracking-[0.14em] text-soft transition-colors hover:text-ink"
+                    className="flex w-full items-center gap-1.5 rounded-field px-2.5 pb-1.5 pt-4 text-left text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
                   >
                     <span className="flex-1">{sec.titulo}</span>
                     <span
@@ -179,56 +228,22 @@ export default function AppShell() {
 
                 {aberta && (
                   <div className={`flex animate-esmaecer flex-col gap-0.5 ${recolhido ? 'py-1.5' : ''}`}>
-                    {sec.itens.map((item) => {
-                      const { caminho, caminhos, chaves, rotulo, Icone } = item
-                      const badge = chaves.reduce((t, c) => t + (badges[c] ?? 0), 0)
-                      const ativo = caminhos.includes(local.pathname)
-                      return (
-                        <NavLink
-                          key={caminho}
-                          to={caminho}
-                          end={caminho === '/'}
-                          title={recolhido ? rotulo : undefined}
-                          className={`group relative flex items-center gap-[11px] rounded-[9px] py-2 text-left text-[13.5px] transition-all duration-150 ${
-                            recolhido ? 'justify-center px-0' : 'px-2.5'
-                          } ${
-                            ativo
-                              ? 'bg-primary/10 font-semibold text-nav-ativo'
-                              : 'font-normal hover:bg-tint hover:text-ink'
-                          }`}
-                        >
-                          {ativo && (
-                            <span className="absolute -left-2.5 top-1/2 h-5 w-[3px] -translate-y-1/2 animate-esmaecer rounded-r-full bg-primary" />
-                          )}
-                          <span
-                            className={`relative flex h-[18px] w-[18px] shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110 ${
-                              ativo ? 'text-primary' : ''
-                            }`}
-                          >
-                            <Icone size={17} />
-                            {recolhido && badge > 0 && (
-                              <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-accent" />
-                            )}
-                          </span>
-                          {!recolhido && (
-                            <>
-                              <span className="flex-1 truncate">{rotulo}</span>
-                              {badge > 0 && (
-                                <span className="rounded-full bg-accent px-1.5 py-px font-mono text-[10.5px] font-medium text-white">
-                                  {badge}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </NavLink>
-                      )
-                    })}
+                    {sec.itens.map(itemMenu)}
                   </div>
                 )}
               </div>
             )
           })}
         </nav>
+
+        {/* Configurações: fora dos grupos e sempre à vista, acima do usuário */}
+        {secoes
+          .filter((sec) => sec.titulo === '')
+          .map((sec) => (
+            <div key="avulsas" className="flex flex-col gap-0.5 border-t border-line px-2.5 pt-2.5">
+              {sec.itens.map(itemMenu)}
+            </div>
+          ))}
 
         <div
           className={`m-2.5 flex items-center gap-2.5 rounded-card border border-line bg-panel py-2.5 ${

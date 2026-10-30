@@ -9,6 +9,8 @@ import { Badge, StatusPonto } from '../components/ui/Badge'
 import { Modal } from '../components/ui/Modal'
 import { CarregandoTabela, ErroCarregamento } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
+import { RedefinirSenha } from '../components/RedefinirSenha'
+import { FiltroLista, passaSituacao, type FiltroSituacao } from '../components/ui/FiltroLista'
 import { IconeChave, IconeEngrenagem, IconeInfo, IconeMais, IconeMotorista, IconeRelogio } from '../components/icons'
 import { ROTULO_TIPO_PERFIL, type Perfil, type TipoPerfil } from '../lib/types'
 
@@ -39,6 +41,9 @@ export default function Funcionarios() {
   const [liberadas, setLiberadas] = useState<Set<ChavePagina>>(new Set())
   /** Perfil cujo modal de acessos está aberto — independente do modal de edição. */
   const [acessosDe, setAcessosDe] = useState<Perfil | null>(null)
+  const [busca, setBusca] = useState('')
+  const [situacao, setSituacao] = useState<FiltroSituacao>('ativos')
+  const [filtroTipo, setFiltroTipo] = useState<'' | TipoPerfil>('')
 
   const { data: perfis, isLoading, error } = useQuery({
     queryKey: ['perfis'],
@@ -52,6 +57,16 @@ export default function Funcionarios() {
       return data as Perfil[]
     },
   })
+
+  const perfisFiltrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase()
+    return (perfis ?? []).filter(
+      (p) =>
+        passaSituacao(situacao, p.ativo) &&
+        (!filtroTipo || p.tipo === filtroTipo) &&
+        (!termo || `${p.nome} ${p.login ?? ''} ${p.email}`.toLowerCase().includes(termo)),
+    )
+  }, [perfis, busca, situacao, filtroTipo])
 
   // Permissões do perfil em edição — carregadas só quando o modal abre
   const perfilEmFoco = acessosDe ?? editando
@@ -152,10 +167,19 @@ export default function Funcionarios() {
       if (/\s/.test(login)) throw new Error('O login não pode conter espaços.')
       if (form.senha.length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.')
 
+      // O banco só aceita perfil de funcionário ou motorista que foi
+      // autorizado antes por alguém da secretaria (0036).
+      const email = emailDeAcesso(login, form.email)
+      const { error: erroAut } = await supabase.rpc('autorizar_cadastro', {
+        p_email: email,
+        p_tipo: form.tipo,
+      })
+      if (erroAut) throw erroAut
+
       // supabaseCadastro é um cliente sem sessão persistida: assim o signUp
       // não substitui a sessão do administrador que está no painel.
       const { data, error: err } = await supabaseCadastro.auth.signUp({
-        email: emailDeAcesso(login, form.email),
+        email,
         password: form.senha,
         options: {
           data: {
@@ -290,6 +314,28 @@ export default function Funcionarios() {
         ))}
       </div>
 
+      <FiltroLista
+        busca={busca}
+        onBusca={setBusca}
+        placeholder="Buscar nome, login ou e-mail"
+        situacao={situacao}
+        onSituacao={setSituacao}
+        total={perfisFiltrados.length}
+        className="mb-3"
+      >
+        <select
+          value={filtroTipo}
+          onChange={(e) => setFiltroTipo(e.target.value as '' | TipoPerfil)}
+          className="rounded-btn border border-edge bg-surface px-3 py-2 text-[12.5px]"
+          aria-label="Perfil"
+        >
+          <option value="">Todos os perfis</option>
+          <option value="admin">{ROTULO_TIPO_PERFIL.admin}</option>
+          <option value="operador">{ROTULO_TIPO_PERFIL.operador}</option>
+          <option value="motorista">{ROTULO_TIPO_PERFIL.motorista}</option>
+        </select>
+      </FiltroLista>
+
       {error && <ErroCarregamento mensagem={mensagemErro(error)} />}
       {isLoading && <CarregandoTabela linhas={5} />}
 
@@ -307,7 +353,7 @@ export default function Funcionarios() {
               </tr>
             </thead>
             <tbody>
-              {perfis.map((p) => (
+              {perfisFiltrados.map((p) => (
                 <tr
                   key={p.id}
                   onClick={() => abrirEdicao(p)}
@@ -405,6 +451,16 @@ export default function Funcionarios() {
           </>
         }
       >
+        {editando && editando.tipo !== 'admin' && (
+          <div className="mb-4 rounded-field border border-edge bg-panel p-3">
+            <div className="mb-2 text-[12.5px] text-muted">
+              Login <b className="font-mono text-ink">{editando.login ?? editando.email}</b>. Esqueceu a
+              senha? Defina uma nova aqui.
+            </div>
+            <RedefinirSenha perfilId={editando.id} />
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-3">
           <label className="col-span-2">
             <span className="field-label">Nome completo</span>

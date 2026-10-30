@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mensagemErro, supabase } from '../lib/supabase'
 import { Modal } from './ui/Modal'
@@ -37,7 +37,15 @@ const ROTULO_STATUS_MOTORISTA: Record<string, string> = {
  * mensagem entra no chat de cada um (uma conversa por pessoa, 0031) e
  * chega como notificação no aplicativo.
  */
-export function MensagemDireta({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
+export function MensagemDireta({
+  aberto,
+  onFechar,
+  publicoInicial = 'estudante',
+}: {
+  aberto: boolean
+  onFechar: () => void
+  publicoInicial?: Publico
+}) {
   const qc = useQueryClient()
   const toast = useToast()
   const [publico, setPublico] = useState<Publico>('estudante')
@@ -47,6 +55,9 @@ export function MensagemDireta({ aberto, onFechar }: { aberto: boolean; onFechar
   const [motoristas, setMotoristas] = useState<Set<string>>(new Set())
   const [assunto, setAssunto] = useState('')
   const [texto, setTexto] = useState('')
+  useEffect(() => {
+    if (aberto) setPublico(publicoInicial)
+  }, [aberto, publicoInicial])
 
   const { data, isLoading } = useQuery({
     queryKey: ['destinatarios-mensagem-direta'],

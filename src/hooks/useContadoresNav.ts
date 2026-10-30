@@ -17,11 +17,17 @@ export function useContadoresNav() {
           .select('id', { count: 'exact', head: true })
           .eq('ativa', true)
           .in('situacao', ['fila_espera', 'sem_rota']),
-        supabase
-          .from('mensagem')
-          .select('id', { count: 'exact', head: true })
-          .eq('tipo', 'solicitacao')
-          .eq('status', 'aberta'),
+        // Pedidos de volta avulsa e de troca de rota ainda sem decisão
+        Promise.all([
+          supabase
+            .from('solicitacao_volta')
+            .select('id', { count: 'exact', head: true })
+            .eq('status', 'pendente'),
+          supabase
+            .from('troca_rota')
+            .select('id', { count: 'exact', head: true })
+            .eq('status', 'pendente'),
+        ]).then(([v, t]) => ({ count: (v.count ?? 0) + (t.count ?? 0) })),
         supabase
           .from('mensagem')
           .select('id', { count: 'exact', head: true })

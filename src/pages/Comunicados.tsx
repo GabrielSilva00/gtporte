@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mensagemErro, supabase } from '../lib/supabase'
 import { dataHoraBR } from '../lib/format'
@@ -7,6 +7,7 @@ import { useUniversidades } from '../hooks/useCadastros'
 import { Modal } from '../components/ui/Modal'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
+import { FiltroLista, type FiltroSituacao } from '../components/ui/FiltroLista'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
 import { IconeChevron, IconeMais, IconeMegafone } from '../components/icons'
 
@@ -46,6 +47,8 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
   const toast = useToast()
 
   const [modal, setModal] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [situacao, setSituacao] = useState<FiltroSituacao>('ativos')
   const [abertoId, setAbertoId] = useState<string | null>(null)
   const [form, setForm] = useState({
     titulo: '',
@@ -150,6 +153,17 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
     </button>
   )
 
+  // "No ar" = ativo e dentro da validade
+  const lista = useMemo(() => {
+    const termo = busca.trim().toLowerCase()
+    const agora = new Date()
+    return (data ?? []).filter((c) => {
+      const noAr = c.ativo && !(c.expira_em && new Date(c.expira_em) <= agora)
+      if (situacao !== 'todos' && (situacao === 'ativos') !== noAr) return false
+      return !termo || `${c.titulo} ${c.corpo}`.toLowerCase().includes(termo)
+    })
+  }, [data, busca, situacao])
+
   return (
     <div>
       {embutida ? (
@@ -163,19 +177,30 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
         />
       )}
 
+      <FiltroLista
+        busca={busca}
+        onBusca={setBusca}
+        placeholder="Buscar título ou texto"
+        situacao={situacao}
+        onSituacao={setSituacao}
+        rotulos={{ ativos: 'No ar', inativos: 'Encerrados', todos: 'Todos' }}
+        total={lista.length}
+        className="mb-3"
+      />
+
       <div>
         {isLoading ? (
           <CarregandoCards />
         ) : error ? (
           <ErroCarregamento mensagem={mensagemErro(error)} />
-        ) : !data || data.length === 0 ? (
+        ) : lista.length === 0 ? (
           <Vazio
-            titulo="Nenhum comunicado"
+            titulo={data && data.length > 0 ? 'Nenhum comunicado neste filtro' : 'Nenhum comunicado'}
             descricao="Publique um aviso para que ele apareça no aplicativo dos estudantes."
           />
         ) : (
           <div className="card divide-y divide-line overflow-hidden">
-            {data.map((c) => {
+            {lista.map((c) => {
               const vencido = !!c.expira_em && new Date(c.expira_em) <= new Date()
               const vigente = c.ativo && !vencido
               return (
@@ -377,7 +402,9 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
                 onChange={(e) => setForm({ ...form, universidade_id: e.target.value })}
               >
                 <option value="">Selecione…</option>
-                {universidades?.map((u) => (
+                {universidades
+                  ?.filter((u) => u.ativa !== false || u.id === form.universidade_id)
+                  .map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.nome}
                   </option>

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mensagemErro, supabase } from '../lib/supabase'
 import { useUniversidades } from '../hooks/useCadastros'
 import { Modal } from '../components/ui/Modal'
+import { Tabs } from '../components/ui/Tabs'
+import { MapaPonto } from '../components/MapaPonto'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
@@ -19,7 +21,11 @@ interface Parada {
   universidade_id: string | null
   minutos_partida: number | null
   ativo: boolean
+  /** Ida e volta têm listas próprias (0034). */
+  trecho: Trecho
 }
+
+type Trecho = 'ida' | 'volta'
 
 interface Rota {
   id: string
@@ -30,8 +36,8 @@ interface Rota {
 const VAZIO = {
   nome: '',
   endereco: '',
-  latitude: '',
-  longitude: '',
+  latitude: null as number | null,
+  longitude: null as number | null,
   universidade_id: '',
   minutos_partida: '',
 }
@@ -49,6 +55,7 @@ export default function Paradas() {
   const toast = useToast()
   const { data: universidades } = useUniversidades()
   const [rotaId, setRotaId] = useState('')
+  const [trecho, setTrecho] = useState<Trecho>('ida')
   const [modal, setModal] = useState(false)
   const [editando, setEditando] = useState<Parada | null>(null)
   const [form, setForm] = useState(VAZIO)
@@ -71,7 +78,7 @@ export default function Paradas() {
     if (!rotaId && rotas && rotas.length > 0) setRotaId(rotas[0].id)
   }, [rotas, rotaId])
 
-  const { data: paradas, isLoading, error } = useQuery({
+  const { data: todasParadas, isLoading, error } = useQuery({
     queryKey: ['paradas', rotaId],
     enabled: !!rotaId,
     queryFn: async () => {
@@ -81,9 +88,15 @@ export default function Paradas() {
         .eq('rota_id', rotaId)
         .order('ordem')
       if (error) throw error
-      return data as Parada[]
+      return (data as Parada[]).map((p) => ({ ...p, trecho: p.trecho ?? 'ida' }))
     },
   })
+  const paradas = useMemo(
+    () => todasParadas?.filter((p) => p.trecho === trecho),
+    [todasParadas, trecho],
+  )
+  const qtdIda = todasParadas?.filter((p) => p.trecho === 'ida').length ?? 0
+  const qtdVolta = todasParadas?.filter((p) => p.trecho === 'volta').length ?? 0
 
   const salvar = useMutation({
     mutationFn: async () => {
@@ -91,8 +104,8 @@ export default function Paradas() {
         rota_id: rotaId,
         nome: form.nome.trim(),
         endereco: form.endereco.trim() || null,
-        latitude: form.latitude ? Number(form.latitude) : null,
-        longitude: form.longitude ? Number(form.longitude) : null,
+        latitude: form.latitude,
+        longitude: form.longitude,
         universidade_id: form.universidade_id || null,
         minutos_partida: form.minutos_partida ? Number(form.minutos_partida) : null,
       }
@@ -101,10 +114,10 @@ export default function Paradas() {
         if (error) throw error
       } else {
         // A ordem segue a sequência atual; reordenar é feito pelas setas.
-        const proxima = (paradas?.length ?? 0) + 1
+        const proxima = Math.max(0, ...(paradas ?? []).map((p) => p.ordem)) + 1
         const { error } = await supabase
           .from('parada_rota')
-          .insert({ ...payload, ordem: proxima })
+          .insert({ ...payload, trecho, ordem: proxima })
         if (error) throw error
       }
     },
@@ -114,6 +127,31 @@ export default function Paradas() {
       setModal(false)
       setEditando(null)
       setForm(VAZIO)
+    },
+    onError: (e) => toast.erro(mensagemErro(e)),
+  })
+
+  /** A volta costuma ser a ida ao contrário: copia e inverte a ordem. */
+  const copiarDaIda = useMutation({
+    mutationFn: async () => {
+      const ida = (todasParadas ?? []).filter((p) => p.trecho === 'ida')
+      const linhas = [...ida].reverse().map((p, i) => ({
+        rota_id: rotaId,
+        trecho: 'volta',
+        ordem: i + 1,
+        nome: p.nome,
+        endereco: p.endereco,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        universidade_id: p.universidade_id,
+        minutos_partida: null,
+      }))
+      const { error } = await supabase.from('parada_rota').insert(linhas)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['paradas', rotaId] })
+      toast.sucesso('Paradas da ida copiadas para a volta, em ordem inversa.')
     },
     onError: (e) => toast.erro(mensagemErro(e)),
   })
@@ -160,8 +198,8 @@ export default function Paradas() {
     setForm({
       nome: p.nome,
       endereco: p.endereco ?? '',
-      latitude: p.latitude?.toString() ?? '',
-      longitude: p.longitude?.toString() ?? '',
+      latitude: p.latitude,
+      longitude: p.longitude,
       universidade_id: p.universidade_id ?? '',
       minutos_partida: p.minutos_partida?.toString() ?? '',
     })
@@ -172,6 +210,26 @@ export default function Paradas() {
   const valido = form.nome.trim().length > 1
 
   const rotaAtual = rotas?.find((r) => r.id === rotaId)
+
+  /** Escolher a universidade traz o local do campus do cadastro dela. */
+  function escolherUniversidade(id: string) {
+    const u = universidades?.find((x) => x.id === id)
+    setForm((f) => ({
+      ...f,
+      universidade_id: id,
+      nome: f.nome.trim() || !u ? f.nome : u.nome,
+      endereco:
+        f.endereco.trim() || !u
+          ? f.endereco
+          : [[u.logradouro, u.numero].filter(Boolean).join(', '), u.bairro].filter(Boolean).join(' - '),
+      latitude: u?.latitude ?? f.latitude,
+      longitude: u?.longitude ?? f.longitude,
+    }))
+  }
+
+  const uniDoForm = universidades?.find((u) => u.id === form.universidade_id)
+  // Sem ponto marcado, o mapa abre no último ponto da lista (o trajeto costuma seguir dali)
+  const ultimaComCoord = [...(paradas ?? [])].reverse().find((p) => p.latitude != null)
 
   return (
     <div>
@@ -187,7 +245,7 @@ export default function Paradas() {
         }
       />
 
-      <div className="card mb-4 flex animate-entrada flex-col gap-3 p-4 sm:flex-row sm:items-end">
+      <div className="card mb-4 flex animate-entrada flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end">
         <label className="block flex-1 sm:max-w-md">
           <span className="field-label">Rota</span>
           <select className="field" value={rotaId} onChange={(e) => setRotaId(e.target.value)}>
@@ -198,6 +256,15 @@ export default function Paradas() {
             ))}
           </select>
         </label>
+        <Tabs
+          variante="pilulas"
+          abas={[
+            { chave: 'ida', rotulo: 'Ida', contador: qtdIda },
+            { chave: 'volta', rotulo: 'Volta', contador: qtdVolta },
+          ]}
+          ativa={trecho}
+          onMudar={setTrecho}
+        />
         {paradas && (
           <div className="flex gap-2 text-[12px]">
             <span className="rounded-full bg-primary/10 px-3 py-1.5 font-medium text-primary">
@@ -231,10 +298,27 @@ export default function Paradas() {
         ) : error ? (
           <ErroCarregamento mensagem={mensagemErro(error)} />
         ) : !paradas || paradas.length === 0 ? (
-          <Vazio
-            titulo="Nenhuma parada cadastrada"
-            descricao="Adicione os pontos em que o ônibus para, na ordem do trajeto."
-          />
+          <div>
+            <Vazio
+              titulo={trecho === 'ida' ? 'Nenhuma parada na ida' : 'Nenhuma parada na volta'}
+              descricao={
+                trecho === 'ida'
+                  ? 'Adicione os pontos em que o ônibus para no caminho até as universidades, na ordem do trajeto.'
+                  : 'Adicione os pontos da volta, saindo das universidades, na ordem em que o ônibus passa.'
+              }
+            />
+            {trecho === 'volta' && qtdIda > 0 && (
+              <div className="mt-3 flex justify-center">
+                <button
+                  onClick={() => copiarDaIda.mutate()}
+                  disabled={copiarDaIda.isPending}
+                  className="btn-ghost"
+                >
+                  Copiar as {qtdIda} paradas da ida em ordem inversa
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="card animate-entrada p-4 sm:p-5">
             {rotaAtual && (
@@ -242,7 +326,9 @@ export default function Paradas() {
                 <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono font-semibold text-primary">
                   {rotaAtual.codigo}
                 </span>
-                Trajeto na ordem em que o ônibus passa
+                {trecho === 'ida'
+                  ? 'Ida: na ordem em que o ônibus passa até as universidades'
+                  : 'Volta: na ordem em que o ônibus passa saindo das universidades'}
               </div>
             )}
             <ol className="escalonado relative">
@@ -342,10 +428,48 @@ export default function Paradas() {
 
       <Modal
         aberto={modal}
-        titulo={editando ? 'Editar parada' : 'Nova parada'}
+        titulo={editando ? 'Editar parada' : trecho === 'ida' ? 'Nova parada da ida' : 'Nova parada da volta'}
+        largura={680}
         onFechar={() => setModal(false)}
       >
         <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
+            <label className="block">
+              <span className="field-label">Universidade atendida</span>
+              <select
+                className="field"
+                value={form.universidade_id}
+                onChange={(e) => escolherUniversidade(e.target.value)}
+              >
+                <option value="">Nenhuma (ponto de embarque)</option>
+                {universidades
+                  ?.filter((u) => u.ativa !== false || u.id === form.universidade_id)
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.nome}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="field-label">Minutos da partida</span>
+              <input
+                className="field"
+                type="number"
+                min={0}
+                value={form.minutos_partida}
+                onChange={(e) => setForm({ ...form, minutos_partida: e.target.value })}
+                placeholder="15"
+              />
+            </label>
+          </div>
+          {uniDoForm && uniDoForm.latitude == null && (
+            <p className="-mt-1 text-[11.5px] text-warn">
+              {uniDoForm.nome} ainda não tem o local marcado no cadastro da universidade; marque
+              o ponto no mapa abaixo.
+            </p>
+          )}
+
           <label className="block">
             <span className="field-label">Nome do ponto</span>
             <input
@@ -366,58 +490,24 @@ export default function Paradas() {
             />
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="field-label">Latitude</span>
-              <input
-                className="field font-mono"
-                value={form.latitude}
-                onChange={(e) => setForm({ ...form, latitude: e.target.value })}
-                placeholder="-21.2089"
-              />
-            </label>
-            <label className="block">
-              <span className="field-label">Longitude</span>
-              <input
-                className="field font-mono"
-                value={form.longitude}
-                onChange={(e) => setForm({ ...form, longitude: e.target.value })}
-                placeholder="-50.4328"
-              />
-            </label>
-          </div>
-          <p className="-mt-1 text-[11.5px] text-muted">
-            Para obter as coordenadas: no Google Maps, clique com o botão direito sobre o ponto e
-            copie os números que aparecem no topo do menu.
-          </p>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="field-label">Universidade atendida</span>
-              <select
-                className="field"
-                value={form.universidade_id}
-                onChange={(e) => setForm({ ...form, universidade_id: e.target.value })}
-              >
-                <option value="">Nenhuma (ponto de embarque)</option>
-                {universidades?.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="field-label">Minutos da partida</span>
-              <input
-                className="field"
-                type="number"
-                min={0}
-                value={form.minutos_partida}
-                onChange={(e) => setForm({ ...form, minutos_partida: e.target.value })}
-                placeholder="15"
-              />
-            </label>
+          <div>
+            <span className="field-label">Local no mapa</span>
+            <MapaPonto
+              key={editando?.id ?? 'novo'}
+              valor={
+                form.latitude != null && form.longitude != null
+                  ? { lat: form.latitude, lng: form.longitude }
+                  : null
+              }
+              onMudar={(c) => setForm((f) => ({ ...f, latitude: c.lat, longitude: c.lng }))}
+              endereco={form.endereco}
+              centroInicial={
+                ultimaComCoord
+                  ? { lat: ultimaComCoord.latitude!, lng: ultimaComCoord.longitude! }
+                  : null
+              }
+              altura={240}
+            />
           </div>
 
           <button

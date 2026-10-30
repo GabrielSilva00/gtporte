@@ -1,4 +1,5 @@
 import type { DefinicaoCampo } from '../components/ui/Campo'
+import { OPCOES_UF } from './format'
 import {
   ROTULO_RESULTADO_EXAME,
   ROTULO_VINCULO,
@@ -57,7 +58,7 @@ export const CAMPOS_ENDERECO: DefinicaoCampo[] = [
   { chave: 'numero', rotulo: 'Número', largura: 1 },
   { chave: 'complemento', rotulo: 'Complemento', placeholder: 'Apto, bloco…', largura: 1 },
   { chave: 'bairro', rotulo: 'Bairro' },
-  { chave: 'uf', rotulo: 'UF', placeholder: 'SP', largura: 1 },
+  { chave: 'uf', rotulo: 'UF', tipo: 'select', opcoes: OPCOES_UF, largura: 1 },
 ]
 
 export const CAMPOS_CNH: DefinicaoCampo[] = [

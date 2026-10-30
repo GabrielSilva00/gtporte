@@ -9,8 +9,12 @@ import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Esta
 import { useToast } from '../components/ui/Toast'
 import { IconeChevron, IconeEnviar, IconeFechar, IconeMais } from '../components/icons'
 import { MensagemDireta } from '../components/MensagemDireta'
+import { Modal } from '../components/ui/Modal'
+import { FiltroLista } from '../components/ui/FiltroLista'
 
-type Aba = 'secretaria' | 'motorista' | 'grupo' | 'motivos'
+type Aba = 'secretaria' | 'grupo'
+/** Com quem a secretaria conversa. */
+type Com = 'todos' | 'estudantes' | 'motoristas'
 type Destino = 'secretaria' | 'motorista'
 
 interface ConversaAtendimento {
@@ -63,6 +67,8 @@ interface Motivo {
 export default function Conversas({ embutida = false }: { embutida?: boolean }) {
   const [aba, setAba] = useState<Aba>('secretaria')
   const [novaMensagem, setNovaMensagem] = useState(false)
+  const [motivos, setMotivos] = useState(false)
+  const [com, setCom] = useState<Com>('todos')
   const qc = useQueryClient()
 
   // Mensagem nova em qualquer conversa atualiza lista e fio abertos.
@@ -108,36 +114,50 @@ export default function Conversas({ embutida = false }: { embutida?: boolean }) 
         <Tabs
           variante="pilulas"
           abas={[
-            { chave: 'secretaria', rotulo: 'Atendimento', contador: aguardando || undefined },
-            { chave: 'motorista', rotulo: 'Alunos com motoristas' },
+            { chave: 'secretaria', rotulo: 'Conversas diretas', contador: aguardando || undefined },
             { chave: 'grupo', rotulo: 'Grupos das rotas' },
-            { chave: 'motivos', rotulo: 'Motivos de contato' },
           ]}
           ativa={aba}
           onMudar={setAba}
         />
-        <button onClick={() => setNovaMensagem(true)} className="btn-primary px-3.5 py-2 text-[12.5px]">
-          <IconeMais size={14} />
-          Nova mensagem
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setMotivos(true)} className="btn-ghost px-3.5 py-2 text-[12.5px]">
+            Motivos de contato
+          </button>
+          <button onClick={() => setNovaMensagem(true)} className="btn-primary px-3.5 py-2 text-[12.5px]">
+            <IconeMais size={14} />
+            {com === 'motoristas' ? 'Mensagem para motorista' : 'Nova mensagem'}
+          </button>
+        </div>
       </div>
 
       <MensagemDireta
         aberto={novaMensagem}
+        publicoInicial={com === 'motoristas' ? 'motorista' : 'estudante'}
         onFechar={() => {
           setNovaMensagem(false)
           setAba('secretaria')
         }}
       />
 
+      <Modal
+        aberto={motivos}
+        titulo="Motivos de contato"
+        descricao="O estudante escolhe um destes motivos ao abrir uma conversa no app."
+        largura={760}
+        onFechar={() => setMotivos(false)}
+      >
+        <Motivos />
+      </Modal>
+
       <div key={aba} className="mt-4 animate-entrada">
-        {aba === 'motivos' ? <Motivos /> : <Caixa key={aba} tipo={aba} />}
+        <Caixa key={aba} tipo={aba} com={com} onCom={setCom} />
       </div>
     </div>
   )
 }
 
-async function listar(tipo: Exclude<Aba, 'motivos'>) {
+async function listar(tipo: Aba) {
   const { data, error } = await supabase.rpc('conversas_atendimento', {
     p_destino: tipo === 'grupo' ? null : tipo,
   })
@@ -157,9 +177,10 @@ function tituloConversa(c: ConversaAtendimento) {
 }
 
 /** Lista de conversas à esquerda, fio e resposta à direita. */
-function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
+function Caixa({ tipo, com, onCom }: { tipo: Aba; com: Com; onCom: (c: Com) => void }) {
   const [selecionadaId, setSelecionadaId] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<'abertas' | 'todas'>('abertas')
+  const [busca, setBusca] = useState('')
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['conversas-atendimento', tipo],
@@ -167,10 +188,20 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
     refetchInterval: 60_000,
   })
 
-  const lista = useMemo(
-    () => (data ?? []).filter((c) => filtro === 'todas' || c.situacao !== 'encerrada'),
-    [data, filtro],
-  )
+  const lista = useMemo(() => {
+    const termo = busca.trim().toLowerCase()
+    return (data ?? []).filter(
+      (c) =>
+        (filtro === 'todas' || c.situacao !== 'encerrada') &&
+        (tipo === 'grupo' ||
+          com === 'todos' ||
+          (com === 'motoristas' ? !!c.motorista_id : !c.motorista_id)) &&
+        (!termo ||
+          `${tituloConversa(c)} ${c.assunto ?? ''} ${c.prontuario ?? ''} ${c.ultima_msg ?? ''}`
+            .toLowerCase()
+            .includes(termo)),
+    )
+  }, [data, filtro, busca, com, tipo])
   const selecionada = (data ?? []).find((c) => c.id === selecionadaId) ?? null
 
   if (error) return <ErroCarregamento mensagem={mensagemErro(error)} />
@@ -178,28 +209,57 @@ function Caixa({ tipo }: { tipo: Exclude<Aba, 'motivos'> }) {
 
   return (
     <>
-      {tipo !== 'grupo' && (
-        <div className="mb-3 flex justify-end">
+      <FiltroLista
+        busca={busca}
+        onBusca={setBusca}
+        placeholder={tipo === 'grupo' ? 'Buscar rota ou mensagem' : 'Buscar nome, assunto ou mensagem'}
+        total={lista.length}
+        className="mb-3"
+      >
+        {tipo !== 'grupo' && (
+          <div className="flex rounded-btn border border-edge bg-surface p-0.5" role="radiogroup" aria-label="Com quem">
+            {(
+              [
+                ['todos', 'Todos'],
+                ['estudantes', 'Estudantes'],
+                ['motoristas', 'Motoristas'],
+              ] as const
+            ).map(([valor, rotulo]) => (
+              <button
+                key={valor}
+                type="button"
+                role="radio"
+                aria-checked={com === valor}
+                onClick={() => onCom(valor)}
+                className={`rounded-[7px] px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                  com === valor ? 'bg-primary text-primary-fg' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </div>
+        )}
+        {tipo !== 'grupo' && (
           <select
             value={filtro}
             onChange={(e) => setFiltro(e.target.value as 'abertas' | 'todas')}
             className="rounded-btn border border-edge bg-surface px-3 py-2 text-[12.5px]"
+            aria-label="Situação da conversa"
           >
             <option value="abertas">Em andamento</option>
             <option value="todas">Todas, inclusive encerradas</option>
           </select>
-        </div>
-      )}
+        )}
+      </FiltroLista>
 
       {lista.length === 0 ? (
         <Vazio
           titulo="Nenhuma conversa"
           descricao={
             tipo === 'secretaria'
-              ? 'Conversas abertas pelos estudantes no app e as mensagens enviadas pela secretaria (botão Nova mensagem) aparecem aqui.'
-              : tipo === 'motorista'
-                ? 'Conversas entre estudantes e motoristas aparecem aqui para acompanhamento.'
-                : 'Os grupos são criados quando estudantes validados entram nas rotas.'
+              ? 'As conversas com estudantes e motoristas aparecem aqui: as que eles abrem pelo app e as que a secretaria começa em Nova mensagem.'
+              : 'Os grupos são criados quando estudantes validados entram nas rotas.'
           }
         />
       ) : (

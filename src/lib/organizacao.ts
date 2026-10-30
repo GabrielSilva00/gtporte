@@ -1,4 +1,5 @@
 import type { DefinicaoCampo } from '../components/ui/Campo'
+import { OPCOES_UF } from './format'
 import { ROTULO_TIPO_ORGANIZACAO, type TipoOrganizacao } from './types'
 
 /**
@@ -79,7 +80,7 @@ export const BLOCOS_ORGANIZACAO: BlocoOrganizacao[] = [
       { chave: 'numero', rotulo: 'Número', largura: 1 },
       { chave: 'complemento', rotulo: 'Complemento', largura: 1 },
       { chave: 'bairro', rotulo: 'Bairro' },
-      { chave: 'uf', rotulo: 'UF', placeholder: 'SP', largura: 1 },
+      { chave: 'uf', rotulo: 'UF', tipo: 'select', opcoes: OPCOES_UF, largura: 1 },
       { chave: 'telefone', rotulo: 'Telefone', tipo: 'telefone' },
       { chave: 'email', rotulo: 'E-mail institucional', tipo: 'email' },
       { chave: 'site', rotulo: 'Site', placeholder: 'https://' },

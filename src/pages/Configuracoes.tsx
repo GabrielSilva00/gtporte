@@ -11,9 +11,15 @@ import Acessos from './configuracoes/Acessos'
 import { CarregandoCards, ErroCarregamento } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
 import { IconeBusca, IconeInfo, IconeMais } from '../components/icons'
-import { ROTULO_TIPO_PERFIL, type ConfiguracaoSistema, type MensagemModelo } from '../lib/types'
+import {
+  ROTULO_DOCUMENTO_MOTORISTA,
+  ROTULO_TIPO_PERFIL,
+  type ConfiguracaoSistema,
+  type MensagemModelo,
+  type TipoDocumentoMotorista,
+} from '../lib/types'
 
-type Aba = 'geral' | 'organizacao' | 'acessos' | 'conta' | 'modelos' | 'alertas'
+type Aba = 'geral' | 'organizacao' | 'acessos' | 'conta' | 'modelos' | 'alertas' | 'documentos'
 
 const ABAS: { chave: Aba; rotulo: string }[] = [
   { chave: 'geral', rotulo: 'Geral' },
@@ -21,6 +27,7 @@ const ABAS: { chave: Aba; rotulo: string }[] = [
   { chave: 'acessos', rotulo: 'Acessos' },
   { chave: 'modelos', rotulo: 'Mensagens prontas' },
   { chave: 'alertas', rotulo: 'Alertas' },
+  { chave: 'documentos', rotulo: 'Documentos exigidos' },
   { chave: 'conta', rotulo: 'Minha conta' },
 ]
 
@@ -414,6 +421,16 @@ export default function Configuracoes() {
         </div>
       )}
 
+      {aba === 'documentos' && (
+        <DocumentosExigidos
+          valor={valores.documentos_motorista_exigidos ?? ''}
+          somenteLeitura={!ehAdmin}
+          salvando={salvarConfig.isPending}
+          onChange={(v) => setValores((atual) => ({ ...atual, documentos_motorista_exigidos: v }))}
+          onSalvar={() => salvarConfig.mutate(['documentos_motorista_exigidos'])}
+        />
+      )}
+
       {aba === 'organizacao' && <Organizacao somenteLeitura={!ehAdmin} />}
 
       {aba === 'acessos' && <Acessos />}
@@ -754,6 +771,75 @@ function BlocoCampos({
         <button onClick={onSalvar} disabled={salvando} className="btn-primary mt-4">
           {salvando ? 'Salvando…' : 'Salvar alterações'}
         </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Quais documentos o motorista precisa enviar (0035). O status documental do
+ * motorista fica "aprovado" quando todos os marcados aqui estão aprovados.
+ */
+function DocumentosExigidos({
+  valor,
+  somenteLeitura,
+  salvando,
+  onChange,
+  onSalvar,
+}: {
+  valor: string
+  somenteLeitura: boolean
+  salvando: boolean
+  onChange: (v: string) => void
+  onSalvar: () => void
+}) {
+  const marcados = new Set(valor.split(',').map((t) => t.trim()).filter(Boolean))
+  const tipos = Object.keys(ROTULO_DOCUMENTO_MOTORISTA) as TipoDocumentoMotorista[]
+
+  function alternar(t: TipoDocumentoMotorista) {
+    const novo = new Set(marcados)
+    if (novo.has(t)) novo.delete(t)
+    else novo.add(t)
+    // Mantém a ordem da lista para o app mostrar sempre igual
+    onChange(tipos.filter((x) => novo.has(x)).join(','))
+  }
+
+  return (
+    <div className="card animate-entrada p-5">
+      <div className="text-[15px] font-semibold">Documentos do motorista</div>
+      <p className="mt-1 text-[12.5px] text-muted">
+        Marque o que o motorista precisa enviar. O app do motorista mostra esta lista como
+        obrigatória, e o cadastro só fica com a documentação aprovada quando todos os marcados
+        estiverem aprovados.
+      </p>
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {tipos.map((t) => (
+          <label
+            key={t}
+            className={`flex cursor-pointer items-center gap-2.5 rounded-field border px-3 py-2.5 text-[13px] ${
+              marcados.has(t) ? 'border-primary/40 bg-primary/[0.05]' : 'border-edge'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={marcados.has(t)}
+              disabled={somenteLeitura}
+              onChange={() => alternar(t)}
+              className="h-3.5 w-3.5 accent-primary"
+            />
+            {ROTULO_DOCUMENTO_MOTORISTA[t]}
+          </label>
+        ))}
+      </div>
+      {!somenteLeitura && (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span className="text-[12px] text-soft">
+            {marcados.size === 0 ? 'Nenhum documento exigido' : `${marcados.size} exigido(s)`}
+          </span>
+          <button onClick={onSalvar} disabled={salvando} className="btn-primary">
+            {salvando ? 'Salvando…' : 'Salvar'}
+          </button>
+        </div>
       )}
     </div>
   )

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCidades, useMotoristas, useRotas } from '../hooks/useCadastros'
+import { useAuth } from '../auth/AuthProvider'
+import { cnhValida, erroDeFormato } from '../lib/validacao'
 import {
   BUCKET_DOCUMENTOS,
   caminhoArquivoMotorista,
@@ -45,7 +47,15 @@ import {
   type SituacaoMotorista,
   type StatusMotorista,
   type TipoCursoMotorista,
+  type TipoDocumentoMotorista,
 } from '../lib/types'
+
+/** Documento anexado pela secretaria, enviado junto com o cadastro. */
+interface DocumentoNovo {
+  tipo: TipoDocumentoMotorista
+  validade: string
+  arquivo: File
+}
 
 /** Linhas editáveis das tabelas filhas — sem id enquanto não salvas. */
 type LinhaCurso = Omit<MotoristaCurso, 'id' | 'motorista_id'>
@@ -81,7 +91,7 @@ export default function Motoristas() {
   const toast = useToast()
 
   const [busca, setBusca] = useState('')
-  const [filtroSituacao, setFiltroSituacao] = useState<'todos' | SituacaoMotorista>('todos')
+  const [filtroSituacao, setFiltroSituacao] = useState<'todos' | SituacaoMotorista>('ativo')
 
   const [aberto, setAberto] = useState(false)
   const [aba, setAba] = useState<AbaMotorista>('pessoais')
@@ -91,6 +101,11 @@ export default function Motoristas() {
   const [contatos, setContatos] = useState<LinhaContato[]>([])
   const [foto, setFoto] = useState<File | null>(null)
   const [fotoUrl, setFotoUrl] = useState<string | null>(null)
+  const [docsNovos, setDocsNovos] = useState<DocumentoNovo[]>([])
+  const [aprovarDocs, setAprovarDocs] = useState(true)
+  /** Depois da primeira tentativa de salvar, os obrigatórios em branco ficam vermelhos. */
+  const [tentou, setTentou] = useState(false)
+  const { ehAdmin } = useAuth()
 
   const rotaPorMotorista = new Map((rotas ?? []).map((r) => [r.motorista_id, r.codigo]))
 
@@ -181,10 +196,41 @@ export default function Motoristas() {
           .eq('id', motoristaId)
         if (erroPath) throw erroPath
       }
+
+      // Documentos anexados aqui entram como os que o motorista envia pelo app;
+      // o administrador pode já deixá-los aprovados.
+      for (const d of docsNovos) {
+        const caminho = caminhoArquivoMotorista(motoristaId, d.tipo, d.arquivo)
+        const { error: erroUp } = await supabase.storage
+          .from(BUCKET_DOCUMENTOS)
+          .upload(caminho, d.arquivo)
+        if (erroUp) throw erroUp
+        const { data: doc, error: erroDoc } = await supabase
+          .from('documento_motorista')
+          .insert({
+            motorista_id: motoristaId,
+            tipo: d.tipo,
+            nome_arquivo: d.arquivo.name,
+            storage_path: caminho,
+            validade: d.validade || null,
+            status: 'pendente',
+          })
+          .select('id')
+          .single()
+        if (erroDoc) throw erroDoc
+        if (ehAdmin && aprovarDocs) {
+          const { error: erroAprov } = await supabase.rpc('aprovar_documento_motorista', {
+            p_documento_id: doc.id,
+          })
+          if (erroAprov) throw erroAprov
+        }
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['motoristas'] })
       qc.invalidateQueries({ queryKey: ['rotas'] })
+      qc.invalidateQueries({ queryKey: ['documentos-motorista'] })
+      qc.invalidateQueries({ queryKey: ['fila-documentos-motorista'] })
       toast.sucesso(editando ? 'Motorista atualizado.' : 'Motorista cadastrado.')
       fechar()
     },
@@ -198,6 +244,8 @@ export default function Motoristas() {
     setContatos([])
     setFoto(null)
     setFotoUrl(null)
+    setDocsNovos([])
+    setTentou(false)
     setAba('pessoais')
     setAberto(true)
   }
@@ -207,6 +255,8 @@ export default function Motoristas() {
     setAba('pessoais')
     setFoto(null)
     setFotoUrl(null)
+    setDocsNovos([])
+    setTentou(false)
     setForm({ ...(m as unknown as Formulario), perfil_id: m.perfil_id ?? '' })
     setAberto(true)
 
@@ -236,14 +286,70 @@ export default function Motoristas() {
     setForm((atual) => ({ ...atual, [chave]: valor }))
   }
 
-  const valido = form.nome.trim().length > 2 && form.cnh.trim().length >= 9
+  /**
+   * Por que o cadastro não pode ser salvo, campo a campo. Nome e CNH são
+   * obrigatórios; os demais só são conferidos quando preenchidos.
+   */
+  const erros = useMemo(() => {
+    const e: Record<string, string> = {}
+    if (!form.nome.trim()) e.nome = 'Informe o nome completo.'
+    else if (form.nome.trim().length < 3) e.nome = 'Nome muito curto.'
+    if (!form.cnh.trim()) e.cnh = 'Informe o número de registro da CNH.'
+    else if (!cnhValida(form.cnh))
+      e.cnh = `A CNH tem 11 dígitos (você digitou ${form.cnh.replace(/\D/g, '').length}).`
+    for (const campos of Object.values(CAMPOS_POR_ABA)) {
+      for (const c of campos ?? []) {
+        const msg = erroDeFormato(c.tipo, form[c.chave])
+        if (msg) e[c.chave] = msg
+      }
+    }
+    const emissao = form.cnh_emissao as string | null
+    const validade = form.validade_cnh as string | null
+    if (emissao && validade && validade < emissao)
+      e.validade_cnh = 'A validade não pode ser antes da emissão.'
+    return e
+  }, [form])
+
+  /** Mostra o erro de obrigatório só depois da primeira tentativa; os de formato, sempre. */
+  function erroDe(chave: string) {
+    const msg = erros[chave]
+    if (!msg) return null
+    if ((chave === 'nome' || chave === 'cnh') && !tentou && !form[chave]) return null
+    return msg
+  }
+
+  function abaDoErro(chave: string): AbaMotorista | null {
+    for (const [aba, campos] of Object.entries(CAMPOS_POR_ABA)) {
+      if (campos?.some((c) => c.chave === chave)) return aba as AbaMotorista
+    }
+    return null
+  }
+
+  function tentarSalvar() {
+    const chaves = Object.keys(erros)
+    if (chaves.length === 0) {
+      salvar.mutate()
+      return
+    }
+    setTentou(true)
+    // Leva para a aba do primeiro problema que estiver dentro das abas
+    const aba = chaves.map(abaDoErro).find((a): a is AbaMotorista => !!a)
+    if (!erros.nome && !erros.cnh && aba) setAba(aba)
+    toast.erro(
+      chaves.length === 1
+        ? `Corrija antes de salvar: ${erros[chaves[0]]}`
+        : `Há ${chaves.length} campos para corrigir antes de salvar (marcados em vermelho).`,
+    )
+  }
 
   /** Aba com algum campo ainda em branco ganha o ponto de atenção. */
   function temPendencia(chave: AbaMotorista) {
     const campos = CAMPOS_POR_ABA[chave]
     if (!campos) return false
-    return campos.some((c) => c.tipo !== 'booleano' && !form[c.chave])
+    return campos.some((c) => erros[c.chave] || (c.tipo !== 'booleano' && !form[c.chave]))
   }
+
+  const qtdErros = Object.keys(erros).filter((k) => erroDe(k)).length
 
   return (
     <div>
@@ -384,17 +490,22 @@ export default function Motoristas() {
       <Modal
         aberto={aberto}
         titulo={editando ? `Editar ${editando.nome}` : 'Novo motorista'}
-        descricao="Apenas nome e número da CNH são obrigatórios para salvar."
+        descricao="Campos com * são obrigatórios. Os demais podem ser completados depois."
         largura={820}
         onFechar={fechar}
         rodape={
           <>
+            {qtdErros > 0 && (
+              <span className="mr-auto self-center text-[12px] text-danger">
+                {qtdErros === 1 ? '1 campo para corrigir' : `${qtdErros} campos para corrigir`}
+              </span>
+            )}
             <button onClick={fechar} className="btn-ghost">
               Cancelar
             </button>
             <button
-              onClick={() => salvar.mutate()}
-              disabled={!valido || salvar.isPending}
+              onClick={tentarSalvar}
+              disabled={salvar.isPending}
               className="btn-primary"
             >
               {salvar.isPending ? 'Salvando…' : 'Salvar motorista'}
@@ -417,9 +528,9 @@ export default function Motoristas() {
             ajuda="Aparece na lista e no crachá."
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="sm:col-span-2">
+            <label className={`sm:col-span-2 ${erroDe('nome') ? 'campo-com-erro' : ''}`}>
               <span className="field-label">
-                Nome completo<span className="ml-0.5 text-accent">*</span>
+                Nome completo<span className="ml-0.5 text-danger">*</span>
               </span>
               <input
                 value={form.nome}
@@ -427,6 +538,9 @@ export default function Motoristas() {
                 placeholder="Como consta na CNH"
                 className="field"
               />
+              {erroDe('nome') && (
+                <span className="mt-1 block text-[11.5px] text-danger">{erroDe('nome')}</span>
+              )}
             </label>
             <label>
               <span className="field-label">Situação cadastral</span>
@@ -442,16 +556,20 @@ export default function Motoristas() {
                 ))}
               </select>
             </label>
-            <label className="sm:col-span-2">
+            <label className={`sm:col-span-2 ${erroDe('cnh') ? 'campo-com-erro' : ''}`}>
               <span className="field-label">
-                Número de registro da CNH<span className="ml-0.5 text-accent">*</span>
+                Número de registro da CNH<span className="ml-0.5 text-danger">*</span>
               </span>
               <input
                 value={form.cnh}
-                onChange={(e) => mudar('cnh', e.target.value.replace(/\D/g, ''))}
-                placeholder="Somente números"
+                onChange={(e) => mudar('cnh', e.target.value.replace(/\D/g, '').slice(0, 11))}
+                placeholder="11 dígitos, somente números"
+                inputMode="numeric"
                 className="field font-mono"
               />
+              {erroDe('cnh') && (
+                <span className="mt-1 block text-[11.5px] text-danger">{erroDe('cnh')}</span>
+              )}
             </label>
             <label>
               <span className="field-label">Status operacional</span>
@@ -474,14 +592,13 @@ export default function Motoristas() {
           abas={ABAS_MOTORISTA.map((a) => ({
             ...a,
             alerta: temPendencia(a.chave),
-            desabilitada: a.chave === 'documentos' && !editando,
             contador:
               a.chave === 'cursos'
                 ? cursos.length
                 : a.chave === 'contatos'
                   ? contatos.length
                   : a.chave === 'documentos'
-                    ? documentos?.length
+                    ? (documentos?.length ?? 0) + docsNovos.length
                     : undefined,
           }))}
           ativa={aba}
@@ -492,14 +609,14 @@ export default function Motoristas() {
           <>
             <GradeCampos>
               {CAMPOS_PESSOAIS.map((c) => (
-                <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} />
+                <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} erro={erroDe(c.chave)} />
               ))}
             </GradeCampos>
 
             <div className="eyebrow mb-3 mt-5">Endereço</div>
             <GradeCampos>
               {CAMPOS_ENDERECO.map((c) => (
-                <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} />
+                <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} erro={erroDe(c.chave)} />
               ))}
               <label className="sm:col-span-2">
                 <span className="field-label">Cidade</span>
@@ -523,7 +640,7 @@ export default function Motoristas() {
         {aba === 'cnh' && (
           <GradeCampos>
             {CAMPOS_CNH.map((c) => (
-              <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} />
+              <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} erro={erroDe(c.chave)} />
             ))}
           </GradeCampos>
         )}
@@ -532,7 +649,7 @@ export default function Motoristas() {
           <>
             <GradeCampos>
               {CAMPOS_EXAMES.map((c) => (
-                <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} />
+                <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} erro={erroDe(c.chave)} />
               ))}
             </GradeCampos>
             <Nota>
@@ -545,7 +662,7 @@ export default function Motoristas() {
         {aba === 'profissional' && (
           <GradeCampos>
             {CAMPOS_PROFISSIONAL.map((c) => (
-              <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} />
+              <Campo key={c.chave} campo={c} valor={form[c.chave]} onMudar={mudar} erro={erroDe(c.chave)} />
             ))}
           </GradeCampos>
         )}
@@ -559,14 +676,52 @@ export default function Motoristas() {
         )}
 
         {aba === 'documentos' && (
-          <div>
-            {(documentos ?? []).length === 0 ? (
-              <Nota>
-                Nenhum documento enviado. O próprio motorista envia os arquivos pelo painel dele,
-                em <b>Meus documentos</b>; aqui o setor acompanha e aprova pela tela de Documentos.
-              </Nota>
-            ) : (
+          <div className="flex flex-col gap-4">
+            <AnexarDocumento onAnexar={(d) => setDocsNovos((atual) => [...atual, d])} />
+
+            {docsNovos.length > 0 && (
               <div className="flex flex-col gap-2">
+                <div className="eyebrow">Serão enviados ao salvar</div>
+                {docsNovos.map((d, i) => (
+                  <div
+                    key={i}
+                    className="flex flex-wrap items-center gap-2 rounded-field border border-dashed border-primary/40 bg-primary/[0.04] px-3 py-2.5"
+                  >
+                    <span className="text-[12.5px] font-medium">
+                      {ROTULO_DOCUMENTO_MOTORISTA[d.tipo]}
+                    </span>
+                    <span className="flex items-center gap-1 font-mono text-[11px] text-muted">
+                      <IconeArquivo size={12} />
+                      {d.arquivo.name}
+                    </span>
+                    {d.validade && (
+                      <span className="text-[11px] text-muted">até {dataBR(d.validade)}</span>
+                    )}
+                    <button
+                      onClick={() => setDocsNovos((atual) => atual.filter((_, k) => k !== i))}
+                      className="ml-auto text-[11.5px] text-danger hover:underline"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                ))}
+                {ehAdmin && (
+                  <label className="flex items-center gap-2 text-[12px] text-muted">
+                    <input
+                      type="checkbox"
+                      checked={aprovarDocs}
+                      onChange={(e) => setAprovarDocs(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-primary"
+                    />
+                    Já conferi: salvar estes documentos como aprovados
+                  </label>
+                )}
+              </div>
+            )}
+
+            {(documentos ?? []).length > 0 && (
+              <div className="flex flex-col gap-2">
+                <div className="eyebrow">Já enviados</div>
                 {(documentos ?? []).map((d) => (
                   <div
                     key={d.id}
@@ -588,6 +743,13 @@ export default function Motoristas() {
                   </div>
                 ))}
               </div>
+            )}
+
+            {(documentos ?? []).length === 0 && docsNovos.length === 0 && (
+              <Nota>
+                Nenhum documento ainda. Anexe acima ou peça ao motorista para enviar pelo app, em
+                <b> Documentos</b>; a aprovação fica na tela de Documentos.
+              </Nota>
             )}
           </div>
         )}
@@ -812,6 +974,67 @@ function ListaContatos({
           sem telefone são ignorados ao salvar.
         </Nota>
       )}
+    </div>
+  )
+}
+
+/** Escolhe tipo, validade e arquivo de um documento do motorista. */
+function AnexarDocumento({ onAnexar }: { onAnexar: (d: DocumentoNovo) => void }) {
+  const [tipo, setTipo] = useState<TipoDocumentoMotorista>('cnh_frente')
+  const [validade, setValidade] = useState('')
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [chave, setChave] = useState(0)
+
+  return (
+    <div className="grid grid-cols-1 items-end gap-3 rounded-card border border-edge bg-panel p-3.5 sm:grid-cols-[1.2fr_0.8fr_1.4fr_auto]">
+      <label>
+        <span className="field-label">Documento</span>
+        <select
+          value={tipo}
+          onChange={(e) => setTipo(e.target.value as TipoDocumentoMotorista)}
+          className="field"
+        >
+          {(Object.keys(ROTULO_DOCUMENTO_MOTORISTA) as TipoDocumentoMotorista[]).map((t) => (
+            <option key={t} value={t}>
+              {ROTULO_DOCUMENTO_MOTORISTA[t]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span className="field-label">Validade</span>
+        <input
+          type="date"
+          value={validade}
+          onChange={(e) => setValidade(e.target.value)}
+          className="field"
+        />
+      </label>
+      <label>
+        <span className="field-label">Arquivo (imagem ou PDF)</span>
+        <input
+          key={chave}
+          type="file"
+          accept="image/*,application/pdf"
+          onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+          className="field py-2 text-[12.5px] file:mr-3 file:rounded-md file:border-0 file:bg-tint file:px-2.5 file:py-1 file:text-[12px] file:text-ink"
+        />
+      </label>
+      <button
+        type="button"
+        disabled={!arquivo}
+        onClick={() => {
+          if (!arquivo) return
+          onAnexar({ tipo, validade, arquivo })
+          setArquivo(null)
+          setValidade('')
+          setChave((k) => k + 1)
+        }}
+        className="btn-primary"
+      >
+        <IconeMais size={14} />
+        Anexar
+      </button>
     </div>
   )
 }

@@ -35,6 +35,8 @@ interface Props {
   valor: unknown
   onMudar: (chave: string, valor: unknown) => void
   somenteLeitura?: boolean
+  /** Mensagem de erro: borda vermelha e o texto abaixo do campo. */
+  erro?: string | null
 }
 
 /** Máscaras leves: formatam enquanto digita, sem travar a edição. */
@@ -82,7 +84,7 @@ function larguraDoCampo(campo: DefinicaoCampo, tipo: TipoCampo): 1 | 2 | 3 | 4 {
   return 2
 }
 
-export function Campo({ campo, valor, onMudar, somenteLeitura }: Props) {
+export function Campo({ campo, valor, onMudar, somenteLeitura, erro }: Props) {
   const tipo = campo.tipo ?? 'texto'
   const span = SPAN[larguraDoCampo(campo, tipo)]
 
@@ -105,13 +107,17 @@ export function Campo({ campo, valor, onMudar, somenteLeitura }: Props) {
   }
 
   return (
-    <label className={span}>
+    <label className={`${span} ${erro ? 'campo-com-erro' : ''}`}>
       <span className="field-label">
         {campo.rotulo}
-        {campo.obrigatorio && <span className="ml-0.5 text-accent">*</span>}
+        {campo.obrigatorio && <span className="ml-0.5 text-danger">*</span>}
       </span>
       {controle(tipo, campo, valor, onMudar, somenteLeitura)}
-      {campo.ajuda && <span className="mt-1 block text-[11.5px] text-muted">{campo.ajuda}</span>}
+      {erro ? (
+        <span className="mt-1 block text-[11.5px] text-danger">{erro}</span>
+      ) : (
+        campo.ajuda && <span className="mt-1 block text-[11.5px] text-muted">{campo.ajuda}</span>
+      )}
     </label>
   )
 }

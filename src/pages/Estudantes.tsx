@@ -5,9 +5,12 @@ import { useCidades, useUniversidades } from '../hooks/useCadastros'
 import {
   BUCKET_DOCUMENTOS,
   caminhoArquivoEstudante,
+  emailDeAcesso,
   mensagemErro,
   supabase,
+  supabaseCadastro,
 } from '../lib/supabase'
+import { RedefinirSenha } from '../components/RedefinirSenha'
 import { badgeAlocacao, badgeDocumental, numero } from '../lib/format'
 import { Avatar } from '../components/ui/Avatar'
 import { Badge } from '../components/ui/Badge'
@@ -15,6 +18,7 @@ import { Drawer } from '../components/ui/Drawer'
 import { UploadFoto } from '../components/ui/UploadFoto'
 import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
+import { passaSituacao, type FiltroSituacao } from '../components/ui/FiltroLista'
 import { IconeBusca, IconeCheck, IconeMais, IconeUpload } from '../components/icons'
 import {
   GradeSemanal,
@@ -47,6 +51,7 @@ interface Formulario {
   universidade_id: string
   cidade_id: string
   perfil_uso: PerfilUso
+  ativo: boolean
 }
 
 const VAZIO: Formulario = {
@@ -60,6 +65,7 @@ const VAZIO: Formulario = {
   universidade_id: '',
   cidade_id: '',
   perfil_uso: 'ida_volta',
+  ativo: true,
 }
 
 /** RF01 (cadastro) + RF02 (upload de documentos) + RF22 (atualização cadastral). */
@@ -73,6 +79,7 @@ export default function Estudantes() {
   const [busca, setBusca] = useState(params.get('q') ?? '')
   const [filtroUni, setFiltroUni] = useState('')
   const [filtroStatus, setFiltroStatus] = useState<'' | StatusDocumental>('')
+  const [situacao, setSituacao] = useState<FiltroSituacao>('ativos')
 
   const [aberto, setAberto] = useState(false)
   const [editando, setEditando] = useState<Estudante | null>(null)
@@ -84,6 +91,8 @@ export default function Estudantes() {
   const [enviados, setEnviados] = useState<Partial<Record<TipoDocumento, Documento>>>({})
   const [foto, setFoto] = useState<File | null>(null)
   const [fotoUrl, setFotoUrl] = useState<string | null>(null)
+  /** Login e senha do app, criados pela secretaria (0036). */
+  const [acesso, setAcesso] = useState({ login: '', senha: '' })
 
   useEffect(() => {
     const q = params.get('q')
@@ -120,12 +129,27 @@ export default function Estudantes() {
     [alocacoes],
   )
 
+  const { data: perfilAcesso } = useQuery({
+    queryKey: ['perfil-estudante', editando?.perfil_id],
+    enabled: !!editando?.perfil_id,
+    queryFn: async () => {
+      const { data, error: err } = await supabase
+        .from('perfil')
+        .select('id, login, email')
+        .eq('id', editando!.perfil_id!)
+        .maybeSingle()
+      if (err) throw err
+      return data as { id: string; login: string | null; email: string } | null
+    },
+  })
+
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase()
     // Só compara CPF quando a busca tem dígito: sem isso, `''.includes('')`
     // seria verdadeiro e todo estudante casaria com qualquer texto.
     const digitos = termo.replace(/\D/g, '')
     return (estudantes ?? []).filter((e) => {
+      if (!passaSituacao(situacao, e.ativo)) return false
       if (filtroUni && e.universidade_id !== filtroUni) return false
       if (filtroStatus && e.status_documental !== filtroStatus) return false
       if (!termo) return true
@@ -135,7 +159,7 @@ export default function Estudantes() {
         (digitos.length > 0 && e.cpf.replace(/\D/g, '').includes(digitos))
       )
     })
-  }, [estudantes, busca, filtroUni, filtroStatus])
+  }, [estudantes, busca, filtroUni, filtroStatus, situacao])
 
   const salvar = useMutation({
     mutationFn: async () => {
@@ -150,6 +174,7 @@ export default function Estudantes() {
         universidade_id: form.universidade_id,
         cidade_id: form.cidade_id,
         perfil_uso: form.perfil_uso,
+        ativo: form.ativo,
       }
 
       let estudanteId = editando?.id
@@ -228,10 +253,33 @@ export default function Estudantes() {
         if (erroDoc) throw erroDoc
       }
 
+      // Acesso ao app criado pela secretaria: login e senha que ela passa ao aluno
+      if (!editando?.perfil_id && acesso.login.trim()) {
+        const login = acesso.login.trim().toLowerCase()
+        if (login.length < 3 || /\s/.test(login))
+          throw new Error('O login precisa ter 3 caracteres ou mais e nenhum espaço.')
+        if (acesso.senha.length < 6) throw new Error('A senha do app precisa ter pelo menos 6 caracteres.')
+        const { data: existente } = await supabase.rpc('email_do_login', { p_login: login })
+        if (existente) throw new Error(`O login "${login}" já está em uso.`)
+        const { data, error: erroConta } = await supabaseCadastro.auth.signUp({
+          email: emailDeAcesso(login, form.email),
+          password: acesso.senha,
+          options: { data: { nome: form.nome.trim(), login, tipo: 'estudante' } },
+        })
+        if (erroConta) throw erroConta
+        if (!data.user) throw new Error('Não foi possível criar o acesso. Tente novamente.')
+        const { error: erroVinculo } = await supabase.rpc('vincular_acesso_estudante', {
+          p_estudante_id: estudanteId,
+          p_perfil_id: data.user.id,
+        })
+        if (erroVinculo) throw erroVinculo
+      }
+
       return estudanteId
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['estudantes'] })
+      qc.invalidateQueries({ queryKey: ['perfil-estudante'] })
       qc.invalidateQueries({ queryKey: ['fila-documentos'] })
       qc.invalidateQueries({ queryKey: ['contadores-nav'] })
       toast.sucesso(editando ? 'Cadastro atualizado.' : 'Estudante cadastrado.')
@@ -242,6 +290,7 @@ export default function Estudantes() {
 
   async function abrirEdicao(e: Estudante) {
     setEditando(e)
+    setAcesso({ login: '', senha: '' })
     setArquivos({})
     setEnviados({})
     setFoto(null)
@@ -263,6 +312,7 @@ export default function Estudantes() {
       universidade_id: e.universidade_id,
       cidade_id: e.cidade_id,
       perfil_uso: e.perfil_uso,
+      ativo: e.ativo ?? true,
     })
 
     const [{ data }, { data: docs }] = await Promise.all([
@@ -286,12 +336,14 @@ export default function Estudantes() {
     setGrade(gradeVazia())
     setArquivos({})
     setEnviados({})
+    setAcesso({ login: '', senha: '' })
     setAberto(true)
   }
 
   function fechar() {
     setAberto(false)
     setEditando(null)
+    setAcesso({ login: '', senha: '' })
   }
 
   const valido =
@@ -357,6 +409,16 @@ export default function Estudantes() {
           <option value="aprovado">Aprovado</option>
           <option value="pendente">Pendente</option>
           <option value="rejeitado">Rejeitado</option>
+        </select>
+        <select
+          value={situacao}
+          onChange={(e) => setSituacao(e.target.value as FiltroSituacao)}
+          className="rounded-field border border-edge bg-surface px-2.5 py-1.5 text-[12.5px]"
+          aria-label="Situação do cadastro"
+        >
+          <option value="ativos">Ativos</option>
+          <option value="inativos">Inativos</option>
+          <option value="todos">Ativos e inativos</option>
         </select>
       </div>
 
@@ -559,7 +621,9 @@ export default function Estudantes() {
                 className="field"
               >
                 <option value="">Selecione…</option>
-                {universidades?.map((u) => (
+                {universidades
+                  ?.filter((u) => u.ativa !== false || u.id === form.universidade_id)
+                  .map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.nome}
                   </option>
@@ -593,6 +657,20 @@ export default function Estudantes() {
                 <option value="somente_volta">Somente volta</option>
               </select>
             </label>
+            <label className="flex items-start gap-2.5 self-end rounded-field border border-edge p-3">
+              <input
+                type="checkbox"
+                checked={form.ativo}
+                onChange={(e) => setForm({ ...form, ativo: e.target.checked })}
+                className="mt-0.5 h-3.5 w-3.5 accent-primary"
+              />
+              <span>
+                <span className="block text-[13px] text-ink">Estudante ativo</span>
+                <span className="mt-0.5 block text-[11.5px] text-muted">
+                  Inativo sai da distribuição e das listas, mas o histórico continua.
+                </span>
+              </span>
+            </label>
           </div>
         </section>
 
@@ -603,6 +681,54 @@ export default function Estudantes() {
             distribuição automática usa para achar uma rota compatível.
           </p>
           <GradeSemanal grade={grade} onChange={setGrade} />
+        </section>
+
+        <section className="mb-6">
+          <div className="eyebrow mb-1.5">Acesso ao aplicativo</div>
+          {editando?.perfil_id ? (
+            <div className="rounded-field border border-edge bg-panel p-3">
+              <div className="mb-2 text-[12.5px] text-muted">
+                Entra no app com{' '}
+                <b className="font-mono text-ink">
+                  {perfilAcesso?.login ?? perfilAcesso?.email ?? '…'}
+                </b>
+                . Esqueceu a senha? Defina uma nova e passe para o estudante.
+              </div>
+              <RedefinirSenha perfilId={editando.perfil_id} />
+            </div>
+          ) : (
+            <>
+              <p className="mb-3 text-[12px] text-muted">
+                Opcional. Crie o login e a senha para o estudante entrar no app sem precisar se
+                cadastrar sozinho. Se o e-mail estiver preenchido acima, ele também serve para
+                recuperar a senha.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label>
+                  <span className="field-label">Login</span>
+                  <input
+                    value={acesso.login}
+                    onChange={(e) =>
+                      setAcesso({ ...acesso, login: e.target.value.toLowerCase().replace(/\s/g, '') })
+                    }
+                    placeholder="ex.: maria.souza"
+                    autoComplete="off"
+                    className="field font-mono"
+                  />
+                </label>
+                <label>
+                  <span className="field-label">Senha</span>
+                  <input
+                    value={acesso.senha}
+                    onChange={(e) => setAcesso({ ...acesso, senha: e.target.value })}
+                    placeholder="Mínimo 6 caracteres"
+                    autoComplete="new-password"
+                    className="field font-mono"
+                  />
+                </label>
+              </div>
+            </>
+          )}
         </section>
 
         <section>

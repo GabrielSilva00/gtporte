@@ -106,10 +106,12 @@ export function MenuCelular({
 
         <div className="flex-1 overflow-y-auto px-2.5 pb-3">
           {secoes.map((sec) => (
-            <div key={sec.titulo}>
-              <div className="px-2.5 pb-1.5 pt-4 text-[10px] font-medium uppercase tracking-[0.14em] text-soft">
-                {sec.titulo}
-              </div>
+            <div key={sec.titulo} className={sec.titulo ? '' : 'mt-3 border-t border-line pt-3'}>
+              {sec.titulo && (
+                <div className="px-2.5 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  {sec.titulo}
+                </div>
+              )}
               {sec.itens.map((item) => {
                 const ativo = item.caminhos.includes(caminhoAtual)
                 const modo = modoMovel(item.chave)
@@ -120,7 +122,9 @@ export function MenuCelular({
                     to={item.caminho}
                     end={item.caminho === '/'}
                     className={`flex min-h-[44px] items-center gap-3 rounded-[9px] px-2.5 text-[14px] ${
-                      ativo ? 'bg-primary/10 font-semibold text-nav-ativo' : 'text-nav-fg'
+                      ativo
+                        ? 'bg-nav-item-ativo font-semibold text-nav-item-ativo-fg'
+                        : 'font-medium text-nav-fg'
                     } ${modo === 'indisponivel' ? 'opacity-55' : ''}`}
                   >
                     <item.Icone size={17} />

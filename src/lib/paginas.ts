@@ -49,6 +49,11 @@ export interface Pagina {
    * individual (a chave não muda), mas o menu mostra uma entrada só.
    */
   grupo?: GrupoPagina
+  /**
+   * Fica fora dos grupos do menu, numa entrada própria no fim da lista. A
+   * categoria continua valendo para a tela de permissões.
+   */
+  avulsa?: boolean
 }
 
 /**
@@ -105,15 +110,15 @@ export const PAGINAS: Pagina[] = [
   { chave: 'universidades', rotulo: 'Universidades', caminho: '/universidades', categoria: 'Cadastros', Icone: IconeUniversidade },
 
   { chave: 'solicitacoes', rotulo: 'Solicitações', caminho: '/solicitacoes', categoria: 'Comunicação', Icone: IconeSolicitacao },
-  { chave: 'mensagens', rotulo: 'Mensagens', caminho: '/mensagens', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
-  { chave: 'conversas', rotulo: 'Conversas do app', caminho: '/conversas', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
+  { chave: 'conversas', rotulo: 'Conversas', caminho: '/conversas', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
   { chave: 'comunicados', rotulo: 'Comunicados', caminho: '/comunicados', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
+  { chave: 'mensagens', rotulo: 'Mensagens antigas', caminho: '/mensagens', categoria: 'Comunicação', Icone: IconeMensagem, grupo: 'central-mensagens' },
 
   { chave: 'documentos', rotulo: 'Documentos', caminho: '/documentos', categoria: 'Administração', Icone: IconeDocumento },
   { chave: 'alteracoes', rotulo: 'Alterações cadastrais', caminho: '/alteracoes', categoria: 'Administração', Icone: IconeEstudante },
   { chave: 'relatorios', rotulo: 'Relatórios', caminho: '/relatorios', categoria: 'Administração', Icone: IconeRelatorio },
   { chave: 'funcionarios', rotulo: 'Funcionários', caminho: '/funcionarios', categoria: 'Administração', Icone: IconeEquipe, somenteAdmin: true },
-  { chave: 'configuracoes', rotulo: 'Configurações', caminho: '/configuracoes', categoria: 'Administração', Icone: IconeEngrenagem },
+  { chave: 'configuracoes', rotulo: 'Configurações', caminho: '/configuracoes', categoria: 'Administração', Icone: IconeEngrenagem, avulsa: true },
 ]
 
 /** Ordem em que as categorias aparecem no menu. */

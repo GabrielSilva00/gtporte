@@ -225,3 +225,11 @@ export function diasParaVencer(data: string | null): number | null {
   hoje.setHours(0, 0, 0, 0)
   return Math.round((alvo.getTime() - hoje.getTime()) / 86_400_000)
 }
+
+/** As 27 unidades da federação, para os campos de UF virarem lista. */
+export const UFS = [
+  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
+  'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+] as const
+
+export const OPCOES_UF = UFS.map((uf) => ({ valor: uf, rotulo: uf }))

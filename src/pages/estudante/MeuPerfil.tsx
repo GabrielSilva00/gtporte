@@ -195,7 +195,9 @@ export default function MeuPerfil() {
               onChange={(f) => setForm({ ...form, universidade_id: f.target.value })}
               className="field"
             >
-              {universidades?.map((u) => (
+              {universidades
+                  ?.filter((u) => u.ativa !== false || u.id === form.universidade_id)
+                  .map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nome}
                 </option>

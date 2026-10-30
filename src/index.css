@@ -35,8 +35,12 @@
     --c-bg-accent: 255 237 228;
     --c-fg-warn: 146 64 14;
     --c-nav: 255 255 255;
-    --c-nav-fg: 71 85 105;
+    --c-nav-fg: 30 41 59;
     --c-nav-ativo: 30 64 175;
+    /* item do menu: o da página aberta vem preenchido */
+    --c-nav-item-ativo: 30 64 175;
+    --c-nav-item-ativo-fg: 255 255 255;
+    --c-nav-hover: 226 232 240;
     --c-sombra: 15 23 42;
     --c-scroll: 203 213 225;
     /* faixa em degradê do banner da visão geral e do logotipo */
@@ -72,6 +76,9 @@
     --c-nav: 6 15 35;
     --c-nav-fg: 170 186 218;
     --c-nav-ativo: 255 255 255;
+    --c-nav-item-ativo: 30 58 120;
+    --c-nav-item-ativo-fg: 255 255 255;
+    --c-nav-hover: 22 40 80;
     --c-sombra: 0 0 0;
     --c-scroll: 40 64 116;
     --c-realce-de: 30 64 175;
@@ -118,6 +125,11 @@
 }
 
 @layer components {
+  /* Campo com valor inválido ou obrigatório em branco */
+  .campo-com-erro .field {
+    @apply border-danger ring-[3px] ring-danger/10;
+  }
+
   /* Campos de formulario */
   .field {
     @apply w-full rounded-field border border-edge bg-surface px-3 py-2.5 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow]
