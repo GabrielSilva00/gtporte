@@ -8,5 +8,6 @@
 | 4 | `4_migrations_0030_0031.sql` | Aplica a 0030 (distribuição escolhe a rota de cada dia pela cidade, universidade e horário daquele dia) e a 0031 (mensagem direta da secretaria para estudantes e motoristas). Idempotente. Não depende dos passos 2 e 3. Depois, rode a distribuição de novo em Alocação. |
 | 5 | `5_migration_0032.sql` | Aplica a 0032: na tela de Alocação, a secretaria vincula o estudante a uma rota diferente em cada dia da semana. Idempotente. |
 | 6 | `6_migration_0033.sql` | Aplica a 0033: estudante posto na fila de espera pela secretaria ("Remover da rota") volta a ser alocado pela distribuição automática. Idempotente. Depois, rode "Executar alocação". |
+| 7 | `7_migrations_0034_0036.sql` | Paradas de ida e volta (0034); motorista escreve para a secretaria, documentos exigidos configuráveis e "fazer outra rota" com motivo (0035); **correção de segurança** no cadastro (ninguém mais vira administrador se cadastrando pelo app), login do estudante criado pela secretaria e redefinição de senha (0036). Idempotente. |
 
 Depois do passo 3, apague pelo painel (Storage → bucket `documentos`) as pastas dos alunos listadas no passo 2.
