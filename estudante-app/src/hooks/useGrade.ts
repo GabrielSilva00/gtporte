@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { erroMsg, supabase } from '@/lib/supabase'
+import { comCache } from '@/lib/offline'
 import {
   DIAS_SEMANA,
   diasInvalidos,
@@ -33,21 +34,30 @@ export function useGrade(estudanteId: string | null) {
       setLoading(false)
       return
     }
-    const { data } = await supabase
-      .from('grade_horaria')
-      .select('dia_semana,hora_inicio,hora_fim')
-      .eq('estudante_id', estudanteId)
-      .order('dia_semana')
+    // Sem internet, a grade guardada no aparelho (senão a tela dizia "grade não informada")
+    const { data } = await comCache<{ dia_semana: number; hora_inicio: string; hora_fim: string }[]>(
+      `grade:${estudanteId}`,
+      () =>
+        supabase
+          .from('grade_horaria')
+          .select('dia_semana,hora_inicio,hora_fim')
+          .eq('estudante_id', estudanteId)
+          .order('dia_semana'),
+    )
 
     const mapa = gradeDeLinhas(data ?? [])
     setVigente(mapa)
 
-    const { data: alt } = await supabase
-      .from('alteracao_grade')
-      .select('id,status,observacao,criado_em,grade')
-      .eq('estudante_id', estudanteId)
-      .order('criado_em', { ascending: false })
-      .limit(1)
+    const { data: alt } = await comCache<
+      { id: string; status: string; observacao: string | null; criado_em: string; grade: unknown }[]
+    >(`alteracao-grade:${estudanteId}`, () =>
+      supabase
+        .from('alteracao_grade')
+        .select('id,status,observacao,criado_em,grade')
+        .eq('estudante_id', estudanteId)
+        .order('criado_em', { ascending: false })
+        .limit(1),
+    )
     const ultima = alt?.[0] ?? null
     const aguardando = ultima && ultima.status === 'pendente' ? ultima : null
     // Com pedido pendente, o editor mostra o que foi enviado.

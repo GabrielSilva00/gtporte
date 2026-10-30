@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bus, ChevronDown, Clock, Map as IconeMapa, MapPin, Navigation, ScanLine, Users } from 'lucide-react'
 import { useRotas, usePassageiros, useSolicitacoesVolta, useTrocasRota, useMapaMotorista, atualizarSituacao, registrarGPS, ROTULO_SIT, COR_SIT } from '@/hooks/useMotorista'
 import type { SituacaoOp } from '@/hooks/useMotorista'
+import { SeletorRota } from '@/components/SeletorRota'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/components/Toast'
 import { MapaMotorista } from '@/components/MapaMotorista'
@@ -18,6 +19,7 @@ const LIMITE_RASTREIO_MS=4*3600000
  */
 export function Viagem({onIrParaCheckIn}:{onIrParaCheckIn:()=>void}){
   const {rotas,loading:lr,refresh:rr}=useRotas()
+  const refreshRotas=rr
   const [sel,setSel]=useState<string|null>(null)
   const rota=rotas.find(r=>r.rota_id===sel)||rotas[0]||null
   const rid=rota?.rota_id||null
@@ -48,6 +50,7 @@ export function Viagem({onIrParaCheckIn}:{onIrParaCheckIn:()=>void}){
     <Bus className="mb-4 h-16 w-16 text-white/10"/>
     <p className="text-lg font-semibold">Nenhuma rota atribuída</p>
     <p className="mt-1 text-sm text-white/40">Peça ao administrador para vincular você a uma rota.</p>
+    <div className="mt-5 w-full max-w-xs"><SeletorRota rotas={[]} valor={null} onMudar={setSel} onAssumida={async id=>{await refreshRotas();setSel(id)}}/></div>
   </div>
 
   const cIda=pax.filter(p=>p.confirmou_ida).length
@@ -89,12 +92,7 @@ export function Viagem({onIrParaCheckIn}:{onIrParaCheckIn:()=>void}){
   const pendentes=sol.filter(s=>s.status==='pendente')
 
   return <div className="px-4 pb-24 pt-4 space-y-4">
-    {rotas.length>1&&<div className="relative">
-      <select aria-label="Rota" className="w-full appearance-none rounded-xl border border-white/10 bg-white/5 px-4 py-3 pr-10 text-sm font-medium text-white" value={sel||rota.rota_id} onChange={e=>setSel(e.target.value)}>
-        {rotas.map(r=><option key={r.rota_id} value={r.rota_id}>{r.codigo} — {r.nome}</option>)}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"/>
-    </div>}
+    <SeletorRota rotas={rotas} valor={sel||rota.rota_id} onMudar={setSel} onAssumida={async id=>{await refreshRotas();setSel(id)}}/>
 
     {/* Card da rota */}
     <div className="card space-y-3 anim-in">

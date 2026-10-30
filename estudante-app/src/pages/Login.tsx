@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Logotipo } from '@/components/Logo'
-import { CloudOff, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react'
+import { ArrowLeft, CloudOff, Eye, EyeOff, KeyRound, LogIn, Mail, UserPlus } from 'lucide-react'
 import { Spinner } from '@/components/Spinner'
 import { useConexao } from '@/hooks/useConexao'
 
@@ -8,9 +8,12 @@ type Props = {
   onLogin: (e: string, p: string) => Promise<void>
   /** Abre o cadastro em passos; a conta so e criada no fim dele. */
   onCriarConta: () => void
+  onRecuperar: (id: string) => Promise<'enviado' | 'sem-email'>
 }
 
-export function Login({ onLogin, onCriarConta }: Props) {
+export function Login({ onLogin, onCriarConta, onRecuperar }: Props) {
+  const [esqueci, setEsqueci] = useState(false)
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [show, setShow] = useState(false)
@@ -25,6 +28,28 @@ export function Login({ onLogin, onCriarConta }: Props) {
     setBusy(true)
     try {
       await onLogin(email.trim(), pw)
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const recuperar = async () => {
+    if (!email.trim()) {
+      setErr('Informe seu e-mail ou login.')
+      return
+    }
+    setErr('')
+    setAviso(null)
+    setBusy(true)
+    try {
+      const r = await onRecuperar(email.trim())
+      setAviso(
+        r === 'enviado'
+          ? { ok: true, texto: 'Enviamos um link para o seu e-mail. Abra-o neste aparelho para criar a senha nova.' }
+          : { ok: false, texto: 'Seu acesso não tem e-mail cadastrado. Peça à secretaria para redefinir sua senha.' },
+      )
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -56,19 +81,38 @@ export function Login({ onLogin, onCriarConta }: Props) {
           </div>
         )}
 
+        {esqueci && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setEsqueci(false)
+                setAviso(null)
+                setErr('')
+              }}
+              aria-label="Voltar"
+              className="p-1 text-muted"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <p className="text-sm font-semibold">Esqueci minha senha</p>
+          </div>
+        )}
+
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">E-mail</span>
+          <span className="mb-1 block text-xs font-medium text-muted">E-mail ou login</span>
           <input
             className="field"
-            type="email"
-            autoComplete="email"
+            autoComplete="username"
+            autoCapitalize="off"
+            autoCorrect="off"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && entrar()}
+            onKeyDown={(e) => e.key === 'Enter' && (esqueci ? recuperar() : entrar())}
             placeholder="seu@email.com"
           />
         </label>
 
+        {!esqueci && (
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-muted">Senha</span>
           <div className="relative">
@@ -91,9 +135,30 @@ export function Login({ onLogin, onCriarConta }: Props) {
             </button>
           </div>
         </label>
+        )}
 
         {err && <p className="rounded-lg bg-err/10 px-3 py-2.5 text-sm text-err">{err}</p>}
+        {aviso && (
+          <p className={`rounded-lg px-3 py-2.5 text-sm ${aviso.ok ? 'bg-ok/10 text-ok' : 'bg-warn/10 text-warn'}`}>
+            {aviso.texto}
+          </p>
+        )}
 
+        {esqueci ? (
+          <button
+            onClick={recuperar}
+            disabled={busy || offline}
+            className="btn-primary flex items-center justify-center gap-2"
+          >
+            {busy ? <Spinner /> : (
+              <>
+                <Mail className="h-4 w-4" />
+                Enviar link
+              </>
+            )}
+          </button>
+        ) : (
+        <>
         <button
           onClick={entrar}
           disabled={busy || offline}
@@ -121,9 +186,67 @@ export function Login({ onLogin, onCriarConta }: Props) {
           <UserPlus className="h-4 w-4" />
           Criar conta de estudante
         </button>
+
+        <button
+          onClick={() => {
+            setEsqueci(true)
+            setErr('')
+          }}
+          className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-semibold text-muted"
+        >
+          <KeyRound className="h-3.5 w-3.5" />
+          Esqueci minha senha
+        </button>
+        </>
+        )}
       </div>
 
       <p className="relative mt-10 text-[11px] text-faint">Transporte Acadêmico Municipal</p>
+    </div>
+  )
+}
+
+/** Tela aberta pelo link do e-mail: cria a senha nova. */
+export function NovaSenha({ onSalvar }: { onSalvar: (senha: string) => Promise<void> }) {
+  const [senha, setSenha] = useState('')
+  const [conf, setConf] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const salvar = async () => {
+    if (senha.length < 6) return setErr('A senha precisa ter pelo menos 6 caracteres.')
+    if (senha !== conf) return setErr('As senhas não conferem.')
+    setErr('')
+    setBusy(true)
+    try {
+      await onSalvar(senha)
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-6">
+      <div className="mb-8">
+        <Logotipo tamanho={64} subtitulo="Criar senha nova" />
+      </div>
+      <div className="w-full max-w-sm space-y-3">
+        <input className="field" type="password" placeholder="Senha nova" value={senha} onChange={(e) => setSenha(e.target.value)} />
+        <input
+          className="field"
+          type="password"
+          placeholder="Repita a senha"
+          value={conf}
+          onChange={(e) => setConf(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && salvar()}
+        />
+        {err && <p className="rounded-lg bg-err/10 px-3 py-2.5 text-sm text-err">{err}</p>}
+        <button onClick={salvar} disabled={busy} className="btn-primary flex items-center justify-center gap-2">
+          {busy ? <Spinner /> : 'Salvar senha'}
+        </button>
+      </div>
     </div>
   )
 }

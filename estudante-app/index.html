@@ -27,11 +27,14 @@
     <script>
       // Limpa service workers de outros apps que compartilhem a mesma origem.
       // Sem isso, o SW do painel admin (secretaria) pode servir a pagina errada.
+      // O deste app e /sw.js: comparar com "/estudante" (que nao aparece no
+      // endereco) apagava o proprio SW e o cache a cada abertura, e o app
+      // nunca abria sem internet.
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function(regs) {
           regs.forEach(function(reg) {
-            // Se o SW ativo nao pertence ao app estudante, remove
-            if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('/estudante')) {
+            // Se o SW ativo nao e o deste app, remove
+            if (reg.active && reg.active.scriptURL && reg.active.scriptURL !== location.origin + '/sw.js') {
               reg.unregister().then(function() {
                 // Limpa cache antigo tambem
                 caches.keys().then(function(names) {

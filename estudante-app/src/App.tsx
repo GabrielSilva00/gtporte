@@ -8,7 +8,7 @@ import { BarraConexao } from '@/components/StatusConexao'
 import { SinoNotificacoes } from '@/components/SinoNotificacoes'
 import { MenuLateral } from '@/components/MenuLateral'
 import { TelaCarregamento } from '@/components/TelaCarregamento'
-import { Login } from '@/pages/Login'
+import { Login, NovaSenha } from '@/pages/Login'
 import { Instalar } from '@/pages/Instalar'
 import { Inicio } from '@/pages/Inicio'
 import { MinhaRota } from '@/pages/MinhaRota'
@@ -161,7 +161,7 @@ export default function App() {
 }
 
 function AppPrincipal() {
-  const { session, loading, login } = useAuth()
+  const { session, loading, login, recuperando, enviarRecuperacao, definirSenha } = useAuth()
   const [criandoConta, setCriandoConta] = useState(false)
   const [carregandoApp, setCarregandoApp] = useState(true)
 
@@ -170,7 +170,9 @@ function AppPrincipal() {
       <BarraConexao />
       <ToastContainer />
       <TelaCarregamento carregando={loading || (!!session && carregandoApp)} />
-      {loading ? null : !session ? (
+      {loading ? null : session && recuperando ? (
+        <NovaSenha onSalvar={definirSenha} />
+      ) : !session ? (
         criandoConta ? (
           // Cadastro completo antes de existir conta: e-mail e senha sao
           // o ultimo passo, e a conta so nasce no fim.
@@ -180,7 +182,11 @@ function AppPrincipal() {
             onCancelar={() => setCriandoConta(false)}
           />
         ) : (
-          <Login onLogin={login} onCriarConta={() => setCriandoConta(true)} />
+          <Login
+            onLogin={login}
+            onCriarConta={() => setCriandoConta(true)}
+            onRecuperar={enviarRecuperacao}
+          />
         )
       ) : (
         <AppAutenticado onCarregando={setCarregandoApp} />

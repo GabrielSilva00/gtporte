@@ -101,3 +101,12 @@
   .anim-in, .anim-pulse { animation: none; }
   * { transition-duration: .01ms !important; }
 }
+
+/* Ônibus da tela de carregamento (o mesmo do painel da secretaria) */
+@keyframes gt-balanco{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes gt-girar{to{transform:rotate(360deg)}}
+@keyframes gt-estrada{to{background-position:-28px 0}}
+.gt-balanco{animation:gt-balanco .45s ease-in-out infinite}
+.gt-girar{animation:gt-girar .6s linear infinite}
+.gt-estrada{animation:gt-estrada .45s linear infinite}
+@media (prefers-reduced-motion:reduce){.gt-balanco,.gt-girar,.gt-estrada{animation:none}}

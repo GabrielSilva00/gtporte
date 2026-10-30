@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Building2, MessageCircle, Send, UserRound, Users } from 'lucide-react'
 import { useConversasMotorista, useMensagensConversa, type ConversaMot } from '@/hooks/useMotorista'
-import { Mensagens } from '@/pages/Mensagens'
+import { supabase, erroMsg } from '@/lib/supabase'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/components/Toast'
 
@@ -42,7 +42,7 @@ function ConversaAberta({ c, onVoltar }: { c: ConversaMot; onVoltar: () => void 
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4.5rem)] flex-col">
+    <div className="flex h-[calc(100dvh-8rem)] flex-col">
       <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-4 py-3">
         <button onClick={onVoltar} aria-label="Voltar" className="p-1">
           <ArrowLeft className="h-5 w-5" />
@@ -235,11 +235,27 @@ export function Conversas() {
 
       {aba === 'secretaria' ? (
         <>
-          {/* Mensagens que a secretaria mandou direto para o motorista */}
-          {lista.length > 0 && listaConversas}
-          <div className={lista.length > 0 ? '-mx-4' : '-mx-4 -mt-4'}>
-            <Mensagens />
-          </div>
+          <NovaConversaSecretaria
+            onAberta={async (id) => {
+              await refresh()
+              setAberta({
+                id, tipo: 'direta', situacao: 'humano', titulo: 'Secretaria', assunto: null,
+                rota_id: null, rota: null, ultima_em: new Date().toISOString(), ultima_msg: null,
+                aguardando: false, com_secretaria: true,
+              })
+            }}
+          />
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <Spinner />
+            </div>
+          ) : lista.length > 0 ? (
+            listaConversas
+          ) : (
+            <p className="py-8 text-center text-sm text-white/40">
+              Nenhuma conversa com a secretaria ainda.
+            </p>
+          )}
         </>
       ) : loading ? (
         <div className="flex justify-center py-12">
@@ -257,6 +273,79 @@ export function Conversas() {
       ) : (
         listaConversas
       )}
+    </div>
+  )
+}
+
+/** O motorista começa uma conversa com a secretaria (0035). */
+function NovaConversaSecretaria({ onAberta }: { onAberta: (id: string) => void }) {
+  const [aberto, setAberto] = useState(false)
+  const [assunto, setAssunto] = useState('')
+  const [texto, setTexto] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  if (!aberto) {
+    return (
+      <button
+        onClick={() => setAberto(true)}
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold-500 py-3 text-sm font-bold text-navy-900"
+      >
+        <Send className="h-4 w-4" />
+        Escrever para a secretaria
+      </button>
+    )
+  }
+
+  const enviar = async () => {
+    if (!texto.trim()) return
+    setBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('abrir_conversa_secretaria', {
+        p_assunto: assunto.trim() || null,
+        p_mensagem: texto.trim(),
+      })
+      if (error) throw new Error(erroMsg(error))
+      toast('Mensagem enviada para a secretaria')
+      setAssunto('')
+      setTexto('')
+      setAberto(false)
+      onAberta(data as string)
+    } catch (e) {
+      toast((e as Error).message, 'err')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="card space-y-3">
+      <p className="text-sm font-semibold">Nova conversa com a secretaria</p>
+      <input
+        className="input-dark"
+        placeholder="Assunto (ex.: Pneu furado)"
+        value={assunto}
+        onChange={(e) => setAssunto(e.target.value)}
+        maxLength={80}
+      />
+      <textarea
+        className="input-dark min-h-[96px] resize-none"
+        placeholder="Escreva a mensagem…"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+      />
+      <div className="flex gap-2">
+        <button onClick={() => setAberto(false)} className="flex-1 rounded-xl bg-white/5 py-3 text-sm font-semibold text-white/60">
+          Cancelar
+        </button>
+        <button
+          onClick={enviar}
+          disabled={busy || !texto.trim()}
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gold-500 py-3 text-sm font-bold text-navy-900 disabled:opacity-40"
+        >
+          {busy ? <Spinner className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+          Enviar
+        </button>
+      </div>
     </div>
   )
 }

@@ -12,7 +12,7 @@ const COR_STATUS: Record<string,{icon:typeof CheckCircle;cls:string;label:string
 }
 
 export function Documentos() {
-  const {docs,loading,upload}=useDocumentos()
+  const {docs,loading,upload,exigidos}=useDocumentos()
   const [show,setShow]=useState(false)
   const [tipo,setTipo]=useState<TipoDocMot>('cnh_frente')
   const [validade,setValidade]=useState('')
@@ -28,8 +28,7 @@ export function Documentos() {
     finally{setBusy(false)}
   }
 
-  const obrigatorios:TipoDocMot[]=['cnh_frente','cnh_verso','toxicologico','aso']
-  const faltando=obrigatorios.filter(t=>!docs.some(d=>d.tipo===t&&d.status!=='rejeitado'))
+  const faltando=exigidos.filter(t=>!docs.some(d=>d.tipo===t&&d.status!=='rejeitado'))
 
   const fmt=(d:string)=>{const dt=new Date(d);return dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})}
 

@@ -3,11 +3,12 @@ import { Bus, Check, ChevronDown, QrCode, RefreshCw, Search, Undo2, UserCheck, X
 import { useRotas, usePassageiros, confirmarPresenca, cancelarPresenca, hoje, type Pax, type Trecho } from '@/hooks/useMotorista'
 import { combina, prontuarioDoQR } from '@/lib/qr'
 import { LeitorQR } from '@/components/LeitorQR'
+import { SeletorRota } from '@/components/SeletorRota'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/components/Toast'
 
 export function CheckIn() {
-  const {rotas,loading:lr}=useRotas()
+  const {rotas,loading:lr,refresh:refreshRotas}=useRotas()
   const [sel,setSel]=useState<string|null>(null)
   const rota=rotas.find(r=>r.rota_id===sel)||rotas[0]||null
   const {pax,loading:lp,refresh,marcarLocal}=usePassageiros(rota?.rota_id||null)
@@ -74,12 +75,7 @@ export function CheckIn() {
   return <div className="px-4 pb-24 pt-4 space-y-4">
     {qr&&<LeitorQR onLer={lerQR} onFechar={()=>setQr(false)}/>}
 
-    {rotas.length>1&&<div className="relative">
-      <select aria-label="Rota" className="w-full appearance-none rounded-xl border border-white/10 bg-white/5 px-4 py-3 pr-10 text-sm font-medium text-white" value={sel||rota.rota_id} onChange={e=>setSel(e.target.value)}>
-        {rotas.map(r=><option key={r.rota_id} value={r.rota_id}>{r.codigo} — {r.nome}</option>)}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"/>
-    </div>}
+    <SeletorRota rotas={rotas} valor={sel||rota.rota_id} onMudar={setSel} onAssumida={async id=>{await refreshRotas();setSel(id)}}/>
 
     <div className="flex items-baseline justify-between">
       <h2 className="text-lg font-bold">Check-in de passageiros</h2>

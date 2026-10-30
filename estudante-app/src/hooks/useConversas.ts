@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { erroMsg, supabase } from '@/lib/supabase'
+import { sessaoGuardada } from '@/hooks/useAuth'
 import { aoSincronizar, comCache, executarOuEnfileirar } from '@/lib/offline'
 
 export type TipoConversa = 'direta' | 'grupo'
@@ -126,11 +127,11 @@ export function useMensagensConversa(conversaId: string | null) {
       setLoading(false)
       return
     }
-    // getSession le a sessao guardada no aparelho: funciona sem internet.
+    // Sem internet e com o token vencido, getSession volta vazio: vale a sessão guardada
     const {
       data: { session },
     } = await supabase.auth.getSession()
-    setMeuId(session?.user.id ?? null)
+    setMeuId(session?.user.id ?? sessaoGuardada()?.user.id ?? null)
 
     // Pela funcao, e nao por embed em `perfil`: a policy
     // perfil_select_proprio deixa o estudante ver apenas o proprio

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { sessaoGuardada } from '@/hooks/useAuth'
 import { supabase, erroMsg } from '@/lib/supabase'
 import { comCache, ehFalhaDeRede, gravarCache, guardarNaFila, lerCache } from '@/lib/offline'
 
@@ -23,7 +24,8 @@ export function hoje(){ const d=new Date(); return `${d.getFullYear()}-${String(
  * policies (0002_rls.sql) e no prefixo do storage.
  */
 export async function meuMotoristaId():Promise<string|null> {
-  const {data:{session}}=await supabase.auth.getSession(); const user=session?.user ?? null
+  // Sem internet e com o token vencido, o supabase responde sem sessão: vale a guardada
+  const {data:{session}}=await supabase.auth.getSession(); const user=session?.user ?? sessaoGuardada()?.user ?? null
   if(!user) return null
   const {data,error}=await supabase.from('motorista').select('id').eq('perfil_id',user.id).maybeSingle()
   // Sem internet, o ultimo id conhecido (guardado no SQLite do aparelho).
@@ -202,8 +204,12 @@ export const ROTULO_DOC: Record<TipoDocMot,string> = {
 
 export function useDocumentos() {
   const [docs,setDocs]=useState<DocMot[]>([]); const [loading,setLoading]=useState(true)
+  // Lista definida pela secretaria em Configurações → Documentos exigidos (0035)
+  const [exigidos,setExigidos]=useState<TipoDocMot[]>(['cnh_frente','cnh_verso','residencia','toxicologico'])
   const refresh=useCallback(async()=>{
     setLoading(true)
+    const {data:lista}=await comCache<TipoDocMot[]>('documentos_exigidos',()=>supabase.rpc('documentos_exigidos_motorista'))
+    if(lista) setExigidos(lista)
     const motoristaId=await meuMotoristaId()
     if(!motoristaId){setLoading(false);return}
     const {data}=await supabase.from('documento_motorista').select('id,tipo,nome_arquivo,storage_path,validade,status,observacao,criado_em').eq('motorista_id',motoristaId).order('criado_em',{ascending:false})
@@ -223,7 +229,7 @@ export function useDocumentos() {
     await refresh()
   }
 
-  return {docs,loading,refresh,upload}
+  return {docs,loading,refresh,upload,exigidos}
 }
 
 // ---- Histórico de viagens ----
@@ -342,7 +348,7 @@ export function useMensagensConversa(conversaId:string|null) {
   const [meuId,setMeuId]=useState<string|null>(null)
   const refresh=useCallback(async()=>{
     if(!conversaId){setMsgs([]);setLoading(false);return}
-    const {data:{session}}=await supabase.auth.getSession(); const user=session?.user ?? null; setMeuId(user?.id??null)
+    const {data:{session}}=await supabase.auth.getSession(); const user=session?.user ?? sessaoGuardada()?.user ?? null; setMeuId(user?.id??null)
     const {data,error}=await comCache<MsgConversa[]>(`conversa:${conversaId}`,()=>supabase.rpc('mensagens_da_conversa',{p_conversa_id:conversaId}))
     if(!error) setMsgs((data as MsgConversa[])||[])
     setLoading(false)
