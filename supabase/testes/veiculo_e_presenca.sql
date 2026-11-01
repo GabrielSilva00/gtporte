@@ -5,11 +5,17 @@
 -- Roda dentro de uma transacao desfeita no fim (ROLLBACK): pode ser
 -- executado no SQL Editor do Supabase sem deixar rastro.
 -- Cada verificacao imprime "OK ..." ou aborta com "FALHOU ...".
--- Requer as migrations ate 0028.
+-- Requer as migrations ate 0036.
 -- ---------------------------------------------------------------------
 begin;
 
 -- ---- Cenario (como dono do banco) ----------------------------------
+-- Desde a 0036 o tipo do perfil (admin, operador ou motorista) depende de
+-- autorizacao previa da secretaria; sem ela o acesso nasce estudante.
+insert into public.cadastro_autorizado (email, tipo) values
+  ('secretaria.veic@gtporte.local', 'admin'),
+  ('motorista.veic@gtporte.local', 'motorista');
+
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-a000-000000000102', 'secretaria.veic@gtporte.local', '{"nome":"Secretaria Teste","tipo":"admin"}'),
   ('00000000-0000-4000-a000-000000000103', 'motorista.veic@gtporte.local',  '{"nome":"Motorista Teste","tipo":"motorista"}');

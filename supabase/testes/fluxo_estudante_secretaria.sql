@@ -8,11 +8,17 @@
 -- papel da secretaria, que cada registro ficou visivel para ela.
 --
 -- Cada verificacao imprime "OK ..." ou aborta com "FALHOU ...".
--- Requer as migrations ate 0027.
+-- Requer as migrations ate 0036.
 -- ---------------------------------------------------------------------
 begin;
 
 -- ---- Cenario (como dono do banco) ----------------------------------
+-- Desde a 0036 o tipo do perfil (admin, operador ou motorista) depende de
+-- autorizacao previa da secretaria; sem ela o acesso nasce estudante.
+insert into public.cadastro_autorizado (email, tipo) values
+  ('secretaria.teste@gtporte.local', 'admin'),
+  ('motorista.teste@gtporte.local', 'motorista');
+
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-a000-000000000001', 'aluno.teste@gtporte.local',  '{"nome":"Aluno Teste","tipo":"estudante"}'),
   ('00000000-0000-4000-a000-000000000002', 'secretaria.teste@gtporte.local', '{"nome":"Secretaria Teste","tipo":"admin"}'),
@@ -128,7 +134,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000001
 do $$
 begin
   if public.minha_rota()->'rota' = 'null'::jsonb then raise exception 'FALHOU: rota nao liberada apos validacao'; end if;
-  if not exists (select 1 from public.notificacao where titulo like 'Resposta da secretaria%') then
+  if not exists (select 1 from public.notificacao where titulo like 'Resposta da secretaria%' or titulo like 'Mensagem da secretaria%') then
     raise exception 'FALHOU: estudante nao foi notificado da resposta'; end if;
   if not exists (select 1 from public.notificacao where titulo = 'Cadastro validado') then
     raise exception 'FALHOU: estudante nao foi notificado da validacao'; end if;

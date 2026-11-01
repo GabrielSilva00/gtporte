@@ -85,9 +85,9 @@ on conflict (codigo) do nothing;
 -- ---------------------------------------------------------------------
 -- Estudantes (RF01)
 -- ---------------------------------------------------------------------
-insert into public.estudante (nome, cpf, data_nascimento, telefone, email, curso,
+insert into public.estudante (nome, prontuario, cpf, data_nascimento, telefone, email, curso,
                               endereco, universidade_id, cidade_id, perfil_uso, status_documental)
-select v.nome, v.cpf, v.nasc::date, v.fone, v.email, v.curso, v.endereco,
+select v.nome, v.ra_legado, v.cpf, v.nasc::date, v.fone, v.email, v.curso, v.endereco,
        u.id, c.id, v.uso::perfil_uso, v.doc::status_documental
 from (values
   ('Marina Cavalcanti Rocha',   '20241834', '412.887.330-01', '2004-03-12', '(18) 99841-2210', 'marina.rocha@email.com',   'Direito',        'Rua Floriano Peixoto, 220',  'UNESP Araçatuba',     'Guararapes',  'ida_volta',    'aprovado'),
@@ -148,7 +148,7 @@ from (values
   ('20241733', '07:00', '17:30'),
   ('20241844', '07:30', '18:00')
 ) as v(ra, inicio, fim)
-join public.estudante e on e.ra = v.ra
+join public.estudante e on e.prontuario = v.ra
 cross join (values (1), (2), (3), (4), (5)) as d(dia)
 on conflict (estudante_id, dia_semana, hora_inicio) do nothing;
 
@@ -190,6 +190,6 @@ from (values
   ('20241102', 'R02', 4, 'Boa viagem, so o ar-condicionado que falhou.'),
   ('20239914', 'R01', 5, 'Sem atrasos durante todo o mes.')
 ) as v(ra, rota, nota, comentario)
-join public.estudante e on e.ra = v.ra
+join public.estudante e on e.prontuario = v.ra
 join public.rota r      on r.codigo = v.rota
 on conflict do nothing;
