@@ -156,7 +156,7 @@ def containers():
     for x, t, sub, c in caixas:
         s.caixa(x, 575, 204, 120, AZUL, t, sub, c, tam_titulo=15, fundo='#fff', borda=1.5)
     s.caixa(50, 720, 640, 112, VERDE, 'Banco de dados PostgreSQL',
-            '38 tabelas · 6 views · 73 funções de negócio · 23 gatilhos',
+            '39 tabelas · 6 views · 81 funções de negócio · 25 gatilhos',
             ['Row Level Security em todas as tabelas (94 políticas, mais 8 no Storage):', 'a permissão é decidida pelo banco, não pelo aplicativo.'],
             tam_titulo=15, fundo='#fff', borda=1.5)
     s.caixa(710, 720, 240, 112, LARANJA, 'Edge Function', '[Deno — enviar-push]',
@@ -185,9 +185,9 @@ def componentes_banco():
         s.caixa(48 + i * 230, 125, 214, 64, AZUL, t, None, [d], tam_titulo=14, fundo='#fff', borda=1.5, tam_corpo=12)
     s.seta([(500, 207), (500, 231)])
     s.caixa(30, 235, 940, 330, CINZA, None)
-    s.texto(48, 260, 'Dados — 38 tabelas por domínio', 17, 'bold', '#333', 'start')
+    s.texto(48, 260, 'Dados — 39 tabelas por domínio', 17, 'bold', '#333', 'start')
     grupos = [
-        ('Identidade e acesso', ['perfil', 'permissao_pagina', 'push_inscricao', 'organizacao (+2)', 'configuracao_sistema']),
+        ('Identidade e acesso', ['perfil', 'permissao_pagina', 'push_inscricao', 'organizacao (+2)', 'configuracao_sistema', 'cadastro_autorizado']),
         ('Cadastro e documentos', ['estudante', 'motorista (+2)', 'documento', 'documento_motorista', 'alteracao_cadastral',
                                    'alteracao_grade', 'universidade', 'cidade']),
         ('Operação', ['rota', 'veiculo', 'parada_rota', 'rota_universidade', 'grade_horaria', 'alocacao_estudante']),
@@ -227,7 +227,7 @@ def componentes_banco():
     s.caixa(350, 865, 300, 120, LARANJA, 'Edge Function enviar-push', '[Deno]',
             ['Webhook de INSERT em notificacao;', 'envia Web Push (VAPID) às', 'inscrições do destinatário'])
     s.caixa(670, 865, 300, 120, LARANJA, 'Migrations versionadas', '[supabase/migrations]',
-            ['28 arquivos SQL com tabelas,', 'políticas, funções e gatilhos;', 'testes SQL em supabase/testes'])
+            ['36 arquivos SQL com tabelas,', 'políticas, funções e gatilhos;', 'testes SQL em supabase/testes'])
     s.salvar('15-componentes-backend.svg')
 
 
@@ -248,15 +248,15 @@ def componentes_apps():
                             'Feedback, Perfil, Completar', 'cadastro, Login, Instalar']),
             ('Hooks', ['useEstudante, useRotasSemana,', 'useConversas, useComunicados,', 'useGrade, useAlteracoes,',
                        'useAcesso, useNotificacoes,', 'useFilaOffline']),
-            ('Bibliotecas', ['offline (SQLite sql.js: cache', 'e fila), cpf, push, instalacao,', 'TelaCarregamento (Three.js)']),
-            ('Service worker', ['Precache do app e do SQLite', '(wasm); API em NetworkFirst', '(5 min); push-sw.js']),
+            ('Bibliotecas', ['offline (SQLite sql.js: cache', 'e fila), sessaoOffline (abre', 'sem internet), cpf, push']),
+            ('Service worker', ['Precache do app, das fontes', 'e do SQLite (wasm);', 'push-sw.js']),
         ]),
         ('App do Motorista (PWA)', VERDE, [
             ('Telas (10)', ['Viagem (GPS, situação), Check-in,', 'Avisos, Mensagens, Conversas,', 'Histórico, Documentos, Perfil,',
                             'Login, Instalar']),
             ('Hooks', ['useMotorista (rotas, passageiros,', 'avisos, conversas, histórico,', 'mapa), useAuth, useFilaOffline']),
-            ('Bibliotecas', ['offline (SQLite sql.js: cache', 'e fila de check-ins), qr (jsQR),', 'instalacao, supabase']),
-            ('Service worker', ['Precache do app e do SQLite', '(wasm); API em NetworkFirst', '(5 min)']),
+            ('Bibliotecas', ['offline (SQLite sql.js: cache', 'e fila de check-ins), qr (jsQR),', 'sessaoOffline, supabase']),
+            ('Service worker', ['Precache do app, das fontes', 'e do SQLite (wasm)']),
         ]),
     ]
     alturas = [sum(34 + len(l) * 16.5 + 12 for _, l in b) for _, _, b in cols]
@@ -331,7 +331,7 @@ def implantacao():
     s.texto(585, 170, 'API Gateway (HTTPS e WSS)', 12.5, 'bold', '#1F4E79')
     for i, (n, d) in enumerate([('PostgREST', 'API REST'), ('GoTrue', 'autenticação'), ('Realtime', 'WebSocket'), ('Storage', 'arquivos')]):
         artefato(s, 448 + (i % 2) * 142, 184 + (i // 2) * 66, 132, 56, n, d)
-    artefato(s, 470, 340, 230, 90, 'PostgreSQL', '38 tabelas, RLS, funções', banco=True)
+    artefato(s, 470, 340, 230, 90, 'PostgreSQL', '39 tabelas, RLS, funções', banco=True)
     s.add('<rect x="436" y="450" width="298" height="104" rx="6" fill="#fff" stroke="#9C5700" stroke-width="1.3"/>')
     s.texto(585, 470, 'Edge Runtime (Deno)', 12.5, 'bold', '#9C5700')
     artefato(s, 490, 482, 190, 56, 'enviar-push', 'Edge Function')

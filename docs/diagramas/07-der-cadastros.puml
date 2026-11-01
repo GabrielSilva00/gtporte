@@ -39,11 +39,11 @@ entity estudante {
   * cpf : text
   curso : text
   * perfil_uso : perfil_uso
+  * situacao : text
   * status_documental : status_documental
   periodo_tipo : periodo_tipo
   periodo_numero : smallint
-  * ativo : boolean
-  <i>… mais 8 colunas</i>
+  <i>… mais 9 colunas</i>
 }
 entity motorista {
   * <b>id</b> : uuid <<PK>>
@@ -183,6 +183,13 @@ entity configuracao_sistema {
   descricao : text
   <i>… mais 1 colunas</i>
 }
+entity cadastro_autorizado {
+  * <b>email</b> : text <<PK>>
+  --
+  criado_por : uuid <<FK>>
+  * tipo : tipo_perfil
+  * expira_em : timestamptz
+}
 
 universidade }o--|| cidade
 estudante |o--o| perfil
@@ -208,4 +215,5 @@ alteracao_cadastral }o--|| estudante
 alteracao_cadastral }o--o| perfil
 alteracao_grade }o--|| estudante
 alteracao_grade }o--o| perfil
+cadastro_autorizado }o--o| perfil
 @enduml

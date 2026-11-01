@@ -24,6 +24,7 @@ rectangle "GTPORTE — App do Estudante (PWA)" {
   usecase "UC15 Ler comunicados" as UC15
   usecase "UC16 Consultar histórico\nde utilização" as UC16
   usecase "UC17 Enviar feedback\nou solicitação" as UC17
+  usecase "UC44 Recuperar a senha\n(esqueci minha senha)" as UC44
 }
 
 E --> UC01
@@ -41,6 +42,7 @@ E --> UC14
 E --> UC15
 E --> UC16
 E --> UC17
+E --> UC44
 
 
 UC03 ..> UC04 : <<include>>
@@ -53,5 +55,6 @@ legend bottom left
 • RN04/RN05: ida e volta são independentes; a volta sem ida
    exige 2 h de antecedência (parâmetro rn05_antecedencia_horas).
 • Funções liberadas só após a aprovação dos documentos (RN01).
+• Sem internet, abre com os últimos dados salvos no aparelho (RNF05).
 endlegend
 @enduml

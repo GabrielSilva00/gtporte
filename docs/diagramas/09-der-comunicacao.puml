@@ -18,6 +18,7 @@ entity conversa {
   rota_id : uuid <<FK>>
   estudante_id : uuid <<FK>>
   motivo_id : uuid <<FK>>
+  motorista_id : uuid <<FK>>
   * tipo : conversa_tipo
   destino : conversa_destino
   * situacao : conversa_situacao
@@ -112,6 +113,9 @@ entity log_administrativo {
 entity estudante <<ref>> {
   * <b>id</b> : uuid <<PK>>
 }
+entity motorista <<ref>> {
+  * <b>id</b> : uuid <<PK>>
+}
 entity perfil <<ref>> {
   * <b>id</b> : uuid <<PK>>
 }
@@ -138,4 +142,5 @@ conversa_mensagem }o--o| perfil
 conversa }o--o| motivo_conversa
 notificacao }o--|| perfil
 push_inscricao }o--|| perfil
+conversa }o--o| motorista
 @enduml

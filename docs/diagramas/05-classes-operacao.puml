@@ -14,6 +14,7 @@ class Motorista {
   atualizarSituacaoRota(rota, situacao)
   enviarPosicao(lat, lng)
   publicarAviso(rota, mensagem)
+  assumirRota(rota, motivo)
 }
 class Universidade
 class Veiculo {
@@ -34,6 +35,7 @@ class Rota {
   universidadesAtendidas(): lista
 }
 class ParadaRota {
+  trecho: ida | volta
   ordem: inteiro
   nome: texto
   latitude, longitude: real

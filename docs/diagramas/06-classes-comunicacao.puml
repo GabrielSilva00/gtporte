@@ -8,6 +8,7 @@ skinparam ranksep 55
 
 class Perfil
 class Estudante
+class Motorista
 class Rota
 class AlocacaoEstudante
 class Universidade
@@ -97,6 +98,7 @@ Estudante "1" -right- "0..*" AlocacaoEstudante
 
 Conversa "1" *-down- "1..*" ConversaMensagem
 Conversa "0..*" -up- "0..1" Estudante
+Conversa "0..*" -up- "0..1" Motorista : conversa direta >
 Conversa "0..*" -up- "0..1" Rota : grupo da >
 Conversa "0..*" -right- "0..1" MotivoConversa
 ConversaMensagem "0..*" -down- "0..1" Perfil : autor >

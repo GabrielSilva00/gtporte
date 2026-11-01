@@ -41,6 +41,7 @@ entity parada_rota {
   --
   * rota_id : uuid <<FK>>
   universidade_id : uuid <<FK>>
+  * trecho : text
   * ordem : smallint
   * nome : text
   latitude : float8

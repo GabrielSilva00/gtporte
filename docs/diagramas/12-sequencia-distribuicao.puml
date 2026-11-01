@@ -15,10 +15,10 @@ Op -> Painel : "Executar distribuição automática"
 Painel -> API : rpc executar_distribuicao()
 API -> DB : executa com o JWT do operador
 DB -> DB : eh_staff()? senão, recusa
-DB -> DB : apaga só as alocações automáticas;\nas manuais permanecem
-loop para cada estudante aprovado (RN01) e cada dia com aula
-  DB -> DB : busca rotas que atendem a universidade\ne cujo horário é compatível com a grade (RN02)
-  DB -> DB : escolhe a partida mais próxima do\ninício das aulas (menor espera)
+DB -> DB : apaga as alocações automáticas; das manuais,\nsó a rota escolhida pela secretaria permanece
+loop para cada estudante com situação "ativo" (RN01) e cada dia com aula
+  DB -> DB : rotas da cidade e da universidade do estudante,\ncompatíveis com o horário daquele dia e o perfil de uso (RN02)
+  DB -> DB : entre as que têm vaga, a de menor espera somada:\n(início das aulas − partida) + (retorno − fim das aulas)
   alt há vaga naquele dia (RN03)
     DB -> DB : insere alocacao_estudante\n(situacao = alocado, origem = automatica)
   else rota lotada
@@ -32,8 +32,8 @@ DB --> API : resumo (alocados, fila, sem rota, duração em ms)
 API --> Painel : JSON do resumo
 Painel --> Op : mostra o resultado e a ocupação por rota
 opt ajuste manual
-  Op -> Painel : escolhe outra rota para o estudante
-  Painel -> API : rpc mover_alocacao_manual(estudante, rota_destino)
+  Op -> Painel : vê a grade do estudante e escolhe a rota de cada dia (uma ou mais)
+  Painel -> API : rpc definir_rotas_estudante(estudante, rotas por dia)
   API -> DB : grava origem = manual
 end
 @enduml

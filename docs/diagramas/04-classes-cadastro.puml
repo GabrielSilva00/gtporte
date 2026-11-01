@@ -15,6 +15,7 @@ class Perfil {
   --
   entrar()
   minhasPaginas(): lista
+  redefinirSenha(novaSenha)
 }
 class PermissaoPagina {
   pagina: texto
@@ -25,10 +26,12 @@ class Estudante {
   curso: texto
   periodo: texto
   perfilUso: PerfilUso
+  situacao: SituacaoEstudante
   statusDocumental: StatusDocumental
   --
   enviarDocumento(tipo, arquivo)
   solicitarAlteracaoCadastral(campo, valor)
+  vincularAcesso(perfil)
 }
 class Motorista {
   cnh: texto
@@ -66,8 +69,8 @@ class Documento {
   rejeitar(motivo)
 }
 class DocumentoMotorista {
-  tipo: cnh | aso | toxicologico
-       | certificado | outro
+  tipo: definido em Configurações
+       (documentos exigidos)
   validade: data
   status: StatusDocumental
   --
@@ -85,6 +88,16 @@ enum PerfilUso {
   somente_ida
   somente_volta
 }
+enum SituacaoEstudante {
+  ativo
+  pendente
+  inativo
+}
+class CadastroAutorizado {
+  email: texto
+  tipo: TipoPerfil
+  expiraEm: data/hora
+}
 enum StatusDocumental {
   pendente
   aprovado
@@ -100,6 +113,8 @@ Estudante "1" *-down- "0..*" Documento
 Estudante "1" *-down- "0..*" GradeHoraria
 Motorista "1" *-down- "0..*" DocumentoMotorista
 TipoPerfil -[hidden]down- PerfilUso
-PerfilUso -[hidden]down- StatusDocumental
+PerfilUso -[hidden]down- SituacaoEstudante
+SituacaoEstudante -[hidden]down- StatusDocumental
+CadastroAutorizado ..> Perfil : autoriza o tipo de >
 PermissaoPagina -[hidden]right- TipoPerfil
 @enduml

@@ -23,7 +23,8 @@ GRUPOS={
  '07-der-cadastros': ('DER — pessoas, acesso e cadastros',
    ['perfil','permissao_pagina','estudante','motorista','documento','documento_motorista','motorista_curso',
     'motorista_contato_emergencia','universidade','cidade','grade_horaria','alteracao_cadastral','alteracao_grade',
-    'organizacao','organizacao_universidade','organizacao_abrangencia','configuracao_sistema'], 8),
+    'organizacao','organizacao_universidade','organizacao_abrangencia','configuracao_sistema',
+    'cadastro_autorizado'], 8),
  '08-der-operacao': ('DER — rotas, alocação e presença',
    ['rota','veiculo','parada_rota','rota_universidade','alocacao_estudante','presenca','localizacao_rota',
     'passagem_universidade','solicitacao_volta','troca_rota','feedback'], 12),
@@ -33,15 +34,15 @@ GRUPOS={
 }
 IGNORAR={'criado_em','atualizado_em'}
 ESCOLHA={
- 'perfil':'nome email login tipo ativo','estudante':'nome prontuario cpf curso perfil_uso status_documental periodo_tipo periodo_numero ativo',
+ 'perfil':'nome email login tipo ativo','estudante':'nome prontuario cpf curso perfil_uso situacao status_documental periodo_tipo periodo_numero',
  'motorista':'nome cpf cnh categoria_cnh validade_cnh vinculo situacao status_documental','documento':'tipo storage_path status observacao revisado_em',
  'documento_motorista':'tipo storage_path validade status','motorista_curso':'tipo descricao validade','motorista_contato_emergencia':'nome parentesco telefone',
  'universidade':'nome latitude longitude raio_aviso_m ativa','cidade':'nome uf','grade_horaria':'dia_semana hora_inicio hora_fim',
  'alteracao_cadastral':'campo valor_anterior valor_novo status','alteracao_grade':'grade status',
  'organizacao':'razao_social cnpj contrato_numero periodo_letivo_inicio periodo_letivo_fim','organizacao_universidade':'convenio vigencia_inicio vigencia_fim',
- 'organizacao_abrangencia':'observacao','configuracao_sistema':'valor descricao',
+ 'organizacao_abrangencia':'observacao','configuracao_sistema':'valor descricao','cadastro_autorizado':'tipo expira_em',
  'rota':'codigo nome horario_partida horario_retorno status situacao_operacional','veiculo':'placa modelo capacidade_maxima status',
- 'parada_rota':'ordem nome latitude longitude minutos_partida','alocacao_estudante':'dia_semana situacao origem ativa',
+ 'parada_rota':'trecho ordem nome latitude longitude minutos_partida','alocacao_estudante':'dia_semana situacao origem ativa',
  'presenca':'data confirmou_ida hora_ida confirmou_volta hora_volta cancelou_ida cancelou_volta motivo_tipo_ida motivo_tipo_volta',
  'localizacao_rota':'latitude longitude registrado_em','passagem_universidade':'data trecho entrou_em saiu_em avisou_a_caminho',
  'solicitacao_volta':'data justificativa status','troca_rota':'data trecho status','feedback':'nota comentario',

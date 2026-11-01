@@ -20,6 +20,9 @@ rectangle "GTPORTE — App do Motorista (PWA)" {
   usecase "UC24 Conversar com os alunos\ne com o grupo da rota" as UC24
   usecase "UC25 Enviar documentos\n(CNH, exames, certificados)" as UC25
   usecase "UC26 Consultar histórico\nde viagens" as UC26
+  usecase "UC45 Assumir outra rota\n(confirma login e motivo)" as UC45
+  usecase "UC46 Conversar com\na secretaria" as UC46
+  usecase "UC47 Recuperar a senha\n(esqueci minha senha)" as UC47
 }
 
 M --> UC01
@@ -32,6 +35,9 @@ M --> UC23
 M --> UC24
 M --> UC25
 M --> UC26
+M --> UC45
+M --> UC46
+M --> UC47
 M --> UC18
 UC18 <-- G
 UC20 <.. UC20b : <<extend>>
