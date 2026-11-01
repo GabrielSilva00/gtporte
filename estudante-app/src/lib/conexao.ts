@@ -1,3 +1,5 @@
+import { estaSemConexao } from './sessaoOffline'
+
 /**
  * Estado de conectividade do app (RF: o aluno precisa saber se o que ve na
  * tela esta atualizado). Guarda duas coisas:
@@ -14,7 +16,7 @@ export type EstadoConexao = {
 }
 
 const estado: EstadoConexao = {
-  online: typeof navigator === 'undefined' ? true : navigator.onLine,
+  online: typeof navigator === 'undefined' ? true : !estaSemConexao(),
   pendentes: 0,
   ultimaSync: null,
   falhou: false,
@@ -53,8 +55,9 @@ export function marcarFim(ok: boolean) {
 
 if (typeof window !== 'undefined') {
   const atualizarRede = () => {
-    estado.online = navigator.onLine
-    if (!navigator.onLine) estado.pendentes = 0
+    // Também conta a rede que existe mas não responde (ver lib/sessaoOffline.ts)
+    estado.online = !estaSemConexao()
+    if (!estado.online) estado.pendentes = 0
     commit()
   }
   window.addEventListener('online', atualizarRede)

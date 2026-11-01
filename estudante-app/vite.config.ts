@@ -49,6 +49,8 @@ export default defineConfig({
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api',
+              // Rede que não responde: usa a cópia guardada depois de 5 s
+              networkTimeoutSeconds: 5,
               expiration: { maxEntries: 100, maxAgeSeconds: 300 },
             },
           },

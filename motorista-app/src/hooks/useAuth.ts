@@ -53,11 +53,44 @@ function sessaoParaUsar(evento: AuthChangeEvent | 'INICIO', s: Session | null): 
 /** Chegou pelo link do e-mail de redefinição? (antes do supabase limpar o endereço) */
 const VEIO_DA_RECUPERACAO = typeof window !== 'undefined' && window.location.hash.includes('type=recovery')
 
+/**
+ * Perfil guardado no aparelho junto com a sessão: o app abre na hora com o
+ * que já tinha, sem esperar resposta do servidor (que pode nem vir, no meio
+ * da estrada). Com rede, o perfil é conferido e atualizado em seguida.
+ */
+const PERFIL_LOCAL = 'gtporte:perfil'
+
+function lerPerfilLocal(uid: string): Perfil | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(PERFIL_LOCAL) || 'null') as { uid: string; perfil: Perfil } | null
+    return v?.uid === uid ? v.perfil : null
+  } catch {
+    return null
+  }
+}
+
+function gravarPerfilLocal(uid: string, perfil: Perfil | null) {
+  try {
+    if (perfil) localStorage.setItem(PERFIL_LOCAL, JSON.stringify({ uid, perfil }))
+    else localStorage.removeItem(PERFIL_LOCAL)
+  } catch {
+    /* sem localStorage: segue sem atalho */
+  }
+}
+
+/** O que dá para mostrar já na abertura, só com o que está no aparelho. */
+function abertura(): { sessao: Session | null; perfil: Perfil | null } {
+  const sessao = sessaoGuardada()
+  const perfil = sessao ? lerPerfilLocal(sessao.user.id) : null
+  return perfil ? { sessao, perfil } : { sessao: null, perfil: null }
+}
+
 export function useAuth() {
-  const [session, setSession] = useState<Session|null>(null)
+  const [inicio] = useState(abertura)
+  const [session, setSession] = useState<Session|null>(inicio.sessao)
   const [recuperando, setRecuperando] = useState(VEIO_DA_RECUPERACAO)
-  const [perfil, setPerfil] = useState<Perfil|null>(null)
-  const [loading, setLoading] = useState(true)
+  const [perfil, setPerfil] = useState<Perfil|null>(inicio.perfil)
+  const [loading, setLoading] = useState(!inicio.perfil)
 
   useEffect(() => {
     supabase.auth.getSession().then(({data}) => { const s=sessaoParaUsar('INICIO',data.session); setSession(s); if(s) fetchPerfil(s.user.id); else setLoading(false) })
@@ -67,8 +100,11 @@ export function useAuth() {
 
   async function fetchPerfil(uid:string) {
     // Sem internet vale o perfil guardado no aparelho na última vez
-    const {data} = await comCache<Perfil|null>(`perfil:${uid}`, () => supabase.from('perfil').select('id,nome,tipo,login').eq('id',uid).maybeSingle())
-    setPerfil(data); setLoading(false)
+    const {data, offline} = await comCache<Perfil|null>(`perfil:${uid}`, () => supabase.from('perfil').select('id,nome,tipo,login').eq('id',uid).maybeSingle())
+    // Sem rede e sem nada no cache, mantém o perfil com que o app abriu
+    if (data) { setPerfil(data); gravarPerfilLocal(uid, data) }
+    else if (!offline) { setPerfil(null); gravarPerfilLocal(uid, null) }
+    setLoading(false)
   }
 
   async function login(id:string, senha:string) {
@@ -100,6 +136,7 @@ export function useAuth() {
     // Sem internet o logout no servidor falha; apaga ao menos a sessão do aparelho
     const {error} = await supabase.auth.signOut()
     if (error) await supabase.auth.signOut({ scope: 'local' })
+    gravarPerfilLocal('', null)
     setPerfil(null); setSession(null)
   }
 

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { marcarFim, marcarInicio } from './conexao'
-import { prepararSessaoOffline, renovarQuandoVoltar, semEsperaOffline } from './sessaoOffline'
+import { fetchResiliente, iniciarConexao, prepararSessaoOffline } from './sessaoOffline'
 
 const url = import.meta.env.VITE_SUPABASE_URL || ''
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
@@ -26,10 +26,10 @@ prepararSessaoOffline()
 
 export const supabase = createClient(url || 'http://localhost:54321', key || 'anon', {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-  global: { fetch: semEsperaOffline(fetchInstrumentado) },
+  global: { fetch: fetchResiliente(fetchInstrumentado) },
 })
 
-renovarQuandoVoltar(supabase)
+iniciarConexao(supabase, url || 'http://localhost:54321', key || 'anon')
 
 /**
  * Traduz o erro do banco para algo acionavel. Violacao de unique (23505)

@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react'
 import { CloudOff, UploadCloud } from 'lucide-react'
 import { useFilaOffline } from '@/hooks/useFilaOffline'
 import { aoSincronizar } from '@/lib/offline'
+import { estaSemConexao } from '@/lib/sessaoOffline'
 import { toast } from '@/components/Toast'
 
 /** Faixa no topo: sem internet, ou com ações guardadas no aparelho esperando envio. */
 export function BarraOffline() {
   const pendentes = useFilaOffline()
-  const [online, setOnline] = useState(navigator.onLine)
+  // Também conta a rede que existe mas não responde (ver lib/sessaoOffline.ts)
+  const [online, setOnline] = useState(!estaSemConexao())
 
   useEffect(() => {
-    const on = () => setOnline(true)
+    const on = () => setOnline(!estaSemConexao())
     const off = () => setOnline(false)
     window.addEventListener('online', on)
     window.addEventListener('offline', off)

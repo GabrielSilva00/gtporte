@@ -1,6 +1,7 @@
 import initSqlJs, { type Database } from 'sql.js'
 import urlWasm from 'sql.js/dist/sql-wasm.wasm?url'
 import { erroMsg, supabase } from '@/lib/supabase'
+import { estaSemConexao } from '@/lib/sessaoOffline'
 
 /**
  * Banco local do aparelho (SQLite) para o app funcionar sem internet.
@@ -94,7 +95,7 @@ export function bancoLocal(): Promise<Database> {
 
 /** Erro de rede (sem internet, DNS, timeout) — e não recusa do servidor. */
 export function ehFalhaDeRede(erro: unknown): boolean {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return true
+  if (estaSemConexao()) return true
   const msg = (erro as { message?: string } | null)?.message ?? String(erro ?? '')
   return /failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(msg)
 }
@@ -199,7 +200,7 @@ export async function executarOuEnfileirar(
   args: Record<string, unknown>,
   descricao: string,
 ): Promise<'enviado' | 'na-fila'> {
-  if (navigator.onLine) {
+  if (!estaSemConexao()) {
     try {
       const { error } = await supabase.rpc(rpc, args)
       if (!error) return 'enviado'
@@ -263,7 +264,7 @@ export function aoSincronizar(ouvinte: OuvinteSincronia): () => void {
 }
 
 async function tentarEnviar() {
-  if (!navigator.onLine) return
+  if (estaSemConexao()) return
   if ((await contarPendentes()) === 0) return
   const r = await sincronizar()
   if (r.enviados || r.recusados.length) ouvintesSincronia.forEach((o) => o(r))
