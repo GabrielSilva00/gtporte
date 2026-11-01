@@ -43,18 +43,9 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Recebe o Web Push (public/push-sw.js).
         importScripts: ['push-sw.js'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api',
-              // Rede que não responde: usa a cópia guardada depois de 5 s
-              networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 100, maxAgeSeconds: 300 },
-            },
-          },
-        ],
+        // Sem cache da API no service worker: ele devolvia cópias de até 5 min
+        // como se fossem novas (rede lenta) e o app mostrava dados velhos. A
+        // cópia para usar sem internet fica em lib/sessaoOffline.ts.
       },
     }),
   ],

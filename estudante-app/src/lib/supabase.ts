@@ -29,7 +29,7 @@ export const supabase = createClient(url || 'http://localhost:54321', key || 'an
   global: { fetch: fetchResiliente(fetchInstrumentado) },
 })
 
-iniciarConexao(supabase, url || 'http://localhost:54321', key || 'anon')
+iniciarConexao(supabase, url || 'http://localhost:54321')
 
 /**
  * Traduz o erro do banco para algo acionavel. Violacao de unique (23505)

@@ -33,9 +33,11 @@ export function useAcesso(estudanteId: string | null) {
       setLoading(false)
       return
     }
-    const { data } = await supabase.rpc('minha_situacao_acesso')
+    const { data, error } = await supabase.rpc('minha_situacao_acesso')
     const linha = Array.isArray(data) ? data[0] : data
-    setSituacao((linha as SituacaoAcesso) ?? INICIAL)
+    // Falhou (sem internet e sem cópia no aparelho): mantém o que já se
+    // sabia em vez de mostrar "nenhum documento enviado" e bloquear as abas.
+    if (!error) setSituacao((linha as SituacaoAcesso) ?? INICIAL)
     setLoading(false)
   }, [estudanteId])
 

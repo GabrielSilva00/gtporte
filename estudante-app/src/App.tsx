@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Lock, Menu } from 'lucide-react'
+import { useRecarregarAoVoltar } from '@/hooks/useRecarregarAoVoltar'
 import { useAuth } from '@/hooks/useAuth'
 import { useAcesso } from '@/hooks/useAcesso'
 import { TITULO_SECAO, type Tab } from '@/lib/navegacao'
@@ -52,11 +53,16 @@ function AguardandoValidacao({ documentos, onIr }: { documentos: number; onIr: (
 
 function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) => void }) {
   const { perfil, estudanteId, logout, recarregar } = useAuth()
-  const { situacao, loading: carregandoAcesso } = useAcesso(estudanteId)
+  const { situacao, loading: carregandoAcesso, refresh: recarregarAcesso } = useAcesso(estudanteId)
   const [tab, setTab] = useState<Tab>('inicio')
   const [menu, setMenu] = useState(false)
   // dentro da aba Rota: lista da semana ou detalhe do dia
   const [rotaAberta, setRotaAberta] = useState(false)
+  // Internet de volta: as telas montam de novo e trazem os dados atualizados
+  const geracao = useRecarregarAoVoltar()
+  useEffect(() => {
+    if (geracao > 0) void recarregarAcesso()
+  }, [geracao, recarregarAcesso])
 
   const carregando = !perfil || (!!estudanteId && carregandoAcesso)
   useEffect(() => onCarregando(carregando), [carregando, onCarregando])
@@ -126,7 +132,7 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
       {bloqueada ? (
         <AguardandoValidacao documentos={situacao.documentos_enviados} onIr={setTab} />
       ) : (
-        <>
+        <div key={geracao} className="contents">
           {tab === 'inicio' && (
             <Inicio
               estudanteId={estudanteId}
@@ -141,7 +147,7 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
           {tab === 'historico' && <Historico estudanteId={estudanteId} />}
           {tab === 'feedback' && <Conversas validado={validado} />}
           {tab === 'perfil' && <Perfil perfil={perfil} estudanteId={estudanteId} onLogout={logout} />}
-        </>
+        </div>
       )}
     </div>
   )

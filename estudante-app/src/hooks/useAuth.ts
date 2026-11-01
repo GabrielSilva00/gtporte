@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { comCache } from '@/lib/offline'
+import { limparDadosGuardados } from '@/lib/sessaoOffline'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 
 export interface Perfil { id:string; nome:string; tipo:string; login:string|null; email?:string|null; telefone?:string|null }
@@ -145,6 +146,7 @@ export function useAuth() {
     const {error}=await supabase.auth.signOut()
     if(error)await supabase.auth.signOut({scope:'local'})
     gravarPerfilLocal(null)
+    await limparDadosGuardados()
     setPerfil(null);setSession(null);setEstudanteId(null)
   }
   const recarregar=async()=>{const{data}=await supabase.auth.getSession();if(data.session?.user)await fetchPerfil(data.session.user.id)}

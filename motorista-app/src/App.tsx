@@ -14,6 +14,7 @@ import { Perfil } from '@/pages/Perfil'
 import { Instalar } from '@/pages/Instalar'
 import { BarraOffline } from '@/components/BarraOffline'
 import { SinoNotificacoes } from '@/components/SinoNotificacoes'
+import { useRecarregarAoVoltar } from '@/hooks/useRecarregarAoVoltar'
 import emblema from '@/assets/logo/emblema-escuro.svg'
 
 function Aviso({titulo,texto,acao}:{titulo:string;texto:string;acao?:{label:string;onClick:()=>void}}) {
@@ -27,6 +28,8 @@ function Aviso({titulo,texto,acao}:{titulo:string;texto:string;acao?:{label:stri
 
 function AppAutenticado({perfil,logout}:{perfil:TipoPerfil;logout:()=>void}) {
   const [tab, setTab] = useState<Tab>('viagem')
+  // Internet de volta: as telas montam de novo e trazem os dados atualizados
+  const geracao = useRecarregarAoVoltar()
 
   return (
     <div className="mx-auto min-h-screen max-w-lg">
@@ -42,11 +45,13 @@ function AppAutenticado({perfil,logout}:{perfil:TipoPerfil;logout:()=>void}) {
         </span>
         <SinoNotificacoes onIr={setTab} />
       </header>
-      {tab === 'viagem' && <Viagem onIrParaCheckIn={()=>setTab('checkin')} />}
-      {tab === 'checkin' && <CheckIn />}
-      {tab === 'avisos' && <Avisos />}
-      {tab === 'mensagens' && <Conversas />}
-      {tab === 'perfil' && <Perfil perfil={perfil} onLogout={logout} />}
+      <div key={geracao} className="contents">
+        {tab === 'viagem' && <Viagem onIrParaCheckIn={()=>setTab('checkin')} />}
+        {tab === 'checkin' && <CheckIn />}
+        {tab === 'avisos' && <Avisos />}
+        {tab === 'mensagens' && <Conversas />}
+        {tab === 'perfil' && <Perfil perfil={perfil} onLogout={logout} />}
+      </div>
       <BottomNav active={tab} onChange={setTab} />
     </div>
   )
