@@ -14,6 +14,7 @@ import {
   ROTULO_DOCUMENTO,
   ROTULO_DOCUMENTO_MOTORISTA,
   SIGLA_DOCUMENTO,
+  TIPOS_DOCUMENTO,
   SIGLA_DOCUMENTO_MOTORISTA,
   type Documento,
   type DocumentoMotorista,
@@ -58,7 +59,10 @@ interface TitularComDocs {
   detalhe: string
   status_documental: StatusDocumental
   documentos: DocNormalizado[]
-  ultimoEnvio: string
+  /** Último envio; nulo quando ainda não mandou nada. */
+  ultimoEnvio: string | null
+  /** Documentos exigidos que ainda não foram enviados. */
+  faltando: { tipo: string; rotulo: string; sigla: string }[]
 }
 
 const CORES_SIGLA: Record<StatusDocumental, { bg: string; fg: string }> = {
@@ -98,8 +102,10 @@ export default function Documentos() {
         .order('nome')
       if (err) throw err
 
+      // Todo estudante que ainda usa o sistema entra na fila, inclusive quem
+      // não mandou nada: "pendente" é o que falta enviar ou foi recusado.
       return (data as unknown as (Estudante & { documento: Documento[] })[])
-        .filter((e) => e.documento.length > 0)
+        .filter((e) => (e.situacao ?? (e.ativo ? 'ativo' : 'inativo')) !== 'inativo')
         .map<TitularComDocs>((e) => ({
           id: e.id,
           nome: e.nome,
@@ -110,6 +116,11 @@ export default function Documentos() {
           status_documental: e.status_documental,
           documentos: normalizarEstudante(e.documento),
           ultimoEnvio: ultimoEnvioDe(e.documento),
+          faltando: TIPOS_DOCUMENTO.filter((t) => !e.documento.some((d) => d.tipo === t)).map((t) => ({
+            tipo: t,
+            rotulo: ROTULO_DOCUMENTO[t],
+            sigla: SIGLA_DOCUMENTO[t],
+          })),
         }))
     },
   })
@@ -118,14 +129,16 @@ export default function Documentos() {
     queryKey: ['fila-documentos-motorista'],
     enabled: titular === 'motorista',
     queryFn: async () => {
-      const { data, error: err } = await supabase
-        .from('motorista')
-        .select('*, documento_motorista (*)')
-        .order('nome')
+      const [{ data, error: err }, { data: exigidos }] = await Promise.all([
+        supabase.from('motorista').select('*, documento_motorista (*)').order('nome'),
+        // Lista escolhida em Configurações → Documentos exigidos (0035)
+        supabase.rpc('documentos_exigidos_motorista'),
+      ])
       if (err) throw err
+      const tiposExigidos = ((exigidos as string[] | null) ?? []) as TipoDocumentoMotorista[]
 
       return (data as unknown as (Motorista & { documento_motorista: DocumentoMotorista[] })[])
-        .filter((m) => m.documento_motorista.length > 0)
+        .filter((m) => (m.situacao ?? 'ativo') !== 'inativo')
         .map<TitularComDocs>((m) => ({
           id: m.id,
           nome: m.nome,
@@ -140,6 +153,13 @@ export default function Documentos() {
           status_documental: m.status_documental ?? 'pendente',
           documentos: normalizarMotorista(m.documento_motorista),
           ultimoEnvio: ultimoEnvioDe(m.documento_motorista),
+          faltando: tiposExigidos
+            .filter((t) => !m.documento_motorista.some((d) => d.tipo === t))
+            .map((t) => ({
+              tipo: t,
+              rotulo: ROTULO_DOCUMENTO_MOTORISTA[t] ?? t,
+              sigla: SIGLA_DOCUMENTO_MOTORISTA[t] ?? t,
+            })),
         }))
     },
   })
@@ -315,12 +335,8 @@ export default function Documentos() {
 
       {fila && fila.length === 0 && (
         <Vazio
-          titulo="Nenhum documento enviado"
-          descricao={
-            titular === 'estudante'
-              ? 'Os envios aparecem aqui assim que um estudante submeter a documentação.'
-              : 'Os envios aparecem aqui assim que um motorista submeter a documentação pelo painel dele.'
-          }
+          titulo={titular === 'estudante' ? 'Nenhum estudante cadastrado' : 'Nenhum motorista cadastrado'}
+          descricao="Quem estiver cadastrado aparece aqui, com o que já enviou e o que ainda falta."
         />
       )}
 
@@ -378,10 +394,12 @@ export default function Documentos() {
                             </div>
                           </div>
                           <div className="whitespace-nowrap font-mono text-[10.5px] text-soft">
-                            {new Date(e.ultimoEnvio).toLocaleDateString('pt-BR', {
-                              day: '2-digit',
-                              month: 'short',
-                            })}
+                            {e.ultimoEnvio
+                              ? new Date(e.ultimoEnvio).toLocaleDateString('pt-BR', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                })
+                              : 'nada enviado'}
                           </div>
                         </div>
                         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -397,6 +415,15 @@ export default function Documentos() {
                               </span>
                             )
                           })}
+                          {e.faltando.map((f) => (
+                            <span
+                              key={f.tipo}
+                              title={`${f.rotulo}: não enviado`}
+                              className="rounded-full border border-dashed border-danger/50 px-1.5 py-0.5 font-mono text-3xs tracking-[0.04em] text-danger"
+                            >
+                              {f.sigla} falta
+                            </span>
+                          ))}
                         </div>
                       </div>
                       <span className="shrink-0 -rotate-90 text-soft">
@@ -444,7 +471,7 @@ export default function Documentos() {
             >
               Fechar
             </button>
-            {ehAdmin && (
+            {ehAdmin && (selecionado?.documentos.length ?? 0) > 0 && (
               <button
                 onClick={() => revisarTudo.mutate({ status: 'aprovado' })}
                 disabled={revisarTudo.isPending}
@@ -565,6 +592,26 @@ export default function Documentos() {
                   </div>
                 )
               })}
+              {/* Exigidos que ainda não chegaram */}
+              {selecionado.faltando.map((f) => (
+                <div
+                  key={f.tipo}
+                  className="flex flex-col overflow-hidden rounded-[10px] border border-dashed border-danger/40"
+                >
+                  <div className="flex h-[200px] w-full flex-col items-center justify-center gap-2 bg-bg-danger/40 text-danger">
+                    <IconeArquivo size={22} />
+                    <span className="text-[12px] font-medium">Não enviado</span>
+                  </div>
+                  <div className="px-3 py-2.5">
+                    <div className="text-[12px] font-medium">{f.rotulo}</div>
+                    <div className="mt-0.5 text-[10.5px] text-soft">
+                      {titular === 'estudante'
+                        ? 'O estudante envia pelo app, ou a secretaria anexa no cadastro dele.'
+                        : 'O motorista envia pelo app, ou a secretaria anexa no cadastro dele.'}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -772,6 +819,7 @@ function normalizarMotorista(docs: DocumentoMotorista[]): DocNormalizado[] {
     .sort((a, b) => a.ordem - b.ordem || a.criado_em.localeCompare(b.criado_em))
 }
 
-function ultimoEnvioDe(docs: { criado_em: string }[]): string {
+function ultimoEnvioDe(docs: { criado_em: string }[]): string | null {
+  if (docs.length === 0) return null
   return docs.reduce((max, d) => (d.criado_em > max ? d.criado_em : max), docs[0].criado_em)
 }

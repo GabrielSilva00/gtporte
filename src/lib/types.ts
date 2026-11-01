@@ -2,6 +2,13 @@
 
 export type TipoPerfil = 'admin' | 'operador' | 'motorista' | 'estudante'
 export type PerfilUso = 'ida_volta' | 'somente_ida' | 'somente_volta'
+export type SituacaoEstudante = 'ativo' | 'pendente' | 'inativo'
+
+export const ROTULO_SITUACAO_ESTUDANTE: Record<SituacaoEstudante, string> = {
+  ativo: 'Ativo',
+  pendente: 'Pendente',
+  inativo: 'Inativo',
+}
 export type StatusDocumental = 'pendente' | 'aprovado' | 'rejeitado'
 export type TipoDocumento = 'rg' | 'cpf' | 'matricula' | 'residencia'
 export type StatusMotorista = 'em_rota' | 'aguardando' | 'folga' | 'inativo'
@@ -89,6 +96,8 @@ export interface Estudante {
   endereco: string | null
   universidade_id: string
   cidade_id: string
+  /** ativo: usa o transporte; pendente: cadastro não liberado; inativo: saiu (0037). */
+  situacao?: SituacaoEstudante
   perfil_uso: PerfilUso
   status_documental: StatusDocumental
   ativo: boolean

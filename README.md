@@ -43,6 +43,7 @@ Implementação do relatório técnico **RT-TDS-2026-008 v0.6** (`docs/`, diagra
    | `0034_paradas_ida_e_volta.sql` | Pontos de parada separados por trecho (ida e volta) |
    | `0035_motorista_conversa_documentos_e_rota.sql` | Motorista abre conversa com a secretaria; documentos exigidos do motorista configuráveis; motorista assume outra rota informando o motivo |
    | `0036_acessos_autorizados_e_senha.sql` | Cadastro só vira funcionário/motorista com autorização da secretaria; login do estudante criado no cadastro; redefinição de senha pela secretaria |
+   | `0037_situacao_do_estudante.sql` | Situação do estudante (ativo, pendente, inativo); a distribuição considera só os ativos; o estudante não altera pela API os campos da secretaria |
    | `supabase/migrations/0027_conversas_motivos_geofence.sql` | Conversas sem chatbot com motivos, notificações, raio das universidades, acesso limitado até a validação, histórico de atividade e Realtime |
 
    Depois da 0027, rode `supabase/testes/fluxo_estudante_secretaria.sql` para conferir

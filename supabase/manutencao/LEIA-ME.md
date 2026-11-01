@@ -9,5 +9,6 @@
 | 5 | `5_migration_0032.sql` | Aplica a 0032: na tela de Alocação, a secretaria vincula o estudante a uma rota diferente em cada dia da semana. Idempotente. |
 | 6 | `6_migration_0033.sql` | Aplica a 0033: estudante posto na fila de espera pela secretaria ("Remover da rota") volta a ser alocado pela distribuição automática. Idempotente. Depois, rode "Executar alocação". |
 | 7 | `7_migrations_0034_0036.sql` | Paradas de ida e volta (0034); motorista escreve para a secretaria, documentos exigidos configuráveis e "fazer outra rota" com motivo (0035); **correção de segurança** no cadastro (ninguém mais vira administrador se cadastrando pelo app), login do estudante criado pela secretaria e redefinição de senha (0036). Idempotente. |
+| 8 | `8_migration_0037.sql` | Campo **Situação** do estudante (ativo, pendente, inativo; pendente vira ativo sozinho quando a documentação é aprovada) e proteção: o estudante não consegue mais alterar pela API a própria situação nem a documentação. Rode antes de publicar o painel. Idempotente. |
 
 Depois do passo 3, apague pelo painel (Storage → bucket `documentos`) as pastas dos alunos listadas no passo 2.

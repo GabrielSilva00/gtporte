@@ -18,7 +18,6 @@ import { Drawer } from '../components/ui/Drawer'
 import { UploadFoto } from '../components/ui/UploadFoto'
 import { CarregandoTabela, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
-import { passaSituacao, type FiltroSituacao } from '../components/ui/FiltroLista'
 import { IconeBusca, IconeCheck, IconeMais, IconeUpload } from '../components/icons'
 import {
   GradeSemanal,
@@ -36,6 +35,7 @@ import {
   type Documento,
   type Estudante,
   type PerfilUso,
+  type SituacaoEstudante,
   type StatusDocumental,
   type TipoDocumento,
 } from '../lib/types'
@@ -51,7 +51,7 @@ interface Formulario {
   universidade_id: string
   cidade_id: string
   perfil_uso: PerfilUso
-  ativo: boolean
+  situacao: SituacaoEstudante
 }
 
 const VAZIO: Formulario = {
@@ -65,7 +65,7 @@ const VAZIO: Formulario = {
   universidade_id: '',
   cidade_id: '',
   perfil_uso: 'ida_volta',
-  ativo: true,
+  situacao: 'pendente',
 }
 
 /** RF01 (cadastro) + RF02 (upload de documentos) + RF22 (atualização cadastral). */
@@ -79,7 +79,7 @@ export default function Estudantes() {
   const [busca, setBusca] = useState(params.get('q') ?? '')
   const [filtroUni, setFiltroUni] = useState('')
   const [filtroStatus, setFiltroStatus] = useState<'' | StatusDocumental>('')
-  const [situacao, setSituacao] = useState<FiltroSituacao>('ativos')
+  const [situacao, setSituacao] = useState<'' | SituacaoEstudante>('ativo')
 
   const [aberto, setAberto] = useState(false)
   const [editando, setEditando] = useState<Estudante | null>(null)
@@ -149,7 +149,7 @@ export default function Estudantes() {
     // seria verdadeiro e todo estudante casaria com qualquer texto.
     const digitos = termo.replace(/\D/g, '')
     return (estudantes ?? []).filter((e) => {
-      if (!passaSituacao(situacao, e.ativo)) return false
+      if (situacao && situacaoDe(e) !== situacao) return false
       if (filtroUni && e.universidade_id !== filtroUni) return false
       if (filtroStatus && e.status_documental !== filtroStatus) return false
       if (!termo) return true
@@ -174,7 +174,8 @@ export default function Estudantes() {
         universidade_id: form.universidade_id,
         cidade_id: form.cidade_id,
         perfil_uso: form.perfil_uso,
-        ativo: form.ativo,
+        // a coluna antiga "ativo" acompanha a situação no banco (0037)
+        situacao: form.situacao,
       }
 
       let estudanteId = editando?.id
@@ -312,7 +313,7 @@ export default function Estudantes() {
       universidade_id: e.universidade_id,
       cidade_id: e.cidade_id,
       perfil_uso: e.perfil_uso,
-      ativo: e.ativo ?? true,
+      situacao: situacaoDe(e),
     })
 
     const [{ data }, { data: docs }] = await Promise.all([
@@ -412,13 +413,14 @@ export default function Estudantes() {
         </select>
         <select
           value={situacao}
-          onChange={(e) => setSituacao(e.target.value as FiltroSituacao)}
+          onChange={(e) => setSituacao(e.target.value as '' | SituacaoEstudante)}
           className="rounded-field border border-edge bg-surface px-2.5 py-1.5 text-[12.5px]"
           aria-label="Situação do cadastro"
         >
-          <option value="ativos">Ativos</option>
-          <option value="inativos">Inativos</option>
-          <option value="todos">Ativos e inativos</option>
+          <option value="ativo">Ativos</option>
+          <option value="pendente">Pendentes</option>
+          <option value="inativo">Inativos</option>
+          <option value="">Todas as situações</option>
         </select>
       </div>
 
@@ -457,7 +459,18 @@ export default function Estudantes() {
                       <div className="flex items-center gap-2.5">
                         <Avatar nome={e.nome} />
                         <div>
-                          <div className="font-medium">{e.nome}</div>
+                          <div className="flex items-center gap-1.5 font-medium">
+                            {e.nome}
+                            {situacaoDe(e) !== 'ativo' && (
+                              <span
+                                className={`rounded-full px-1.5 py-px text-[10px] font-medium ${
+                                  situacaoDe(e) === 'pendente' ? 'bg-bg-warn text-fg-warn' : 'bg-tint text-soft'
+                                }`}
+                              >
+                                {situacaoDe(e) === 'pendente' ? 'pendente' : 'inativo'}
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px] text-soft">
                             {ROTULO_PERFIL_USO[e.perfil_uso]}
                           </div>
@@ -657,18 +670,23 @@ export default function Estudantes() {
                 <option value="somente_volta">Somente volta</option>
               </select>
             </label>
-            <label className="flex items-start gap-2.5 self-end rounded-field border border-edge p-3">
-              <input
-                type="checkbox"
-                checked={form.ativo}
-                onChange={(e) => setForm({ ...form, ativo: e.target.checked })}
-                className="mt-0.5 h-3.5 w-3.5 accent-primary"
-              />
-              <span>
-                <span className="block text-[13px] text-ink">Estudante ativo</span>
-                <span className="mt-0.5 block text-[11.5px] text-muted">
-                  Inativo sai da distribuição e das listas, mas o histórico continua.
-                </span>
+            <label>
+              <span className="field-label">Situação</span>
+              <select
+                value={form.situacao}
+                onChange={(e) => setForm({ ...form, situacao: e.target.value as SituacaoEstudante })}
+                className="field"
+              >
+                <option value="ativo">Ativo</option>
+                <option value="pendente">Pendente</option>
+                <option value="inativo">Inativo</option>
+              </select>
+              <span className="mt-1 block text-[11.5px] text-muted">
+                {form.situacao === 'ativo'
+                  ? 'Usa o transporte e entra na distribuição das rotas.'
+                  : form.situacao === 'pendente'
+                    ? 'Cadastro ainda não liberado: fica fora da distribuição. Vira ativo sozinho quando a documentação é aprovada.'
+                    : 'Saiu do transporte: fica fora da distribuição e das listas, mas o histórico continua.'}
               </span>
             </label>
           </div>
@@ -806,4 +824,9 @@ export default function Estudantes() {
       </Drawer>
     </div>
   )
+}
+
+/** Situação do cadastro (0037); antes dela só existia "ativo". */
+function situacaoDe(e: Estudante): SituacaoEstudante {
+  return e.situacao ?? (e.ativo === false ? 'inativo' : 'ativo')
 }
