@@ -399,12 +399,7 @@ export default function Presenca() {
             onChange={(e) => setMotivo(e.target.value)}
             placeholder="Ex.: estudante avisou que não vai embarcar hoje"
             className="field resize-none"
-          />
-          <span className="mt-1 block text-[11.5px] text-muted">
-            O motivo é obrigatório e fica registrado no log administrativo (RN12). O assento
-            volta a ficar disponível para a rota.
-          </span>
-        </label>
+          />        </label>
       </Modal>
     </div>
   )

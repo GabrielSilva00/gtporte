@@ -41,7 +41,7 @@ export function SeletorRota({
           >
             {rotas.map((r) => (
               <option key={r.rota_id} value={r.rota_id}>
-                {r.codigo} — {r.nome}
+                {r.codigo} · {r.nome}
               </option>
             ))}
             <option value={OUTRA}>＋ Fazer outra rota…</option>
@@ -148,7 +148,7 @@ function AssumirRota({
               <option value="">{outras === null ? 'Carregando rotas…' : 'Escolha a rota'}</option>
               {(outras ?? []).map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.codigo} — {r.nome}
+                  {r.codigo} · {r.nome}
                   {r.motorista ? ` (${r.motorista.nome})` : ''}
                 </option>
               ))}

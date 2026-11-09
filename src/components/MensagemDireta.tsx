@@ -265,7 +265,7 @@ export function MensagemDireta({
           <option value="">Todas as rotas</option>
           {data?.rotas.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.codigo} — {r.nome}
+              {r.codigo} · {r.nome}
             </option>
           ))}
         </select>

@@ -54,6 +54,8 @@ export interface Pagina {
    * categoria continua valendo para a tela de permissões.
    */
   avulsa?: boolean
+  /** Fica no topo do menu, antes dos grupos (Visão geral). */
+  topo?: boolean
 }
 
 /**
@@ -98,7 +100,7 @@ export const GRUPOS: Record<GrupoPagina, { rotulo: string; Icone: typeof IconeDa
  * exige mexer lá também.
  */
 export const PAGINAS: Pagina[] = [
-  { chave: 'dashboard', rotulo: 'Visão geral', caminho: '/', categoria: 'Operação', Icone: IconeDashboard },
+  { chave: 'dashboard', rotulo: 'Visão geral', caminho: '/', categoria: 'Operação', Icone: IconeDashboard, topo: true },
   { chave: 'alocacao', rotulo: 'Alocação', caminho: '/alocacao', categoria: 'Operação', Icone: IconeAlocacao },
   { chave: 'presenca', rotulo: 'Presença', caminho: '/presenca', categoria: 'Operação', Icone: IconePresenca },
   { chave: 'rotas', rotulo: 'Rotas', caminho: '/rotas', categoria: 'Operação', Icone: IconeRota },
@@ -129,4 +131,20 @@ export const PAGINAS_CONCEDIVEIS = PAGINAS.filter((p) => !p.somenteAdmin)
 
 export function paginaPorCaminho(caminho: string): Pagina | undefined {
   return PAGINAS.find((p) => p.caminho === caminho)
+}
+
+const normalizar = (t: string) =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+/**
+ * Busca do menu: páginas cujo nome, grupo ou categoria contém o termo
+ * (sem diferenciar acentos e maiúsculas). Cada página aparece sozinha,
+ * mesmo as que no menu ficam dentro de um grupo.
+ */
+export function buscarPaginas(termo: string, paginas: Pagina[] = PAGINAS): Pagina[] {
+  const t = normalizar(termo)
+  if (!t) return []
+  return paginas.filter((p) =>
+    normalizar(`${p.rotulo} ${p.grupo ? GRUPOS[p.grupo].rotulo : ''} ${p.categoria}`).includes(t),
+  )
 }

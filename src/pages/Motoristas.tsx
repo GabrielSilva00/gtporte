@@ -61,7 +61,7 @@ interface DocumentoNovo {
 type LinhaCurso = Omit<MotoristaCurso, 'id' | 'motorista_id'>
 type LinhaContato = Omit<MotoristaContatoEmergencia, 'id' | 'motorista_id'>
 
-/** Só nome e CNH são obrigatórios; o resto é preenchido ao longo do tempo. */
+/** Obrigatórios: nome, CNH e os campos marcados com * (obrigatorio) no catálogo. */
 type Formulario = Record<string, unknown> & {
   nome: string
   cnh: string
@@ -287,8 +287,9 @@ export default function Motoristas() {
   }
 
   /**
-   * Por que o cadastro não pode ser salvo, campo a campo. Nome e CNH são
-   * obrigatórios; os demais só são conferidos quando preenchidos.
+   * Por que o cadastro não pode ser salvo, campo a campo. Nome, CNH e os
+   * campos marcados como obrigatórios precisam estar preenchidos; os demais
+   * só são conferidos quando preenchidos.
    */
   const erros = useMemo(() => {
     const e: Record<string, string> = {}
@@ -299,7 +300,12 @@ export default function Motoristas() {
       e.cnh = `A CNH tem 11 dígitos (você digitou ${form.cnh.replace(/\D/g, '').length}).`
     for (const campos of Object.values(CAMPOS_POR_ABA)) {
       for (const c of campos ?? []) {
-        const msg = erroDeFormato(c.tipo, form[c.chave])
+        const v = form[c.chave]
+        if (c.obrigatorio && (v === null || v === undefined || String(v).trim() === '')) {
+          e[c.chave] = 'Campo obrigatório.'
+          continue
+        }
+        const msg = erroDeFormato(c.tipo, v)
         if (msg) e[c.chave] = msg
       }
     }
@@ -314,7 +320,8 @@ export default function Motoristas() {
   function erroDe(chave: string) {
     const msg = erros[chave]
     if (!msg) return null
-    if ((chave === 'nome' || chave === 'cnh') && !tentou && !form[chave]) return null
+    // Obrigatório em branco só fica vermelho depois da primeira tentativa de salvar
+    if (!tentou && !form[chave]) return null
     return msg
   }
 

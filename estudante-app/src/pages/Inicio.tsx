@@ -208,7 +208,7 @@ export function Inicio({
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-ok/10 py-2 text-[11px] font-semibold text-ok"
               >
                 <QrCode className="h-3.5 w-3.5" />
-                Ida — ver código
+                Ida: ver código
               </button>
             ) : (
               <button
@@ -226,7 +226,7 @@ export function Inicio({
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-info/10 py-2 text-[11px] font-semibold text-info"
               >
                 <QrCode className="h-3.5 w-3.5" />
-                Volta — ver código
+                Volta: ver código
               </button>
             ) : (
               <button

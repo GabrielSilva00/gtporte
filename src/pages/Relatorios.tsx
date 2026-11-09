@@ -686,7 +686,7 @@ export default function Relatorios() {
         descricao={
           meta?.filtros.length
             ? 'Refine o recorte antes de gerar. Campos em branco não filtram.'
-            : 'Este relatório não usa filtros — escolha o formato de saída.'
+            : 'Este relatório não usa filtros. Escolha o formato de saída.'
         }
         largura={620}
         onFechar={() => setConfigurando(null)}
@@ -889,7 +889,7 @@ export default function Relatorios() {
               <div className="rounded-field border border-edge p-3 sm:col-span-2">
                 <div className="field-label">Horário de aula</div>
                 <p className="mb-2.5 text-[11.5px] text-muted">
-                  Traz os estudantes cuja aula <b>termina</b> dentro da faixa — é o recorte usado
+                  Traz os estudantes cuja aula <b>termina</b> dentro da faixa. É o recorte usado
                   para planejar o horário de retorno.
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

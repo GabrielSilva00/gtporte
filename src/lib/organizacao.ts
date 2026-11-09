@@ -65,7 +65,7 @@ export const BLOCOS_ORGANIZACAO: BlocoOrganizacao[] = [
     chave: 'tipo',
     rotulo: 'Tipo de organização',
     ajuda:
-      'Define as responsabilidades legais e quais fluxos o sistema cobra — o contrato, por exemplo, só faz sentido no serviço terceirizado.',
+      'Define as responsabilidades legais e quais fluxos o sistema cobra. O contrato, por exemplo, só faz sentido no serviço terceirizado.',
     campos: [
       { chave: 'tipo_organizacao', rotulo: 'Quem opera o transporte', tipo: 'select', opcoes: TIPOS, colSpan: 2 },
     ],

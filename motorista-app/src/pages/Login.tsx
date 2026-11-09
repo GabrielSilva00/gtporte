@@ -59,7 +59,7 @@ export function Login({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-6">
       <div className="anim-in mb-8 flex flex-col items-center gap-3">
-        <h1 className="sr-only">GTPorte — App do Motorista</h1>
+        <h1 className="sr-only">GTPorte · App do Motorista</h1>
         <Logotipo tamanho={76} subtitulo="App do Motorista" />
       </div>
       <div className="anim-in w-full max-w-sm space-y-4" style={{ animationDelay: '.15s' }}>

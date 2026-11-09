@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   useCidades,
   useMotoristas,
@@ -22,6 +22,7 @@ import { useToast } from '../components/ui/Toast'
 import { FiltroLista, type FiltroSituacao } from '../components/ui/FiltroLista'
 import { IconeInfo, IconeMais, IconeVeiculo } from '../components/icons'
 import type { Rota, StatusRota } from '../lib/types'
+import { proximaParada, type ParadaHorario } from '../lib/proximaParada'
 
 interface Formulario {
   nome: string
@@ -63,6 +64,23 @@ export default function Rotas() {
   const { data: motoristas } = useMotoristas()
   const { ehAdmin } = useAuth()
   const qc = useQueryClient()
+  // Paradas de todas as rotas: o card mostra a próxima parada, não a cidade
+  const { data: paradas } = useQuery({
+    queryKey: ['paradas-das-rotas'],
+    queryFn: async () => {
+      const { data, error: err } = await supabase
+        .from('parada_rota')
+        .select('rota_id, trecho, ordem, nome, minutos_partida')
+        .order('ordem')
+      if (err) throw err
+      const porRota = new Map<string, ParadaHorario[]>()
+      for (const p of (data ?? []) as (ParadaHorario & { rota_id: string })[]) {
+        porRota.set(p.rota_id, [...(porRota.get(p.rota_id) ?? []), p])
+      }
+      return porRota
+    },
+    refetchInterval: 60_000,
+  })
   const toast = useToast()
 
   const [aberto, setAberto] = useState(false)
@@ -186,7 +204,6 @@ export default function Rotas() {
       <CabecalhoPagina
         secao="Operação"
         titulo="Rotas"
-        descricao={`Cada rota liga um veículo e um motorista a um horário de ida e volta. ${rotas?.length ?? 0} cadastradas.`}
         acoes={
           ehAdmin && (
             <button onClick={abrirNovo} className="btn-primary">
@@ -237,6 +254,7 @@ export default function Rotas() {
             const cap = r.veiculo?.capacidade_maxima ?? 0
             const usada = ocupacaoPorRota.get(r.id)?.ocupacao ?? 0
             const pct = percentual(usada, cap)
+            const parada = proximaParada(paradas?.get(r.id) ?? [], r.horario_partida, r.horario_retorno)
             return (
               <div key={r.id} className="card card-interativo group p-[18px]">
                 <div className="flex items-start justify-between">
@@ -252,12 +270,23 @@ export default function Rotas() {
                 </div>
 
                 <div className="mt-3.5">
-                  <TrajetoRota
-                    origem={r.origem?.nome}
-                    destino={r.destino?.nome}
-                    partida={r.horario_partida}
-                    retorno={r.horario_retorno}
-                  />
+                  {parada ? (
+                    <TrajetoRota
+                      rotuloOrigem={parada.amanha ? 'Próxima parada · amanhã' : 'Próxima parada'}
+                      origem={parada.proxima.nome}
+                      etiquetaOrigem={parada.proxima.hora}
+                      rotuloDestino={parada.trecho === 'ida' ? 'Fim da ida' : 'Fim da volta'}
+                      destino={parada.destino.nome}
+                      etiquetaDestino={parada.destino.hora}
+                    />
+                  ) : (
+                    <TrajetoRota
+                      origem={r.origem?.nome}
+                      destino={r.destino?.nome}
+                      partida={r.horario_partida}
+                      retorno={r.horario_retorno}
+                    />
+                  )}
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-3 text-[12.5px]">

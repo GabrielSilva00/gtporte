@@ -547,7 +547,7 @@ export default function Funcionarios() {
           {permissoesAplicaveis ? (
             <>
               <p className="mb-2.5 text-[11.5px] text-muted">
-                O operador só enxerga no menu — e só consegue abrir — as páginas marcadas aqui.
+                O operador só vê no menu, e só consegue abrir, as páginas marcadas aqui.
               </p>
               <GradePermissoes
                 liberadas={liberadas}
@@ -583,7 +583,7 @@ export default function Funcionarios() {
       <Modal
         aberto={!!acessosDe}
         titulo={acessosDe ? `Acessos de ${acessosDe.nome}` : 'Acessos'}
-        descricao="O operador só enxerga no menu — e só consegue abrir — as páginas marcadas."
+        descricao="O operador só vê no menu, e só consegue abrir, as páginas marcadas."
         largura={680}
         onFechar={() => {
           setAcessosDe(null)

@@ -22,7 +22,7 @@ export function Logotipo({
   return (
     <div
       role="img"
-      aria-label="GTPorte — Gestão de Transporte Acadêmico"
+      aria-label="GTPorte, Gestão de Transporte Acadêmico"
       className={`flex items-center ${vertical ? 'flex-col text-center' : ''}`}
       style={{ gap: tamanho * (vertical ? 0.14 : 0.22) }}
     >

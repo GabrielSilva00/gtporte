@@ -358,10 +358,6 @@ export default function Estudantes() {
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="titulo-pagina">Estudantes</h1>
-          <div className="mt-1 max-w-2xl text-[13px] text-muted">
-            Quem usa o transporte. O estudante se cadastra pelo aplicativo; aqui a secretaria
-            confere os dados, valida e corrige o cadastro.
-          </div>
           <div className="mt-1 text-[12px] text-soft">
             {numero(estudantes?.length)} cadastrados
             {filtrados.length !== estudantes?.length && ` · ${filtrados.length} no filtro`}
@@ -681,23 +677,12 @@ export default function Estudantes() {
                 <option value="pendente">Pendente</option>
                 <option value="inativo">Inativo</option>
               </select>
-              <span className="mt-1 block text-[11.5px] text-muted">
-                {form.situacao === 'ativo'
-                  ? 'Usa o transporte e entra na distribuição das rotas.'
-                  : form.situacao === 'pendente'
-                    ? 'Cadastro ainda não liberado: fica fora da distribuição. Vira ativo sozinho quando a documentação é aprovada.'
-                    : 'Saiu do transporte: fica fora da distribuição e das listas, mas o histórico continua.'}
-              </span>
             </label>
           </div>
         </section>
 
         <section className="mb-6">
           <div className="eyebrow mb-1.5">Grade horária</div>
-          <p className="mb-3 text-[12px] text-muted">
-            Marque os dias com aula e informe início e término de cada um. É o que a
-            distribuição automática usa para achar uma rota compatível.
-          </p>
           <GradeSemanal grade={grade} onChange={setGrade} />
         </section>
 

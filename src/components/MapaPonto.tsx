@@ -14,8 +14,13 @@ interface Props {
   onMudar: (c: Coordenada) => void
   /** Desenha o círculo do raio de aviso em volta do ponto, em metros. */
   raio?: number | null
-  /** Endereço usado por "Localizar no mapa" (rua, número, cidade…). */
-  endereco?: string
+  /**
+   * Endereço usado por "Localizar pelo endereço". Uma lista é tentada em
+   * ordem, do mais completo ao mais simples, até o mapa achar o lugar.
+   * O último item da lista pode ser só a cidade: aí o aviso pede para
+   * ajustar o pino.
+   */
+  endereco?: string | string[]
   /** Onde o mapa abre quando ainda não há ponto (ex.: a universidade). */
   centroInicial?: Coordenada | null
   altura?: number
@@ -60,10 +65,14 @@ export function MapaPonto({ valor, onMudar, raio, endereco, centroInicial, altur
     }).addTo(mapa)
     mapa.on('click', (e: L.LeafletMouseEvent) => mudarRef.current({ lat: e.latlng.lat, lng: e.latlng.lng }))
     mapaRef.current = mapa
-    // Dentro de janela com animação o tamanho final só existe depois de abrir
+    // Dentro de janela com animação o tamanho final só existe depois de abrir:
+    // reajusta quando a janela termina de abrir e sempre que o espaço mudar
     const t = setTimeout(() => mapa.invalidateSize(), 250)
+    const obs = new ResizeObserver(() => mapa.invalidateSize())
+    obs.observe(divRef.current)
     return () => {
       clearTimeout(t)
+      obs.disconnect()
       mapa.remove()
       mapaRef.current = null
       pinoRef.current = null
@@ -123,23 +132,35 @@ export function MapaPonto({ valor, onMudar, raio, endereco, centroInicial, altur
   }, [raio, valor])
 
   async function localizar() {
-    if (!endereco?.trim()) {
+    const tentativas = [...new Set((Array.isArray(endereco) ? endereco : [endereco ?? '']).map((t) => t.trim()))].filter(
+      Boolean,
+    )
+    if (tentativas.length === 0) {
       setAviso('Preencha o endereço para localizar.')
       return
     }
     setBuscando(true)
     setAviso(null)
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(endereco)}`
-      const resposta = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } })
-      const lista = (await resposta.json()) as { lat: string; lon: string }[]
-      if (!lista.length) {
-        setAviso('Endereço não encontrado. Clique no mapa para marcar o lugar.')
+      for (let i = 0; i < tentativas.length; i++) {
+        // O serviço do OpenStreetMap aceita uma consulta por segundo
+        if (i > 0) await new Promise((r) => setTimeout(r, 1100))
+        const url =
+          'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&accept-language=pt-BR&q=' +
+          encodeURIComponent(tentativas[i])
+        const resposta = await fetch(url)
+        if (!resposta.ok) continue
+        const lista = (await resposta.json()) as { lat: string; lon: string }[]
+        if (!lista.length) continue
+        const c = { lat: Number(lista[0].lat), lng: Number(lista[0].lon) }
+        mudarRef.current(c)
+        const soCidade = Array.isArray(endereco) && i === tentativas.length - 1 && tentativas.length > 1
+        mapaRef.current?.setView([c.lat, c.lng], soCidade ? 14 : 17)
+        if (soCidade) setAviso('Encontrei só a cidade. Arraste o pino até o local exato.')
+        else if (i > 0) setAviso('Endereço aproximado. Confira o pino e arraste se precisar.')
         return
       }
-      const c = { lat: Number(lista[0].lat), lng: Number(lista[0].lon) }
-      mudarRef.current(c)
-      mapaRef.current?.setView([c.lat, c.lng], 17)
+      setAviso('Endereço não encontrado. Clique no mapa para marcar o lugar.')
     } catch {
       setAviso('Sem conexão com o serviço de mapas. Clique no mapa para marcar o lugar.')
     } finally {

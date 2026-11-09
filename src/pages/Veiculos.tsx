@@ -120,10 +120,6 @@ export default function Veiculos() {
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="titulo-pagina">Veículos</h1>
-          <div className="mt-1 text-[13px] text-muted">
-            Frota municipal. A capacidade de cada veículo é o limite de alunos que a distribuição
-            automática coloca na rota.
-          </div>
           <div className="mt-1 text-[12px] text-soft">
             {veiculos?.length ?? 0} cadastrados · {filtrados.length} no filtro
           </div>

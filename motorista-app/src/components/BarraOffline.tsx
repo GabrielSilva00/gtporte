@@ -36,7 +36,7 @@ export function BarraOffline() {
       {online ? <UploadCloud className="h-3.5 w-3.5" /> : <CloudOff className="h-3.5 w-3.5" />}
       {online
         ? `Enviando ${pendentes} ação(ões) guardadas no aparelho…`
-        : `Sem internet — usando dados salvos${pendentes ? ` · ${pendentes} ação(ões) para enviar` : ''}`}
+        : `Sem internet: usando dados salvos${pendentes ? ` · ${pendentes} ação(ões) para enviar` : ''}`}
     </div>
   )
 }

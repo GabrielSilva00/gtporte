@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { erroMsg, supabase } from '@/lib/supabase'
 import { Spinner } from '@/components/Spinner'
+import { semTravessao } from '@/lib/semTravessao'
 import { ROTULO_CAMPO } from '@/hooks/useAlteracoes'
 
 interface Atividade {
@@ -83,7 +84,7 @@ export function Historico({ estudanteId }: { estudanteId: string }) {
       })
       if (!vivo) return
       if (error) setErro(erroMsg(error))
-      setItens((data as Atividade[]) ?? [])
+      setItens(semTravessao((data as Atividade[]) ?? []))
       setLoading(false)
     })()
     return () => {

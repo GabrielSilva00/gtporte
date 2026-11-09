@@ -17,7 +17,7 @@ export function Historico() {
           <div className="w-10 h-10 rounded-xl bg-gold-500/10 flex items-center justify-center text-gold-500"><History className="h-5 w-5"/></div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold">{fmt(h.data)}</p>
-            <p className="text-xs text-white/40 truncate">{h.rota_codigo} — {h.rota_nome}</p>
+            <p className="text-xs text-white/40 truncate">{h.rota_codigo} · {h.rota_nome}</p>
           </div>
           <div className="flex gap-3 text-xs">
             <div className="text-center"><span className="block text-lg font-bold text-emerald-400">{h.total_ida}</span><span className="text-white/30">ida</span></div>

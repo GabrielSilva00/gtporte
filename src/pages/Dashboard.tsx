@@ -31,7 +31,6 @@ import {
   IconeRelogio,
   IconeRota,
   IconeSeta,
-  IconeVeiculo,
 } from '../components/icons'
 import { type Mensagem } from '../lib/types'
 
@@ -102,8 +101,6 @@ export default function Dashboard() {
   const kpis = useMemo(() => {
     const rotasOperando = (ocupacoes ?? []).filter((o) => o.status === 'ativa' || o.status === 'lotada')
     const emRevisao = (ocupacoes ?? []).filter((o) => o.status === 'revisao').length
-    const capacidadeTotal = rotasOperando.reduce((s, o) => s + o.capacidade_maxima, 0)
-    const ocupacaoTotal = rotasOperando.reduce((s, o) => s + o.ocupacao, 0)
 
     return [
       {
@@ -127,17 +124,6 @@ export default function Dashboard() {
         tendenciaCor: 'text-warn',
         tendenciaTexto: 'em revisão',
         destino: '/rotas',
-      },
-      {
-        rotulo: 'Ocupação média',
-        valor: percentual(ocupacaoTotal, capacidadeTotal),
-        sufixo: '%',
-        Icone: IconeVeiculo,
-        tom: 'bg-bg-success text-success',
-        tendencia: `${ocupacaoTotal}`,
-        tendenciaCor: 'text-muted',
-        tendenciaTexto: `de ${capacidadeTotal} assentos`,
-        destino: '/alocacao',
       },
       {
         rotulo: 'Docs. pendentes',
@@ -270,7 +256,7 @@ export default function Dashboard() {
       {error && <ErroCarregamento mensagem={mensagemErro(error)} />}
 
       {/* KPIs */}
-      <div className="escalonado mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="escalonado mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {kpis.map(({ rotulo, valor, sufixo, Icone, tom, tendencia, tendenciaCor, tendenciaTexto, destino }) => (
           <button
             key={rotulo}

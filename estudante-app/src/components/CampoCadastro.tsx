@@ -89,7 +89,7 @@ export function CampoCadastro({
             </p>
 
             <div className="mt-4 space-y-1 rounded-xl bg-raised/60 p-3 text-sm">
-              <p className="text-[11px] text-muted">{rotulo} — novo valor enviado</p>
+              <p className="text-[11px] text-muted">{rotulo}: novo valor enviado</p>
               <p className="font-medium">{pendente?.valor_novo || '(vazio)'}</p>
               {quando && <p className="text-[11px] text-faint">Enviado em {quando}</p>}
             </div>

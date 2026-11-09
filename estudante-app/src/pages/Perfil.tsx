@@ -450,7 +450,7 @@ export function Perfil({
               <div className="aviso-warn">
                 <p className="text-xs text-muted">
                   <b className="text-warn">Sua grade não está informada.</b> É por ela que o
-                  sistema encontra um ônibus compatível com o seu horário — sem ela, a alocação
+                  sistema encontra um ônibus compatível com o seu horário. Sem ela, a alocação
                   depende da secretaria fazer manualmente.
                 </p>
               </div>

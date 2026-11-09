@@ -135,7 +135,7 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
     if (c.alcance === 'todos') return 'Todos os estudantes'
     if (c.alcance === 'rota') {
       const r = rotas?.find((x) => x.id === c.rota_id)
-      return r ? `Rota ${r.codigo} — ${r.nome}` : 'Rota'
+      return r ? `Rota ${r.codigo} · ${r.nome}` : 'Rota'
     }
     return universidades?.find((u) => u.id === c.universidade_id)?.nome ?? 'Universidade'
   }
@@ -386,7 +386,7 @@ export default function Comunicados({ embutida = false }: { embutida?: boolean }
                 <option value="">Selecione…</option>
                 {rotas?.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.codigo} — {r.nome}
+                    {r.codigo} · {r.nome}
                   </option>
                 ))}
               </select>

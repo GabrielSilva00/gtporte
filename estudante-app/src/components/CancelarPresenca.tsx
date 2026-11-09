@@ -162,7 +162,7 @@ export function CancelarPresenca({
                     <option value="">Selecione a rota…</option>
                     {rotas.map((r) => (
                       <option key={r.rota_id} value={r.rota_id} disabled={r.vagas_volta <= 0}>
-                        {r.codigo} — {r.nome} · volta {r.horario_retorno?.slice(0, 5)}
+                        {r.codigo} · {r.nome} · volta {r.horario_retorno?.slice(0, 5)}
                         {r.vagas_volta <= 0 ? ' (sem vaga)' : ` · ${r.vagas_volta} vaga(s)`}
                       </option>
                     ))}

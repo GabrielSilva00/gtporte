@@ -66,7 +66,7 @@ export function Login({ onLogin, onCriarConta, onRecuperar }: Props) {
       />
 
       <div className="anim-in relative mb-8 flex flex-col items-center gap-3">
-        <h1 className="sr-only">GTPorte — Portal do Estudante</h1>
+        <h1 className="sr-only">GTPorte · Portal do Estudante</h1>
         <Logotipo tamanho={76} subtitulo="Portal do Estudante" />
       </div>
 

@@ -183,14 +183,22 @@ export default function Universidades() {
   }, [universidades, busca, situacao])
 
   const cidadeDaUni = cidades?.find((c) => c.id === formUni.cidade_id)
+  // Tentativas para o mapa, da mais completa à mais simples: o serviço de
+  // endereços do OpenStreetMap costuma falhar com bairro e CEP juntos.
+  const juntar = (...partes: (string | null | undefined)[]) =>
+    partes.filter((x) => x && String(x).trim()).join(', ')
+  const cidadeUf = cidadeDaUni ? juntar(cidadeDaUni.nome, cidadeDaUni.uf) : ''
   const enderecoUni = [
-    [formUni.logradouro, formUni.numero].filter(Boolean).join(', '),
-    formUni.bairro,
-    cidadeDaUni ? `${cidadeDaUni.nome} - ${cidadeDaUni.uf}` : '',
-    formUni.cep,
+    juntar(formUni.logradouro && formUni.numero ? `${formUni.logradouro}, ${formUni.numero}` : '', cidadeUf),
+    juntar(formUni.logradouro, cidadeUf),
+    juntar(formUni.nome, cidadeUf),
+    juntar(formUni.logradouro, formUni.cep),
+    juntar(formUni.bairro, cidadeUf),
+    cidadeUf,
   ]
-    .filter((x) => x && x.trim())
-    .join(', ')
+    // A cidade sozinha só vale como último recurso
+    .filter((t) => t && t !== cidadeUf)
+    .concat(cidadeUf ? [cidadeUf] : [])
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">

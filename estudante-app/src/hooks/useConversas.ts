@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { erroMsg, supabase } from '@/lib/supabase'
 import { sessaoGuardada } from '@/hooks/useAuth'
+import { semTravessao } from '@/lib/semTravessao'
 import { aoSincronizar, comCache, executarOuEnfileirar } from '@/lib/offline'
 
 export type TipoConversa = 'direta' | 'grupo'
@@ -58,7 +59,7 @@ export function useConversas() {
     const { data } = await comCache<Conversa[]>('minhas_conversas', () =>
       supabase.rpc('minhas_conversas'),
     )
-    setConversas(data ?? [])
+    setConversas(semTravessao(data ?? []))
     setLoading(false)
   }, [])
 
@@ -75,7 +76,7 @@ export function useConversas() {
       })
       if (error) throw new Error(erroMsg(error))
       const { data: lista } = await supabase.rpc('minhas_conversas')
-      const todas = (lista as Conversa[]) ?? []
+      const todas = semTravessao((lista as Conversa[]) ?? [])
       setConversas(todas)
       return todas.find((c) => c.id === (data as string)) ?? null
     },

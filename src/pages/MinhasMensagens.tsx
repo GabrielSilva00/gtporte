@@ -110,7 +110,7 @@ export default function MinhasMensagens() {
           ))}
         </div>
         <p className="mb-3.5 text-[11.5px] text-muted">
-          Use <b>Solicitação</b> para pedidos que dependem de uma decisão do setor — troca de
+          Use <b>Solicitação</b> para pedidos que dependem de uma decisão do setor, como troca de
           rota, saída da rota, revisão de documento. As demais dúvidas entram como mensagem.
         </p>
 

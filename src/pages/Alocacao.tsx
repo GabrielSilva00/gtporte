@@ -234,9 +234,15 @@ export default function Alocacao() {
       />
 
       {resultado && (
-        <div className="mb-4 flex animate-entrada items-center gap-2 rounded-card border border-success/25 bg-bg-success px-4 py-2.5 font-mono text-[11.5px] text-success">
+        <div className="mb-4 flex animate-entrada items-center gap-2 rounded-card border border-success/25 bg-bg-success px-4 py-2.5 text-[12.5px] text-success">
           <IconeCheck size={14} />
-          Última execução: {resultado.duracao_ms} ms · limite RNF03: 10.000 ms
+          <span>
+            <b className="font-semibold">
+              {resultado.alocados === 1 ? '1 estudante alocado' : `${resultado.alocados} estudantes alocados`}
+            </b>
+            {resultado.fila_espera > 0 && ` · ${resultado.fila_espera} na fila de espera`}
+            {resultado.sem_rota > 0 && ` · ${resultado.sem_rota} sem rota compatível`}
+          </span>
         </div>
       )}
 

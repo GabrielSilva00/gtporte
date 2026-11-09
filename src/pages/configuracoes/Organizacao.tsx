@@ -406,7 +406,7 @@ export default function Organizacao({ somenteLeitura }: { somenteLeitura: boolea
                 {salvarBloco.isPending ? 'Salvando…' : 'Salvar bloco'}
               </button>
               <span className="text-[11.5px] text-muted">
-                Cada bloco é salvo separadamente — os demais não são afetados.
+                Cada bloco é salvo separadamente; os demais não são afetados.
               </span>
             </div>
           )}

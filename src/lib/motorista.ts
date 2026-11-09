@@ -44,11 +44,11 @@ const ESTADOS_CIVIS = [
 ].map((v) => ({ valor: v, rotulo: v }))
 
 export const CAMPOS_PESSOAIS: DefinicaoCampo[] = [
-  { chave: 'cpf', rotulo: 'CPF', tipo: 'cpf', placeholder: '000.000.000-00' },
+  { chave: 'cpf', rotulo: 'CPF', tipo: 'cpf', placeholder: '000.000.000-00', obrigatorio: true },
   { chave: 'rg', rotulo: 'RG', placeholder: '00.000.000-0', largura: 1 },
-  { chave: 'data_nascimento', rotulo: 'Data de nascimento', tipo: 'data' },
+  { chave: 'data_nascimento', rotulo: 'Data de nascimento', tipo: 'data', obrigatorio: true },
   { chave: 'estado_civil', rotulo: 'Estado civil', tipo: 'select', opcoes: ESTADOS_CIVIS, largura: 1 },
-  { chave: 'telefone', rotulo: 'Telefone', tipo: 'telefone', placeholder: '(18) 99999-0000' },
+  { chave: 'telefone', rotulo: 'Telefone', tipo: 'telefone', placeholder: '(18) 99999-0000', obrigatorio: true },
   { chave: 'email', rotulo: 'E-mail', tipo: 'email', placeholder: 'nome@exemplo.com', largura: 3 },
 ]
 
@@ -71,9 +71,10 @@ export const CAMPOS_CNH: DefinicaoCampo[] = [
       rotulo: c,
     })),
     ajuda: 'Transporte de passageiros exige categoria D ou E.',
+    obrigatorio: true,
   },
   { chave: 'cnh_emissao', rotulo: 'Data de emissão', tipo: 'data' },
-  { chave: 'validade_cnh', rotulo: 'Data de validade', tipo: 'data' },
+  { chave: 'validade_cnh', rotulo: 'Data de validade', tipo: 'data', obrigatorio: true },
   { chave: 'cnh_orgao_emissor', rotulo: 'Órgão emissor', placeholder: 'DETRAN-SP' },
   {
     chave: 'cnh_ear',

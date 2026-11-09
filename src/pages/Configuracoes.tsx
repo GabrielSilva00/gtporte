@@ -117,12 +117,12 @@ const CAMPOS_REGRAS: CampoConfig[] = [
   {
     chave: 'rn05_antecedencia_horas',
     rotulo: 'Antecedência da volta (horas)',
-    ajuda: 'RN05 — prazo mínimo para confirmar a volta sem ter confirmado a ida.',
+    ajuda: 'RN05: prazo mínimo para confirmar a volta sem ter confirmado a ida.',
   },
   {
     chave: 'rn03_tolerancia_lotacao',
     rotulo: 'Tolerância de lotação (assentos)',
-    ajuda: 'RN03 — quantos assentos acima da capacidade a distribuição aceita. Zero é o padrão.',
+    ajuda: 'RN03: quantos assentos acima da capacidade a distribuição aceita. Zero é o padrão.',
   },
 ]
 
@@ -134,7 +134,7 @@ const MODELO_VAZIO = { titulo: '', assunto: '', corpo: '', evento: '' }
  * para o administrador escolher em vez de digitar a chave à mão e errar.
  */
 const EVENTOS_MODELO: { valor: string; rotulo: string }[] = [
-  { valor: '', rotulo: 'Nenhum — texto apenas manual' },
+  { valor: '', rotulo: 'Nenhum (texto apenas manual)' },
   { valor: 'documento_aprovado', rotulo: 'Documento aprovado' },
   { valor: 'documento_pendente', rotulo: 'Documento pendente ou rejeitado' },
   { valor: 'alocacao_definida', rotulo: 'Estudante alocado em rota' },
@@ -366,7 +366,7 @@ export default function Configuracoes() {
           <span className="mt-px shrink-0 text-primary">
             <IconeInfo size={15} />
           </span>
-          Apenas administradores alteram a configuração global. Você está em modo leitura — a aba{' '}
+          Apenas administradores alteram a configuração global. Você está em modo leitura; a aba{' '}
           <b>Minha conta</b> continua editável.
         </div>
       )}
@@ -374,9 +374,10 @@ export default function Configuracoes() {
       {aba === 'geral' && (
         <BlocoCampos
           titulo="Identidade do site"
+          descricao="Definidos na implantação do sistema; não podem ser alterados."
           campos={CAMPOS_GERAIS}
           valores={valores}
-          somenteLeitura={!ehAdmin}
+          somenteLeitura
           salvando={salvarConfig.isPending}
           onChange={(chave, valor) => setValores((v) => ({ ...v, [chave]: valor }))}
           onSalvar={() => salvarConfig.mutate(CAMPOS_GERAIS.map((c) => c.chave))}

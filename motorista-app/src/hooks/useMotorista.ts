@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sessaoGuardada } from '@/hooks/useAuth'
 import { supabase, erroMsg } from '@/lib/supabase'
+import { semTravessao } from '@/lib/semTravessao'
 import { comCache, ehFalhaDeRede, gravarCache, guardarNaFila, lerCache } from '@/lib/offline'
 
 // ---- Types ----
@@ -184,7 +185,7 @@ export async function confirmarPresenca(estudanteId:string, trecho:Trecho, data:
     if(!ehFalhaDeRede(error)) throw new Error(erroMsg(error))
   }catch(e){ if(!ehFalhaDeRede(e)) throw e }
   await guardarNaFila('confirmar_presenca',args,`Check-in (${trecho}) de ${data.split('-').reverse().join('/')}`)
-  return { mensagem:'sem internet — check-in salvo no aparelho', offline:true }
+  return { mensagem:'sem internet: check-in salvo no aparelho', offline:true }
 }
 
 export async function cancelarPresenca(estudanteId:string, trecho:Trecho, motivo:string, data:string) {
@@ -331,7 +332,7 @@ export function useConversasMotorista() {
   const refresh=useCallback(async()=>{
     await supabase.rpc('garantir_grupos_das_rotas')
     const {data}=await comCache<ConversaMot[]>('conversas_do_motorista',()=>supabase.rpc('conversas_do_motorista'))
-    setConversas(data||[]); setLoading(false)
+    setConversas(semTravessao(data||[])); setLoading(false)
   },[])
   useEffect(()=>{
     refresh()

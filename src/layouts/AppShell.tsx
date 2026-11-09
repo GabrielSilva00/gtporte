@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { CATEGORIAS, GRUPOS, PAGINAS, modoMovel, type ChavePagina, type Pagina } from '../lib/paginas'
+import { CATEGORIAS, GRUPOS, PAGINAS, buscarPaginas, modoMovel, type ChavePagina, type Pagina } from '../lib/paginas'
 import { useContadoresNav } from '../hooks/useContadoresNav'
 import { Avatar } from '../components/ui/Avatar'
 import { Emblema, Logotipo } from '../components/Logo'
@@ -66,11 +66,26 @@ export default function AppShell() {
 
   // Menu montado a partir do catálogo, filtrado pelas permissões do usuário.
   // Páginas do mesmo grupo viram uma entrada só, que leva à primeira aba liberada.
-  const secoes = useMemo(
+  const secoes: SecaoMenu[] = useMemo(
     () =>
+      (
+        [
+          // Visão geral: no topo, fora dos grupos
+          {
+            titulo: '',
+            posicao: 'topo',
+          itens: PAGINAS.filter((p) => p.topo && podeAcessar(p.chave)).map((p) => ({
+            ...p,
+            caminhos: [p.caminho],
+            chaves: [p.chave],
+          })),
+          },
+        ] as SecaoMenu[]
+      )
+        .concat(
       CATEGORIAS.map((titulo) => {
         const itens: ItemMenu[] = []
-        PAGINAS.filter((p) => p.categoria === titulo && !p.avulsa && podeAcessar(p.chave)).forEach((p) => {
+        PAGINAS.filter((p) => p.categoria === titulo && !p.avulsa && !p.topo && podeAcessar(p.chave)).forEach((p) => {
           if (!p.grupo) {
             itens.push({ ...p, caminhos: [p.caminho], chaves: [p.chave] })
             return
@@ -84,11 +99,13 @@ export default function AppShell() {
             itens.push({ ...p, rotulo, Icone, caminhos: [p.caminho], chaves: [p.chave] })
           }
         })
-        return { titulo, itens }
-      })
+        return { titulo, itens } as SecaoMenu
+      }),
+        )
         // Páginas avulsas (Configurações) vêm por último, fora de qualquer grupo
         .concat({
           titulo: '',
+          posicao: 'rodape',
           itens: PAGINAS.filter((p) => p.avulsa && podeAcessar(p.chave)).map((p) => ({
             ...p,
             caminhos: [p.caminho],
@@ -108,10 +125,21 @@ export default function AppShell() {
     })
   }
 
+  // Busca do menu: encontra páginas pelo nome, grupo ou categoria
+  const resultados: ItemMenu[] = useMemo(
+    () =>
+      buscarPaginas(busca)
+        .filter((p) => podeAcessar(p.chave))
+        .map((p) => ({ ...p, caminhos: [p.caminho], chaves: [p.chave] })),
+    [busca, podeAcessar],
+  )
+
   function submeterBusca(e: React.FormEvent) {
     e.preventDefault()
-    if (!busca.trim()) return
-    navegar(`/estudantes?q=${encodeURIComponent(busca.trim())}`)
+    if (resultados[0]) {
+      navegar(resultados[0].caminho)
+      setBusca('')
+    }
   }
 
   async function sairDoSistema() {
@@ -205,8 +233,48 @@ export default function AppShell() {
           </button>
         </div>
 
+        {!recolhido && (
+          <form
+            onSubmit={submeterBusca}
+            className="mx-2.5 mb-1 flex items-center gap-2 rounded-btn border border-edge bg-bg px-[11px] py-1.5 transition-colors focus-within:border-primary/40 focus-within:bg-surface focus-within:ring-[3px] focus-within:ring-primary/10"
+          >
+            <span className="text-soft">
+              <IconeBusca size={14} />
+            </span>
+            <input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setBusca('')}
+              placeholder="Buscar no menu…"
+              aria-label="Buscar página do menu"
+              className="min-w-0 flex-1 border-none bg-transparent text-[13px] outline-none placeholder:text-soft"
+            />
+          </form>
+        )}
+
         <nav className="flex-1 overflow-y-auto px-2.5 pb-3">
-          {secoes.filter((sec) => sec.titulo !== '').map((sec) => {
+          {busca.trim() && !recolhido ? (
+            <div className="flex animate-esmaecer flex-col gap-0.5 pt-2">
+              {resultados.length === 0 ? (
+                <p className="px-2.5 py-3 text-[12.5px] text-soft">Nenhuma página encontrada.</p>
+              ) : (
+                resultados.map((item) => (
+                  <div key={item.caminho} onClick={() => setBusca('')}>
+                    {itemMenu(item)}
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+          <>
+          {secoes
+            .filter((sec) => sec.posicao === 'topo')
+            .map((sec) => (
+              <div key="topo" className="flex flex-col gap-0.5 pt-2">
+                {sec.itens.map(itemMenu)}
+              </div>
+            ))}
+          {secoes.filter((sec) => !sec.posicao).map((sec) => {
             const aberta = recolhido || abertos.has(sec.titulo)
             return (
               <div key={sec.titulo}>
@@ -234,11 +302,13 @@ export default function AppShell() {
               </div>
             )
           })}
+          </>
+          )}
         </nav>
 
         {/* Configurações: fora dos grupos e sempre à vista, acima do usuário */}
         {secoes
-          .filter((sec) => sec.titulo === '')
+          .filter((sec) => sec.posicao === 'rodape')
           .map((sec) => (
             <div key="avulsas" className="flex flex-col gap-0.5 border-t border-line px-2.5 pt-2.5">
               {sec.itens.map(itemMenu)}
@@ -290,21 +360,6 @@ export default function AppShell() {
           </div>
           <div className="flex-1" />
 
-          <form
-            onSubmit={submeterBusca}
-            className="hidden w-[280px] items-center gap-2 rounded-btn border border-edge bg-bg px-[11px] py-1.5 transition-all focus-within:w-[320px] focus-within:border-primary/40 focus-within:bg-surface focus-within:ring-[3px] focus-within:ring-primary/10 lg:flex"
-          >
-            <span className="text-soft">
-              <IconeBusca size={14} />
-            </span>
-            <input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar estudante…"
-              className="flex-1 border-none bg-transparent text-[13px] outline-none placeholder:text-soft"
-            />
-          </form>
-
           <Notificacoes />
         </header>
 
@@ -345,3 +400,4 @@ export default function AppShell() {
 }
 
 export type ItemMenu = Pagina & { caminhos: string[]; chaves: ChavePagina[] }
+export type SecaoMenu = { titulo: string; itens: ItemMenu[]; posicao?: 'topo' | 'rodape' }

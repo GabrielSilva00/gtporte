@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mensagemErro, supabase } from '../lib/supabase'
+import { semTravessao } from '../lib/semTravessao'
 import { dataHoraBR } from '../lib/format'
 import { Avatar } from '../components/ui/Avatar'
 import { Tabs } from '../components/ui/Tabs'
@@ -147,7 +148,7 @@ export default function Conversas({ embutida = false }: { embutida?: boolean }) 
         largura={760}
         onFechar={() => setMotivos(false)}
       >
-        <Motivos />
+        <Motivos onSalvo={() => setMotivos(false)} />
       </Modal>
 
       <div key={aba} className="mt-4 animate-entrada">
@@ -162,7 +163,7 @@ async function listar(tipo: Aba) {
     p_destino: tipo === 'grupo' ? null : tipo,
   })
   if (error) throw error
-  return (data ?? []) as ConversaAtendimento[]
+  return semTravessao((data ?? []) as ConversaAtendimento[])
 }
 
 /** Sem o "(motorista)" do título: as iniciais saem do nome da pessoa. */
@@ -518,7 +519,7 @@ const ROTULO_DESTINO: Record<Destino, string> = {
 }
 
 /** Motivos que o estudante escolhe ao abrir uma conversa. */
-function Motivos() {
+function Motivos({ onSalvo }: { onSalvo: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const [form, setForm] = useState({ destino: 'secretaria' as Destino, titulo: '', descricao: '' })
@@ -554,6 +555,7 @@ function Motivos() {
       setForm((f) => ({ ...f, titulo: '', descricao: '' }))
       invalidar()
       toast.sucesso('Motivo cadastrado.')
+      onSalvo()
     },
     onError: (e) => toast.erro(mensagemErro(e)),
   })

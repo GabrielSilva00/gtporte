@@ -6,21 +6,36 @@ interface Props {
   destino?: string | null
   partida?: string | null
   retorno?: string | null
+  /** Rótulos das pontas (padrão: Origem e Destino). */
+  rotuloOrigem?: string
+  rotuloDestino?: string
+  /** Texto das etiquetas de horário (padrão: partida e "retorno …"). */
+  etiquetaOrigem?: string
+  etiquetaDestino?: string
 }
 
 /**
  * Origem e destino ligados por um trilho tracejado com a van no meio.
  * O trilho "anda" quando o card pai (classe `group`) recebe o mouse.
  */
-export function TrajetoRota({ origem, destino, partida, retorno }: Props) {
+export function TrajetoRota({
+  origem,
+  destino,
+  partida,
+  retorno,
+  rotuloOrigem = 'Origem',
+  rotuloDestino = 'Destino',
+  etiquetaOrigem,
+  etiquetaDestino,
+}: Props) {
   return (
     <div className="flex items-center gap-3 rounded-btn border border-line bg-panel p-3">
       <div className="min-w-0 max-w-[40%]">
-        <div className="text-[10px] uppercase tracking-[0.08em] text-muted">Origem</div>
+        <div className="text-[10px] uppercase tracking-[0.08em] text-muted">{rotuloOrigem}</div>
         <div className="mt-0.5 truncate text-[13px] font-medium">{origem ?? '-'}</div>
         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-bg-success px-2 py-px font-mono text-[11px] text-success">
           <span className="h-1.5 w-1.5 rounded-full bg-success" />
-          {hora(partida)}
+          {etiquetaOrigem ?? hora(partida)}
         </span>
       </div>
 
@@ -43,10 +58,10 @@ export function TrajetoRota({ origem, destino, partida, retorno }: Props) {
       </div>
 
       <div className="min-w-0 max-w-[40%] text-right">
-        <div className="text-[10px] uppercase tracking-[0.08em] text-muted">Destino</div>
+        <div className="text-[10px] uppercase tracking-[0.08em] text-muted">{rotuloDestino}</div>
         <div className="mt-0.5 truncate text-[13px] font-medium">{destino ?? '-'}</div>
         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-bg-accent px-2 py-px font-mono text-[11px] text-accent">
-          retorno {hora(retorno)}
+          {etiquetaDestino ?? `retorno ${hora(retorno)}`}
         </span>
       </div>
     </div>

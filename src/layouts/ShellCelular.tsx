@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom'
 import { NavLink } from 'react-router-dom'
 import { useJanela } from '../components/ui/janela'
 import { Logotipo } from '../components/Logo'
-import { IconeFechar, IconeInfo, IconeSair } from '../components/icons'
-import { modoMovel, type ChavePagina } from '../lib/paginas'
-import type { ItemMenu } from './AppShell'
+import { IconeBusca, IconeFechar, IconeInfo, IconeSair } from '../components/icons'
+import { buscarPaginas, modoMovel, type ChavePagina } from '../lib/paginas'
+import type { SecaoMenu } from './AppShell'
 
 /** Texto pedido pela secretaria para quem abre o painel pelo celular. */
 export const MENSAGEM_CELULAR =
@@ -76,7 +76,7 @@ export function MenuCelular({
   onSair,
 }: {
   aberto: boolean
-  secoes: { titulo: string; itens: ItemMenu[] }[]
+  secoes: SecaoMenu[]
   badges: Partial<Record<ChavePagina, number | undefined>>
   caminhoAtual: string
   nome: string
@@ -84,7 +84,22 @@ export function MenuCelular({
   onSair: () => void
 }) {
   useJanela(aberto, onFechar)
+  const [busca, setBusca] = useState('')
   if (!aberto) return null
+
+  // Busca do menu: só as páginas que aparecem nas seções (já filtradas pela permissão)
+  const disponiveis = new Set(secoes.flatMap((s) => s.itens.flatMap((i) => i.chaves)))
+  const lista: SecaoMenu[] = busca.trim()
+    ? [
+        {
+          titulo: '',
+          posicao: 'topo',
+          itens: buscarPaginas(busca)
+            .filter((p) => disponiveis.has(p.chave))
+            .map((p) => ({ ...p, caminhos: [p.caminho], chaves: [p.chave] })),
+        },
+      ]
+    : secoes
 
   return createPortal(
     <div className="fixed inset-0 z-40 flex animate-esmaecer bg-[rgb(var(--c-sombra)/0.4)]" onClick={onFechar}>
@@ -104,9 +119,28 @@ export function MenuCelular({
           </button>
         </div>
 
+        <div className="mx-2.5 mt-3 flex items-center gap-2 rounded-btn border border-edge bg-bg px-[11px] py-2">
+          <span className="text-soft">
+            <IconeBusca size={14} />
+          </span>
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar no menu…"
+            aria-label="Buscar página do menu"
+            className="min-w-0 flex-1 border-none bg-transparent text-[14px] outline-none placeholder:text-soft"
+          />
+        </div>
+
         <div className="flex-1 overflow-y-auto px-2.5 pb-3">
-          {secoes.map((sec) => (
-            <div key={sec.titulo} className={sec.titulo ? '' : 'mt-3 border-t border-line pt-3'}>
+          {busca.trim() && lista[0].itens.length === 0 && (
+            <p className="px-2.5 py-3 text-[13px] text-soft">Nenhuma página encontrada.</p>
+          )}
+          {lista.map((sec) => (
+            <div
+              key={sec.posicao ?? sec.titulo}
+              className={sec.posicao === 'rodape' ? 'mt-3 border-t border-line pt-3' : sec.posicao === 'topo' ? 'pt-2' : ''}
+            >
               {sec.titulo && (
                 <div className="px-2.5 pb-1.5 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">
                   {sec.titulo}

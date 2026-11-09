@@ -5,6 +5,7 @@ import { useUniversidades } from '../hooks/useCadastros'
 import { Modal } from '../components/ui/Modal'
 import { Tabs } from '../components/ui/Tabs'
 import { MapaPonto } from '../components/MapaPonto'
+import { MapaParadas } from '../components/MapaParadas'
 import { CarregandoCards, ErroCarregamento, Vazio } from '../components/ui/Estados'
 import { useToast } from '../components/ui/Toast'
 import { CabecalhoPagina } from '../components/ui/CabecalhoPagina'
@@ -251,7 +252,7 @@ export default function Paradas() {
           <select className="field" value={rotaId} onChange={(e) => setRotaId(e.target.value)}>
             {rotas?.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.codigo} — {r.nome}
+                {r.codigo} · {r.nome}
               </option>
             ))}
           </select>
@@ -320,6 +321,12 @@ export default function Paradas() {
             )}
           </div>
         ) : (
+          <>
+          {paradas.some((p) => p.latitude != null) && (
+            <div className="card mb-4 animate-entrada p-3">
+              <MapaParadas paradas={paradas} altura={300} />
+            </div>
+          )}
           <div className="card animate-entrada p-4 sm:p-5">
             {rotaAtual && (
               <div className="mb-4 flex items-center gap-2 text-[12.5px] text-muted">
@@ -423,6 +430,7 @@ export default function Paradas() {
               })}
             </ol>
           </div>
+          </>
         )}
       </div>
 

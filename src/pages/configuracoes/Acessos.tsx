@@ -136,9 +136,9 @@ export default function Acessos() {
   return (
     <div className="max-w-3xl">
       <p className="mb-4 text-[13px] leading-relaxed text-muted">
-        Envie o link de download (ou mostre o QR code) para estudantes e motoristas instalarem o
-        aplicativo no celular. O app é instalado junto com um banco local (SQLite): funciona sem
-        internet e envia as ações registradas assim que a conexão voltar.
+        Compartilhe o link ou mostre o QR Code para estudantes e motoristas instalarem o
+        aplicativo no celular. É rápido, não precisa de loja de aplicativos, e o app continua
+        funcionando mesmo quando a internet cai.
       </p>
 
       <div className="flex flex-col gap-3.5">
@@ -242,8 +242,9 @@ export default function Acessos() {
           <IconeInfo size={15} />
         </span>
         <span>
-          O link só instala o aplicativo — não libera acesso. O estudante cria a conta no próprio app
-          e espera a validação da secretaria; o motorista entra com o login criado em Funcionários.
+          O link só instala o aplicativo e não libera o acesso. O estudante cria a conta no próprio
+          app e espera a validação da secretaria; o motorista entra com o login criado em
+          Funcionários.
         </span>
       </div>
     </div>

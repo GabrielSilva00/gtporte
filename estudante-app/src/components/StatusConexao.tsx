@@ -35,7 +35,7 @@ export function BarraConexao() {
   if (situacao === 'online') return null
 
   const estilo = {
-    offline: { cls: 'bg-err text-white', Icone: CloudOff, texto: 'Sem conexão — exibindo dados salvos' },
+    offline: { cls: 'bg-err text-white', Icone: CloudOff, texto: 'Sem conexão: exibindo dados salvos' },
     sincronizando: { cls: 'bg-brand-600 text-white', Icone: RefreshCw, texto: 'Atualizando dados…' },
     erro: { cls: 'bg-warn text-white', Icone: TriangleAlert, texto: 'Falha ao atualizar. Tentando novamente…' },
   }[situacao]

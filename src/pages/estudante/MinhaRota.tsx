@@ -362,7 +362,7 @@ export default function MinhaRota() {
                 {solicitacao.status === 'pendente' && (
                   <div className="mt-2.5 flex flex-wrap items-center gap-3">
                     <span className="text-[11.5px] text-muted">
-                      Enviada {dataHoraBR(solicitacao.criado_em)} — aguardando o motorista.
+                      Enviada {dataHoraBR(solicitacao.criado_em)} , aguardando o motorista.
                     </span>
                     <button
                       onClick={() => cancelarSolicitacao.mutate()}
