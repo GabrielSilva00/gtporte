@@ -97,13 +97,15 @@ export function useAuth() {
       setLoading(false)
       return
     }
-    setPerfil(data)
+    // Perfil e estudante entram juntos: com o perfil sozinho, o app acharia
+    // que falta o cadastro e mostraria a tela de cadastro por um instante.
     let idEstudante:string|null=null
     if(data.tipo==='estudante'){
       const {data:est,offline:semRede}=await comCache<{id:string}|null>(`estudante-do-perfil:${uid}`,()=>supabase.from('estudante').select('id').eq('perfil_id',uid).maybeSingle())
       idEstudante=est?.id??(semRede?lerPerfilLocal(uid)?.estudanteId??null:null)
-      setEstudanteId(idEstudante)
     }
+    setEstudanteId(idEstudante)
+    setPerfil(data)
     gravarPerfilLocal({uid,perfil:data,estudanteId:idEstudante})
     setLoading(false)
   },[])

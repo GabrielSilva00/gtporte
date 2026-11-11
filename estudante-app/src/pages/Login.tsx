@@ -9,12 +9,14 @@ type Props = {
   /** Abre o cadastro em passos; a conta so e criada no fim dele. */
   onCriarConta: () => void
   onRecuperar: (id: string) => Promise<'enviado' | 'sem-email'>
+  /** E-mail da conta recem-criada, para o aluno so digitar a senha. */
+  emailInicial?: string
 }
 
-export function Login({ onLogin, onCriarConta, onRecuperar }: Props) {
+export function Login({ onLogin, onCriarConta, onRecuperar, emailInicial = '' }: Props) {
   const [esqueci, setEsqueci] = useState(false)
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(emailInicial)
   const [pw, setPw] = useState('')
   const [show, setShow] = useState(false)
   const [err, setErr] = useState('')

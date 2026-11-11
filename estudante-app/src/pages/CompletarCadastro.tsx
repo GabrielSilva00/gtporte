@@ -43,7 +43,8 @@ export function CompletarCadastro({
 }: {
   perfil?: Perfil
   modo?: 'completar' | 'novo'
-  onPronto: () => void
+  /** Modo 'novo': recebe o e-mail da conta criada, para já vir preenchido no Login. */
+  onPronto: (email?: string) => void
   /** Modo 'novo': desiste do cadastro e volta para o Login. */
   onCancelar?: () => void
   /** Modo 'completar': encerra a sessao e volta para o Login. */
@@ -201,10 +202,22 @@ export function CompletarCadastro({
         // nao pode ser gravado agora porque a RLS depende de auth.uid().
         if (!data.session || !data.user) {
           toast('Conta criada! Confirme o e-mail e entre para concluir o cadastro.')
-          onPronto()
+          onPronto(form.email.trim())
           return
         }
         await gravarCadastro(data.user.id, form.email.trim())
+        // Cadastro gravado: encerra a sessao aberta pelo signUp e volta para
+        // o Login. Entrar de novo carrega o perfil ja com o estudante criado,
+        // sem o app passar pela tela de cadastro enquanto os dados chegam.
+        const { error: erroSaida } = await supabase.auth.signOut()
+        if (erroSaida) await supabase.auth.signOut({ scope: 'local' })
+        toast(
+          enviados === 4
+            ? 'Cadastro concluído! Entre com seu e-mail e senha.'
+            : 'Cadastro concluído! Entre com seu e-mail e senha e envie os documentos que faltam.',
+        )
+        onPronto(form.email.trim())
+        return
       } else {
         if (!perfil) throw new Error('Sessão expirada. Entre novamente.')
         await gravarCadastro(perfil.id, perfil.email ?? null)

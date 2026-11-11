@@ -169,31 +169,36 @@ export default function App() {
 function AppPrincipal() {
   const { session, loading, login, recuperando, enviarRecuperacao, definirSenha } = useAuth()
   const [criandoConta, setCriandoConta] = useState(false)
+  const [emailInicial, setEmailInicial] = useState('')
   const [carregandoApp, setCarregandoApp] = useState(true)
 
   return (
     <>
       <BarraConexao />
       <ToastContainer />
-      <TelaCarregamento carregando={loading || (!!session && carregandoApp)} />
+      <TelaCarregamento carregando={loading || (!!session && !criandoConta && carregandoApp)} />
       {loading ? null : session && recuperando ? (
         <NovaSenha onSalvar={definirSenha} />
+      ) : criandoConta ? (
+        // Cadastro completo antes de existir conta: e-mail e senha sao o
+        // ultimo passo, e a conta so nasce no fim. O signUp ja abre uma
+        // sessao, mas a tela fica aqui ate gravar estudante, grade e
+        // documentos; no fim a sessao e encerrada e o aluno entra pelo Login.
+        <CompletarCadastro
+          modo="novo"
+          onPronto={(email) => {
+            setEmailInicial(email ?? '')
+            setCriandoConta(false)
+          }}
+          onCancelar={() => setCriandoConta(false)}
+        />
       ) : !session ? (
-        criandoConta ? (
-          // Cadastro completo antes de existir conta: e-mail e senha sao
-          // o ultimo passo, e a conta so nasce no fim.
-          <CompletarCadastro
-            modo="novo"
-            onPronto={() => setCriandoConta(false)}
-            onCancelar={() => setCriandoConta(false)}
-          />
-        ) : (
-          <Login
-            onLogin={login}
-            onCriarConta={() => setCriandoConta(true)}
-            onRecuperar={enviarRecuperacao}
-          />
-        )
+        <Login
+          emailInicial={emailInicial}
+          onLogin={login}
+          onCriarConta={() => setCriandoConta(true)}
+          onRecuperar={enviarRecuperacao}
+        />
       ) : (
         <AppAutenticado onCarregando={setCarregandoApp} />
       )}
