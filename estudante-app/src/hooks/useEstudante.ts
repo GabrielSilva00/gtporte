@@ -22,10 +22,13 @@ export interface MinhaRota {
 export interface Documento { id:string;estudante_id:string;tipo:TipoDoc;nome_arquivo:string;storage_path:string;status:StatusDoc;observacao:string|null;criado_em:string }
 export interface AvisoRota { id:string;rota_id:string;mensagem:string;criado_em:string }
 
+/** Data de hoje no fuso do aparelho: toISOString() devolve o dia seguinte depois das 21h no Brasil. */
+export function hojeLocal(){ return new Date().toLocaleDateString('sv-SE') }
+
 export function useMinhaRota(){
   const [rota,setRota]=useState<MinhaRota|null>(null);const [loading,setLoading]=useState(true)
   // Sem internet, mostra a ultima rota guardada no SQLite do aparelho.
-  const refresh=useCallback(async()=>{setLoading(true);const{data}=await comCache<MinhaRota|null>('minha_rota',()=>supabase.rpc('minha_rota'));setRota(data);setLoading(false)},[])
+  const refresh=useCallback(async()=>{setLoading(true);const{data}=await comCache<MinhaRota|null>('minha_rota',()=>supabase.rpc('minha_rota',{p_data:hojeLocal()}));setRota(data);setLoading(false)},[])
   useEffect(()=>{refresh();const iv=setInterval(refresh,60000);return()=>clearInterval(iv)},[refresh])
   return {rota,loading,refresh}
 }
@@ -66,7 +69,7 @@ async function meuEstudanteId():Promise<string>{
 
 /** 'na-fila' quando ficou guardada no aparelho para enviar quando a internet voltar. */
 export async function confirmarPresenca(trecho:'ida'|'volta'){
-  const hoje=new Date().toISOString().slice(0,10)
+  const hoje=hojeLocal()
   const id=await meuEstudanteId()
   return executarOuEnfileirar('confirmar_presenca',{p_estudante_id:id,p_trecho:trecho,p_data:hoje},`Confirmar presença (${trecho}) de ${hoje.split('-').reverse().join('/')}`)
 }
@@ -82,7 +85,7 @@ export async function cancelarPresenca(
   motivoTipo?:string,
   rotaDestinoId?:string,
 ){
-  const hoje=new Date().toISOString().slice(0,10)
+  const hoje=hojeLocal()
   const id=await meuEstudanteId()
   // Cancelar sem internet entra na fila; a troca de onibus nao, porque depende
   // da resposta do motorista de outra rota no mesmo dia.

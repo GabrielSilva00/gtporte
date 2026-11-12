@@ -75,5 +75,5 @@ function nomeArquivo(titulo: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .toLowerCase()
-  return `gtporte_${base}_${new Date().toISOString().slice(0, 10)}`
+  return `gtporte_${base}_${new Date().toLocaleDateString('sv-SE')}`
 }

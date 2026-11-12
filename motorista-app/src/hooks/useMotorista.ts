@@ -248,7 +248,7 @@ export function useHistorico() {
     const desde=new Date(); desde.setDate(desde.getDate()-30)
     const {data}=await supabase.from('presenca')
       .select('data,confirmou_ida,confirmou_volta,alocacao:alocacao_id(rota:rota_id(codigo,nome))')
-      .gte('data',desde.toISOString().slice(0,10)).order('data',{ascending:false}).limit(500)
+      .gte('data',desde.toLocaleDateString('sv-SE')).order('data',{ascending:false}).limit(500)
     const map=new Map<string,HistViagem>()
     for(const p of ((data as any[])||[])) {
       const r=p.alocacao?.rota
