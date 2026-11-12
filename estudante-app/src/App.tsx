@@ -64,6 +64,27 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
     if (geracao > 0) void recarregarAcesso()
   }, [geracao, recarregarAcesso])
 
+  // A secretaria aprova os documentos e aloca o aluno no painel enquanto o
+  // app pode estar aberto. A situacao e conferida de novo ao trocar de
+  // tela, ao voltar para o app e, enquanto ainda nao ha rota, a cada 15 s;
+  // sem isso a rota so aparecia depois de fechar e abrir o app.
+  useEffect(() => {
+    void recarregarAcesso()
+  }, [tab, recarregarAcesso])
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') void recarregarAcesso()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => document.removeEventListener('visibilitychange', aoVoltar)
+  }, [recarregarAcesso])
+  const aguardandoRota = !situacao.acesso_liberado || !situacao.tem_rota
+  useEffect(() => {
+    if (!aguardandoRota) return
+    const iv = setInterval(() => void recarregarAcesso(), 15000)
+    return () => clearInterval(iv)
+  }, [aguardandoRota, recarregarAcesso])
+
   const carregando = !perfil || (!!estudanteId && carregandoAcesso)
   useEffect(() => onCarregando(carregando), [carregando, onCarregando])
   // Ao sair (logout), o próximo login recomeça carregando.
@@ -132,7 +153,8 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
       {bloqueada ? (
         <AguardandoValidacao documentos={situacao.documentos_enviados} onIr={setTab} />
       ) : (
-        <div key={geracao} className="contents">
+        // Validacao ou rota nova: as telas montam de novo e buscam a rota
+        <div key={`${geracao}:${situacao.acesso_liberado}:${situacao.tem_rota}`} className="contents">
           {tab === 'inicio' && (
             <Inicio
               estudanteId={estudanteId}
