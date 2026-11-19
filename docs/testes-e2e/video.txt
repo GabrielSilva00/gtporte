@@ -1,0 +1,8 @@
+Vídeo da execução dos testes end-to-end do GTPorte (IA + Playwright)
+
+Link: COLE_AQUI_O_LINK_COMPARTILHADO_DO_VIDEO
+
+Arquivo original: docs/testes-e2e/testes-e2e-gtporte.mp4 (3 min 01 s)
+Conteúdo: os 3 testes rodando em sequência (painel da secretaria, app do
+estudante e app do motorista), com a explicação de cada passo ao lado da tela
+e o resultado final (3 de 3 testes passaram).

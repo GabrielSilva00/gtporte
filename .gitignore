@@ -18,3 +18,8 @@ motorista-app/node_modules
 motorista-app/dist
 estudante-app/node_modules
 estudante-app/dist
+
+# Testes E2E: resultados e vídeos gerados a cada execução
+e2e/node_modules/
+e2e/resultados/
+e2e/ambiente/volumes/

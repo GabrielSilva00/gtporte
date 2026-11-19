@@ -1,0 +1,13 @@
+{
+  "name": "gtporte-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "video": "node montar-video.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.5"
+  }
+}
