@@ -208,6 +208,7 @@ export function VinculoRotas({ estudante, rotas, alocacoes, onFechar, onSalvo }:
     onError: (e) => toast.erro(mensagemErro(e)),
   })
 
+  const salvando = salvar.isPending || tirarDeTodas.isPending
   const diasComAula = DIAS_SEMANA.filter((d) => data?.aulas.has(d.numero))
   const temRota = [...atuais.values()].some((a) => a.situacao === 'alocado' && a.rota_id)
 
@@ -239,7 +240,7 @@ export function VinculoRotas({ estudante, rotas, alocacoes, onFechar, onSalvo }:
           {temRota && (
             <button
               onClick={() => tirarDeTodas.mutate()}
-              disabled={tirarDeTodas.isPending}
+              disabled={salvando}
               className="btn-danger mr-auto"
             >
               Tirar de todas as rotas
@@ -250,7 +251,7 @@ export function VinculoRotas({ estudante, rotas, alocacoes, onFechar, onSalvo }:
           </button>
           <button
             onClick={() => salvar.mutate()}
-            disabled={alterados.length === 0 || salvar.isPending}
+            disabled={alterados.length === 0 || salvando}
             className="btn-primary"
           >
             {salvar.isPending
@@ -356,13 +357,19 @@ export function VinculoRotas({ estudante, rotas, alocacoes, onFechar, onSalvo }:
                     <div>
                       <select
                         value={valor}
+                        disabled={salvando}
                         onChange={(e) => setEscolhas((s) => ({ ...s, [d.numero]: e.target.value }))}
                         className="field py-2 text-[12.5px]"
                         aria-label={`Rota de ${d.rotulo}`}
                       >
                         <option value="">
-                          {aula || atual ? 'Automático (a distribuição decide)' : 'Não usa transporte'}
+                          {inicial[d.numero]
+                            ? 'Desvincular rota deste dia'
+                            : aula || atual
+                              ? 'Automático (a distribuição decide)'
+                              : 'Não usa transporte'}
                         </option>
+                        {valor && !escolhida && <option value={valor} disabled>Rota vinculada indisponível</option>}
                         {aula && compativeis.length > 0 && (
                           <optgroup label="Compatíveis com a aula">{compativeis.map(opcao)}</optgroup>
                         )}
@@ -370,6 +377,11 @@ export function VinculoRotas({ estudante, rotas, alocacoes, onFechar, onSalvo }:
                           {(aula ? outras : rotas).map(opcao)}
                         </optgroup>
                       </select>
+                      {mudou && !valor && inicial[d.numero] && (
+                        <span className="mt-1 block text-[11px] text-muted">
+                          Ao salvar, o vínculo deste dia será encerrado.
+                        </span>
+                      )}
                       {fora && (
                         <span className="mt-1 block text-[11px] text-warn">
                           Fora da cidade, da universidade ou do horário desta aula.
