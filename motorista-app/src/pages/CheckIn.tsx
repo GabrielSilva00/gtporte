@@ -1,17 +1,20 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Bus, Check, ChevronDown, QrCode, RefreshCw, Search, Undo2, UserCheck, X } from 'lucide-react'
-import { useRotas, usePassageiros, confirmarPresenca, cancelarPresenca, hoje, type Pax, type Trecho } from '@/hooks/useMotorista'
+import { Bus, Check, QrCode, RefreshCw, Search, Undo2, X } from 'lucide-react'
+import { useRotas, usePassageiros, confirmarPresenca, cancelarPresenca, type Pax, type Trecho } from '@/hooks/useMotorista'
 import { combina, prontuarioDoQR } from '@/lib/qr'
 import { LeitorQR } from '@/components/LeitorQR'
 import { SeletorRota } from '@/components/SeletorRota'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/components/Toast'
 
-export function CheckIn() {
-  const {rotas,loading:lr,refresh:refreshRotas}=useRotas()
-  const [sel,setSel]=useState<string|null>(null)
-  const rota=rotas.find(r=>r.rota_id===sel)||rotas[0]||null
-  const {pax,loading:lp,refresh,marcarLocal}=usePassageiros(rota?.rota_id||null)
+export function CheckIn({ dadosRotas, selecionada, onSelecionar }: {
+  dadosRotas: ReturnType<typeof useRotas>
+  selecionada: string | null
+  onSelecionar: (id: string) => void
+}) {
+  const { rotas, loading: lr, refresh: refreshRotas } = dadosRotas
+  const rota=rotas.find(r=>r.rota_id===selecionada)||rotas[0]||null
+  const {pax,loading:lp,refresh,data}=usePassageiros(rota?.rota_id||null)
 
   const [trecho,setTrecho]=useState<Trecho>('ida')
   const [busca,setBusca]=useState('')
@@ -25,19 +28,18 @@ export function CheckIn() {
   const checar=useCallback(async(p:Pax)=>{
     setOcupado(p.estudante_id)
     try{
-      const r=await confirmarPresenca(p.estudante_id,trecho,hoje())
+      const r=await confirmarPresenca(p,trecho,data)
       toast(`${p.nome.split(' ')[0]}: ${r.mensagem}`)
-      if(r.offline) await marcarLocal(p.estudante_id,trecho)
-      else await refresh()
+      await refresh()
     }catch(e){ toast((e as Error).message,'err') }
     finally{ setOcupado(null) }
-  },[trecho,refresh,marcarLocal])
+  },[trecho,refresh,data])
 
   const confirmarDesfazer=async()=>{
     if(!desfazer||!motivo.trim()) return
     setOcupado(desfazer.pax.estudante_id)
     try{
-      const r=await cancelarPresenca(desfazer.pax.estudante_id,desfazer.trecho,motivo.trim(),hoje())
+      const r=await cancelarPresenca(desfazer.pax,desfazer.trecho,motivo.trim(),data)
       toast(r.mensagem); await refresh(); setDesfazer(null); setMotivo('')
     }catch(e){ toast((e as Error).message,'err') }
     finally{ setOcupado(null) }
@@ -75,7 +77,7 @@ export function CheckIn() {
   return <div className="px-4 pb-24 pt-4 space-y-4">
     {qr&&<LeitorQR onLer={lerQR} onFechar={()=>setQr(false)}/>}
 
-    <SeletorRota rotas={rotas} valor={sel||rota.rota_id} onMudar={setSel} onAssumida={async id=>{await refreshRotas();setSel(id)}}/>
+    <SeletorRota rotas={rotas} valor={rota.rota_id} onMudar={onSelecionar} onAssumida={async id=>{await refreshRotas();onSelecionar(id)}}/>
 
     <div className="flex items-baseline justify-between">
       <h2 className="text-lg font-bold">Check-in de passageiros</h2>
@@ -102,11 +104,6 @@ export function CheckIn() {
         <QrCode className="h-6 w-6"/>
       </button>
     </div>
-
-    {exato&&!confirmou(exato)&&<button onClick={()=>{checar(exato);setBusca('')}} disabled={!!ocupado}
-      className="btn-gold flex items-center justify-center gap-2">
-      <UserCheck className="h-4 w-4"/>Check-in de {exato.nome.split(' ')[0]}
-    </button>}
 
     <div className="flex items-center justify-between">
       <p className="text-xs text-white/40">Toque no aluno para registrar a {trecho}</p>

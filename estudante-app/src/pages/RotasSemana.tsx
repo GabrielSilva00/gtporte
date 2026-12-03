@@ -16,8 +16,11 @@ const hm = (h: string | null) => (h ? h.slice(0, 5) : '—')
  * uma rota diferente; so a rota do dia corrente fica operavel, os demais
  * dias aparecem para consulta.
  */
-export function RotasSemana({ onAbrir }: { onAbrir: (dia: RotaDoDia) => void }) {
-  const { dias, hoje, loading } = useRotasSemana()
+export function RotasSemana({ semana, onAbrir }: {
+  semana: ReturnType<typeof useRotasSemana>
+  onAbrir: (dia: RotaDoDia) => void
+}) {
+  const { dias, hoje, loading } = semana
   const [soHoje, setSoHoje] = useState(false)
 
   if (loading) {

@@ -280,6 +280,7 @@ export default function Estudantes() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['estudantes'] })
+      qc.invalidateQueries({ queryKey: ['alocacoes-ativas'] })
       qc.invalidateQueries({ queryKey: ['perfil-estudante'] })
       qc.invalidateQueries({ queryKey: ['fila-documentos'] })
       qc.invalidateQueries({ queryKey: ['contadores-nav'] })

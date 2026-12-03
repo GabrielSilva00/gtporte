@@ -176,7 +176,7 @@ export default function Rotas() {
         .map((v) => v.universidade?.id)
         .filter((id): id is string => !!id),
       veiculo_id: r.veiculo_id,
-      motorista_id: r.motorista_id,
+      motorista_id: r.motorista_id ?? '',
       horario_partida: hora(r.horario_partida),
       horario_retorno: hora(r.horario_retorno),
       descricao: r.descricao ?? '',
@@ -294,7 +294,7 @@ export default function Rotas() {
                     <Avatar nome={r.motorista?.nome ?? '?'} tamanho={28} />
                     <div className="min-w-0">
                       <div className="text-[10.5px] uppercase tracking-[0.06em] text-muted">Motorista</div>
-                      <div className="truncate">{r.motorista?.nome ?? '-'}</div>
+                      <div className="truncate">{r.motorista?.nome ?? 'Sem motorista vinculado'}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -484,7 +484,7 @@ export default function Rotas() {
               className="field"
             >
               <option value="">Selecione…</option>
-              {motoristas?.map((m) => (
+              {motoristas?.filter((m) => m.situacao === 'ativo').map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nome} · CNH {m.categoria_cnh}
                 </option>

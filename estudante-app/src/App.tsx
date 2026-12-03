@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Lock, Menu } from 'lucide-react'
 import { useRecarregarAoVoltar } from '@/hooks/useRecarregarAoVoltar'
 import { useAuth } from '@/hooks/useAuth'
+import { useRotasSemana, type RotaDoDia } from '@/hooks/useRotasSemana'
 import { useAcesso } from '@/hooks/useAcesso'
 import { TITULO_SECAO, type Tab } from '@/lib/navegacao'
 import { ToastContainer } from '@/components/Toast'
@@ -51,18 +52,25 @@ function AguardandoValidacao({ documentos, onIr }: { documentos: number; onIr: (
   )
 }
 
-function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) => void }) {
-  const { perfil, estudanteId, logout, recarregar } = useAuth()
+function AppAutenticado({ auth, onCarregando }: {
+  auth: ReturnType<typeof useAuth>
+  onCarregando: (carregando: boolean) => void
+}) {
+  const { perfil, estudanteId, logout, recarregar } = auth
   const { situacao, loading: carregandoAcesso, refresh: recarregarAcesso } = useAcesso(estudanteId)
+  const semana = useRotasSemana(situacao.acesso_liberado)
   const [tab, setTab] = useState<Tab>('inicio')
   const [menu, setMenu] = useState(false)
   // dentro da aba Rota: lista da semana ou detalhe do dia
-  const [rotaAberta, setRotaAberta] = useState(false)
+  const [rotaAberta, setRotaAberta] = useState<RotaDoDia | null>(null)
   // Internet de volta: as telas montam de novo e trazem os dados atualizados
   const geracao = useRecarregarAoVoltar()
   useEffect(() => {
-    if (geracao > 0) void recarregarAcesso()
-  }, [geracao, recarregarAcesso])
+    if (geracao > 0) {
+      void recarregarAcesso()
+      if (situacao.acesso_liberado) void semana.refresh()
+    }
+  }, [geracao, recarregarAcesso, situacao.acesso_liberado, semana.refresh])
 
   const carregando = !perfil || (!!estudanteId && carregandoAcesso)
   useEffect(() => onCarregando(carregando), [carregando, onCarregando])
@@ -91,7 +99,7 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
   const bloqueada = ABAS_RESTRITAS.includes(tab) && !validado
   const naInicial = tab === 'inicio'
 
-  const voltar = () => (tab === 'rota' && rotaAberta ? setRotaAberta(false) : setTab('inicio'))
+  const voltar = () => (tab === 'rota' && rotaAberta ? setRotaAberta(null) : setTab('inicio'))
 
   return (
     <div className="min-h-screen">
@@ -122,7 +130,7 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
         bloqueadas={validado ? [] : ABAS_RESTRITAS}
         nome={perfil.nome}
         onIr={(t) => {
-          if (t === 'rota') setRotaAberta(false)
+          if (t === 'rota') setRotaAberta(null)
           setTab(t)
         }}
         onFechar={() => setMenu(false)}
@@ -142,7 +150,7 @@ function AppAutenticado({ onCarregando }: { onCarregando: (carregando: boolean) 
             />
           )}
           {tab === 'rota' &&
-            (rotaAberta ? <MinhaRota /> : <RotasSemana onAbrir={() => setRotaAberta(true)} />)}
+            (rotaAberta ? <MinhaRota dia={rotaAberta} /> : <RotasSemana semana={semana} onAbrir={setRotaAberta} />)}
           {tab === 'documentos' && <Documentos estudanteId={estudanteId} />}
           {tab === 'historico' && <Historico estudanteId={estudanteId} />}
           {tab === 'feedback' && <Conversas validado={validado} />}
@@ -167,7 +175,8 @@ export default function App() {
 }
 
 function AppPrincipal() {
-  const { session, loading, login, recuperando, enviarRecuperacao, definirSenha } = useAuth()
+  const auth = useAuth()
+  const { session, loading, login, recuperando, enviarRecuperacao, definirSenha, recarregar, logout } = auth
   const [criandoConta, setCriandoConta] = useState(false)
   const [carregandoApp, setCarregandoApp] = useState(true)
 
@@ -175,27 +184,29 @@ function AppPrincipal() {
     <>
       <BarraConexao />
       <ToastContainer />
-      <TelaCarregamento carregando={loading || (!!session && carregandoApp)} />
-      {loading ? null : session && recuperando ? (
+      <TelaCarregamento carregando={!criandoConta && (loading || (!!session && carregandoApp))} />
+      {criandoConta ? (
+        <CompletarCadastro
+          modo="novo"
+          onPronto={async () => {
+            await recarregar()
+            setCriandoConta(false)
+          }}
+          onCancelar={async () => {
+            if (session) await logout()
+            setCriandoConta(false)
+          }}
+        />
+      ) : loading ? null : session && recuperando ? (
         <NovaSenha onSalvar={definirSenha} />
       ) : !session ? (
-        criandoConta ? (
-          // Cadastro completo antes de existir conta: e-mail e senha sao
-          // o ultimo passo, e a conta so nasce no fim.
-          <CompletarCadastro
-            modo="novo"
-            onPronto={() => setCriandoConta(false)}
-            onCancelar={() => setCriandoConta(false)}
-          />
-        ) : (
-          <Login
-            onLogin={login}
-            onCriarConta={() => setCriandoConta(true)}
-            onRecuperar={enviarRecuperacao}
-          />
-        )
+        <Login
+          onLogin={login}
+          onCriarConta={() => setCriandoConta(true)}
+          onRecuperar={enviarRecuperacao}
+        />
       ) : (
-        <AppAutenticado onCarregando={setCarregandoApp} />
+        <AppAutenticado auth={auth} onCarregando={setCarregandoApp} />
       )}
     </>
   )

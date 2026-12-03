@@ -97,6 +97,7 @@ export function Inicio({
 
   const est = data?.estudante
   const rota = data?.rota
+  const rotaDisponivel = rota && (rota.status === 'ativa' || rota.status === 'lotada')
   const pres = data?.presenca_hoje
   const situacao = rota ? SITUACAO[rota.situacao_operacional] ?? SITUACAO.aguardando : null
   const recusados = docs.filter((d) => d.status === 'rejeitado')
@@ -201,7 +202,7 @@ export function Inicio({
             </span>
           </div>
 
-          <div className="flex gap-2">
+          {rotaDisponivel ? <div className="flex gap-2">
             {pres?.confirmou_ida ? (
               <button
                 onClick={() => est?.prontuario && setQr('ida')}
@@ -237,7 +238,7 @@ export function Inicio({
                 {busy === 'volta' ? <Spinner className="mx-auto h-4 w-4" /> : 'Confirmar volta'}
               </button>
             )}
-          </div>
+          </div> : <p className="text-xs text-muted">Rota indisponível no momento.</p>}
 
           <button
             onClick={() => onIr('rota')}

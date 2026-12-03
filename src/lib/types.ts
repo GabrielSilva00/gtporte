@@ -300,7 +300,7 @@ export interface Rota {
   cidade_origem_id: string
   cidade_destino_id: string
   veiculo_id: string
-  motorista_id: string
+  motorista_id: string | null
   horario_partida: string
   horario_retorno: string
   descricao: string | null

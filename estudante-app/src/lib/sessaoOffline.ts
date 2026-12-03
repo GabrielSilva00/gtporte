@@ -55,13 +55,13 @@ const CACHE_DADOS = 'gtporte-dados-v1'
 
 /** Funções do banco que só leem: a resposta pode ser guardada e reaproveitada. */
 const RPC_DE_LEITURA = new Set([
-  'minha_rota', 'minhas_rotas_semana', 'minha_situacao_acesso', 'meus_comunicados',
+  'manifesto_motorista', 'minha_rota', 'minhas_rotas_semana', 'minha_situacao_acesso', 'meus_comunicados',
   'minhas_conversas', 'mensagens_da_conversa', 'conversas_do_motorista',
   'paradas_da_rota', 'mapa_motorista', 'trocas_pendentes_motorista', 'rotas_para_troca',
   'documentos_exigidos_motorista', 'destinatarios_mensagem', 'atividade_estudante',
 ])
 
-function usuarioAtual(): string {
+export function usuarioAtual(): string {
   const sessao = lerSessao()?.sessao as { user?: { id?: string } } | undefined
   return sessao?.user?.id ?? 'anon'
 }

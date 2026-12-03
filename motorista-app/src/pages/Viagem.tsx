@@ -17,11 +17,15 @@ const LIMITE_RASTREIO_MS=4*3600000
  * Check-in — aqui ficam o estado da rota, o rastreamento e os pedidos de
  * volta, que sao decisoes sobre a viagem inteira.
  */
-export function Viagem({onIrParaCheckIn}:{onIrParaCheckIn:()=>void}){
-  const {rotas,loading:lr,refresh:rr}=useRotas()
+export function Viagem({ dadosRotas, selecionada, onSelecionar, onIrParaCheckIn }: {
+  dadosRotas: ReturnType<typeof useRotas>
+  selecionada: string | null
+  onSelecionar: (id: string) => void
+  onIrParaCheckIn: () => void
+}) {
+  const { rotas, loading: lr, refresh: rr } = dadosRotas
   const refreshRotas=rr
-  const [sel,setSel]=useState<string|null>(null)
-  const rota=rotas.find(r=>r.rota_id===sel)||rotas[0]||null
+  const rota=rotas.find(r=>r.rota_id===selecionada)||rotas[0]||null
   const rid=rota?.rota_id||null
   const {pax}=usePassageiros(rid)
   const {sol,decidir}=useSolicitacoesVolta(rid)
@@ -50,7 +54,7 @@ export function Viagem({onIrParaCheckIn}:{onIrParaCheckIn:()=>void}){
     <Bus className="mb-4 h-16 w-16 text-white/10"/>
     <p className="text-lg font-semibold">Nenhuma rota atribuída</p>
     <p className="mt-1 text-sm text-white/40">Peça ao administrador para vincular você a uma rota.</p>
-    <div className="mt-5 w-full max-w-xs"><SeletorRota rotas={[]} valor={null} onMudar={setSel} onAssumida={async id=>{await refreshRotas();setSel(id)}}/></div>
+    <div className="mt-5 w-full max-w-xs"><SeletorRota rotas={[]} valor={null} onMudar={onSelecionar} onAssumida={async id=>{await refreshRotas();onSelecionar(id)}}/></div>
   </div>
 
   const cIda=pax.filter(p=>p.confirmou_ida).length
@@ -92,7 +96,7 @@ export function Viagem({onIrParaCheckIn}:{onIrParaCheckIn:()=>void}){
   const pendentes=sol.filter(s=>s.status==='pendente')
 
   return <div className="px-4 pb-24 pt-4 space-y-4">
-    <SeletorRota rotas={rotas} valor={sel||rota.rota_id} onMudar={setSel} onAssumida={async id=>{await refreshRotas();setSel(id)}}/>
+    <SeletorRota rotas={rotas} valor={rota.rota_id} onMudar={onSelecionar} onAssumida={async id=>{await refreshRotas();onSelecionar(id)}}/>
 
     {/* Card da rota */}
     <div className="card space-y-3 anim-in">
@@ -109,7 +113,7 @@ export function Viagem({onIrParaCheckIn}:{onIrParaCheckIn:()=>void}){
         <div className="flex items-center gap-2 text-white/50"><MapPin className="h-4 w-4 flex-shrink-0 text-gold-500/60"/><span className="truncate">{rota.origem} → {rota.destino}</span></div>
         <div className="flex items-center gap-2 text-white/50"><Clock className="h-4 w-4 flex-shrink-0 text-gold-500/60"/><span>{rota.horario_partida?.slice(0,5)} / {rota.horario_retorno?.slice(0,5)}</span></div>
         <div className="flex items-center gap-2 text-white/50"><Bus className="h-4 w-4 flex-shrink-0 text-gold-500/60"/><span className="truncate">{rota.placa} ({rota.modelo})</span></div>
-        <div className="flex items-center gap-2 text-white/50"><Users className="h-4 w-4 flex-shrink-0 text-gold-500/60"/><span>{rota.passageiros}/{rota.capacidade_maxima} vagas</span></div>
+        <div className="flex items-center gap-2 text-white/50"><Users className="h-4 w-4 flex-shrink-0 text-gold-500/60"/><span>{pax.length}/{rota.capacidade_maxima} vagas</span></div>
       </div>
 
       <div className="flex gap-2">{SITS.map(s=>

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, erroMsg } from '@/lib/supabase'
-import { comCache, executarOuEnfileirar, gravarCache, lerCache } from '@/lib/offline'
+import { acoesPendentes, comCache, executarOuEnfileirar } from '@/lib/offline'
 
 export type PerfilUso='ida_volta'|'somente_ida'|'somente_volta'
 export type StatusDoc='pendente'|'aprovado'|'rejeitado'
 export type TipoDoc='rg'|'cpf'|'matricula'|'residencia'
 export type SolStatus='pendente'|'aprovada'|'recusada'|'cancelada'
 
-export const ROTULO_DOC:Record<TipoDoc,string>={rg:'RG',cpf:'CPF',matricula:'Comprovante de matricula',residencia:'Comprovante de residencia'}
+export const ROTULO_DOC:Record<TipoDoc,string>={rg:'RG',cpf:'CPF',matricula:'Comprovante de matrícula',residencia:'Comprovante de residência'}
 export const TIPOS_DOC:TipoDoc[]=['rg','cpf','matricula','residencia']
 export const ROTULO_PERFIL:Record<PerfilUso,string>={ida_volta:'Ida e volta',somente_ida:'Somente ida',somente_volta:'Somente volta'}
 
@@ -25,7 +25,29 @@ export interface AvisoRota { id:string;rota_id:string;mensagem:string;criado_em:
 export function useMinhaRota(){
   const [rota,setRota]=useState<MinhaRota|null>(null);const [loading,setLoading]=useState(true)
   // Sem internet, mostra a ultima rota guardada no SQLite do aparelho.
-  const refresh=useCallback(async()=>{setLoading(true);const{data}=await comCache<MinhaRota|null>('minha_rota',()=>supabase.rpc('minha_rota'));setRota(data);setLoading(false)},[])
+  const refresh = useCallback(async () => {
+    const data = hoje()
+    const resposta = await comCache<MinhaRota | null>(`minha_rota:${data}`, () =>
+      supabase.rpc('minha_rota', { p_data: data }),
+    )
+    const rota = resposta.data
+    if (rota?.rota) {
+      const presenca = { confirmou_ida: false, confirmou_volta: false, hora_ida: null, hora_volta: null, ...rota.presenca_hoje }
+      for (const { rpc, args, criadoEm } of await acoesPendentes()) {
+        if (args.p_data !== data || (rpc !== 'confirmar_presenca' && rpc !== 'cancelar_presenca')) continue
+        const confirmado = rpc === 'confirmar_presenca'
+        if (args.p_trecho === 'ida') {
+          presenca.confirmou_ida = confirmado
+          presenca.hora_ida = confirmado ? criadoEm : null
+        } else if (args.p_trecho === 'volta') {
+          presenca.confirmou_volta = confirmado
+          presenca.hora_volta = confirmado ? criadoEm : null
+        }
+      }
+      setRota({ ...rota, presenca_hoje: presenca })
+    } else setRota(rota)
+    setLoading(false)
+  }, [])
   useEffect(()=>{refresh();const iv=setInterval(refresh,60000);return()=>clearInterval(iv)},[refresh])
   return {rota,loading,refresh}
 }
@@ -54,21 +76,14 @@ export function useDocumentos(estudanteId:string|null){
   return {docs,loading,refresh,enviar}
 }
 
-/** Id do estudante logado; sem internet, o ultimo conhecido (guardado no SQLite). */
-async function meuEstudanteId():Promise<string>{
-  try{
-    const{data:{user}}=await supabase.auth.getUser()
-    if(user){const{data:est,error}=await supabase.from('estudante').select('id').eq('perfil_id',user.id).maybeSingle();if(!error&&est){await gravarCache('estudante_id',est.id);return est.id}}
-  }catch{/* sem rede */}
-  const salvo=await lerCache<string>('estudante_id');if(salvo)return salvo.valor
-  throw new Error('Cadastro nao encontrado')
+function hoje() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 }
 
 /** 'na-fila' quando ficou guardada no aparelho para enviar quando a internet voltar. */
 export async function confirmarPresenca(trecho:'ida'|'volta'){
-  const hoje=new Date().toISOString().slice(0,10)
-  const id=await meuEstudanteId()
-  return executarOuEnfileirar('confirmar_presenca',{p_estudante_id:id,p_trecho:trecho,p_data:hoje},`Confirmar presença (${trecho}) de ${hoje.split('-').reverse().join('/')}`)
+  const data = hoje()
+  return executarOuEnfileirar('confirmar_presenca',{p_estudante_id:null,p_trecho:trecho,p_data:data},`Confirmar presença (${trecho}) de ${data.split('-').reverse().join('/')}`)
 }
 
 /**
@@ -82,21 +97,20 @@ export async function cancelarPresenca(
   motivoTipo?:string,
   rotaDestinoId?:string,
 ){
-  const hoje=new Date().toISOString().slice(0,10)
-  const id=await meuEstudanteId()
+  const data = hoje()
   // Cancelar sem internet entra na fila; a troca de onibus nao, porque depende
   // da resposta do motorista de outra rota no mesmo dia.
   if(!rotaDestinoId){
-    return executarOuEnfileirar('cancelar_presenca',{p_estudante_id:id,p_trecho:trecho,p_motivo:motivo,p_data:hoje,p_motivo_tipo:motivoTipo??null},`Cancelar presença (${trecho}) de ${hoje.split('-').reverse().join('/')}`)
+    return executarOuEnfileirar('cancelar_presenca',{p_estudante_id:null,p_trecho:trecho,p_motivo:motivo,p_data:data,p_motivo_tipo:motivoTipo??null},`Cancelar presença (${trecho}) de ${data.split('-').reverse().join('/')}`)
   }
-  const{error}=await supabase.rpc('cancelar_presenca',{p_estudante_id:id,p_trecho:trecho,p_motivo:motivo,p_data:hoje,p_motivo_tipo:motivoTipo??null});if(error)throw new Error(erroMsg(error))
-  {
-    const{error:erroTroca}=await supabase.rpc('solicitar_troca_rota',{p_rota_destino_id:rotaDestinoId,p_justificativa:motivo,p_data:hoje})
-    if(erroTroca)throw new Error(erroMsg(erroTroca))
-  }
+  const { error } = await supabase.rpc('cancelar_e_solicitar_troca', {
+    p_rota_destino_id: rotaDestinoId, p_trecho: trecho, p_motivo: motivo,
+    p_motivo_tipo: motivoTipo ?? null, p_data: data,
+  })
+  if (error) throw new Error(erroMsg(error))
   return 'enviado' as const
 }
 
 export async function solicitarVolta(justificativa:string){
-  const{error}=await supabase.rpc('solicitar_volta',{p_justificativa:justificativa});if(error)throw new Error(erroMsg(error))
+  const{error}=await supabase.rpc('solicitar_volta_avulsa',{p_justificativa:justificativa,p_data:hoje()});if(error)throw new Error(erroMsg(error))
 }

@@ -1,7 +1,7 @@
 import initSqlJs, { type Database } from 'sql.js'
 import urlWasm from 'sql.js/dist/sql-wasm.wasm?url'
 import { erroMsg, supabase } from '@/lib/supabase'
-import { estaSemConexao } from '@/lib/sessaoOffline'
+import { estaSemConexao, usuarioAtual } from '@/lib/sessaoOffline'
 
 /**
  * Banco local do aparelho (SQLite) para o app funcionar sem internet.
@@ -48,18 +48,18 @@ async function lerArquivo(): Promise<Uint8Array | null> {
   }
 }
 
-let salvarAgendado: ReturnType<typeof setTimeout> | null = null
-function agendarSalvar(banco: Database) {
-  if (salvarAgendado) clearTimeout(salvarAgendado)
-  salvarAgendado = setTimeout(async () => {
-    salvarAgendado = null
-    try {
-      const db = await idb()
-      db.transaction(LOJA_IDB, 'readwrite').objectStore(LOJA_IDB).put(banco.export(), CHAVE_ARQUIVO)
-    } catch {
-      /* sem IndexedDB (aba anônima): o banco vale só nesta sessão */
-    }
-  }, 150)
+async function salvarBanco(banco: Database) {
+  const db = await idb()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transacao = db.transaction(LOJA_IDB, 'readwrite')
+      transacao.oncomplete = () => resolve()
+      transacao.onabort = () => reject(transacao.error)
+      transacao.objectStore(LOJA_IDB).put(banco.export(), CHAVE_ARQUIVO)
+    })
+  } finally {
+    db.close()
+  }
 }
 
 /** Abre (uma vez) o SQLite local, recuperando o arquivo salvo no aparelho. */
@@ -85,8 +85,14 @@ export function bancoLocal(): Promise<Database> {
           erro text
         );
       `)
+      if (!banco.exec('pragma table_info(fila)')[0].values.some(coluna => coluna[1] === 'usuario')) {
+        banco.run('alter table fila add column usuario text')
+      }
       return banco
-    })()
+    })().catch(erro => {
+      aberto = null
+      throw erro
+    })
   }
   return aberto
 }
@@ -103,9 +109,10 @@ export function ehFalhaDeRede(erro: unknown): boolean {
 // ---- cache de leitura ------------------------------------------------------
 
 export async function lerCache<T>(chave: string): Promise<{ valor: T; atualizado_em: string } | null> {
+  const usuario = usuarioAtual()
   try {
     const banco = await bancoLocal()
-    const r = banco.exec('select valor, atualizado_em from cache where chave = ?', [chave])
+    const r = banco.exec('select valor, atualizado_em from cache where chave = ?', [`${usuario}:${chave}`])
     if (!r.length || !r[0].values.length) return null
     const [valor, atualizado_em] = r[0].values[0] as [string, string]
     return { valor: JSON.parse(valor) as T, atualizado_em }
@@ -115,14 +122,15 @@ export async function lerCache<T>(chave: string): Promise<{ valor: T; atualizado
 }
 
 export async function gravarCache(chave: string, valor: unknown) {
+  const usuario = usuarioAtual()
   try {
     const banco = await bancoLocal()
     banco.run('insert or replace into cache (chave, valor, atualizado_em) values (?, ?, ?)', [
-      chave,
+      `${usuario}:${chave}`,
       JSON.stringify(valor ?? null),
       new Date().toISOString(),
     ])
-    agendarSalvar(banco)
+    await salvarBanco(banco)
   } catch {
     /* cache é opcional */
   }
@@ -137,9 +145,19 @@ export async function comCache<T>(
   chave: string,
   buscar: () => PromiseLike<{ data: T | null; error: unknown }>,
 ): Promise<{ data: T | null; error: unknown; offline: boolean; atualizado_em?: string }> {
+  const usuario = usuarioAtual()
+  if (estaSemConexao()) {
+    const salvo = await lerCache<T>(chave)
+    if (salvo) return { data: salvo.valor, error: null, offline: true, atualizado_em: salvo.atualizado_em }
+  }
   try {
     const { data, error } = await buscar()
+    if (usuarioAtual() !== usuario) return { data: null, error: null, offline: false }
     if (!error) {
+      if (estaSemConexao()) {
+        const salvo = await lerCache<T>(chave)
+        return { data: salvo ? salvo.valor : data, error: null, offline: true, atualizado_em: salvo?.atualizado_em }
+      }
       await gravarCache(chave, data)
       return { data, error: null, offline: false }
     }
@@ -159,7 +177,7 @@ const ouvintes = new Set<Ouvinte>()
 async function contarPendentes(): Promise<number> {
   try {
     const banco = await bancoLocal()
-    const r = banco.exec('select count(*) from fila')
+    const r = banco.exec('select count(*) from fila where usuario = ?', [usuarioAtual()])
     return Number(r[0]?.values[0]?.[0] ?? 0)
   } catch {
     return 0
@@ -179,14 +197,23 @@ export function aoMudarFila(ouvinte: Ouvinte): () => void {
 
 /** Guarda a ação na fila do aparelho para enviar quando a internet voltar. */
 export async function guardarNaFila(rpc: string, args: Record<string, unknown>, descricao: string) {
+  const usuario = usuarioAtual()
+  if (usuario === 'anon') throw new Error('Entre no app para salvar ações no aparelho.')
   const banco = await bancoLocal()
-  banco.run('insert into fila (rpc, args, descricao, criado_em) values (?, ?, ?, ?)', [
+  banco.run('insert into fila (rpc, args, descricao, criado_em, usuario) values (?, ?, ?, ?, ?)', [
     rpc,
     JSON.stringify(args),
     descricao,
     new Date().toISOString(),
+    usuario,
   ])
-  agendarSalvar(banco)
+  const id = banco.exec('select last_insert_rowid()')[0].values[0][0]
+  try {
+    await salvarBanco(banco)
+  } catch {
+    banco.run('delete from fila where id = ?', [id])
+    throw new Error('Não foi possível salvar a ação no aparelho.')
+  }
   await avisar()
 }
 
@@ -213,6 +240,19 @@ export async function executarOuEnfileirar(
   return 'na-fila'
 }
 
+/** Ações locais ainda não confirmadas pelo servidor. */
+export async function acoesPendentes() {
+  try {
+    const banco = await bancoLocal()
+    const consulta = banco.exec('select rpc, args, criado_em from fila where usuario = ? order by id', [usuarioAtual()])
+    return ((consulta[0]?.values ?? []) as [string, string, string][]).map(([rpc, args, criadoEm]) => ({
+      rpc, args: JSON.parse(args) as Record<string, unknown>, criadoEm,
+    }))
+  } catch {
+    return []
+  }
+}
+
 export interface ResultadoSincronia {
   enviados: number
   recusados: { descricao: string; erro: string }[]
@@ -227,8 +267,11 @@ export function sincronizar(): Promise<ResultadoSincronia> {
     const resultado: ResultadoSincronia = { enviados: 0, recusados: [] }
     try {
       const banco = await bancoLocal()
-      const r = banco.exec('select id, rpc, args, descricao from fila order by id')
+      const usuario = usuarioAtual()
+      if (usuario === 'anon') return resultado
+      const r = banco.exec('select id, rpc, args, descricao from fila where usuario = ? order by id', [usuario])
       for (const [id, rpc, args, descricao] of (r[0]?.values ?? []) as [number, string, string, string][]) {
+        if (usuarioAtual() !== usuario) break
         let error: unknown = null
         try {
           ;({ error } = await supabase.rpc(rpc, JSON.parse(args)))
@@ -244,7 +287,7 @@ export function sincronizar(): Promise<ResultadoSincronia> {
         else resultado.enviados++
         banco.run('delete from fila where id = ?', [id])
       }
-      agendarSalvar(banco)
+      await salvarBanco(banco)
     } finally {
       sincronizando = null
       await avisar()
@@ -266,8 +309,13 @@ export function aoSincronizar(ouvinte: OuvinteSincronia): () => void {
 async function tentarEnviar() {
   if (estaSemConexao()) return
   if ((await contarPendentes()) === 0) return
-  const r = await sincronizar()
-  if (r.enviados || r.recusados.length) ouvintesSincronia.forEach((o) => o(r))
+  try {
+    const r = await sincronizar()
+    if (r.enviados || r.recusados.length) ouvintesSincronia.forEach((o) => o(r))
+  } catch (erro) {
+    const resultado = { enviados: 0, recusados: [{ descricao: 'Sincronização', erro: erroMsg(erro) }] }
+    ouvintesSincronia.forEach(ouvinte => ouvinte(resultado))
+  }
 }
 
 /** Liga a sincronização automática: ao voltar a conexão e a cada minuto. */

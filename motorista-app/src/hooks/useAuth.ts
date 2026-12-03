@@ -101,7 +101,7 @@ export function useAuth() {
 
   async function fetchPerfil(uid:string) {
     // Sem internet vale o perfil guardado no aparelho na última vez
-    const {data, offline} = await comCache<Perfil|null>(`perfil:${uid}`, () => supabase.from('perfil').select('id,nome,tipo,login').eq('id',uid).maybeSingle())
+    const {data, offline} = await comCache<Perfil|null>(`perfil:${uid}`, () => supabase.from('perfil').select('id,nome,tipo,login').eq('id',uid).eq('ativo',true).maybeSingle())
     // Sem rede e sem nada no cache, mantém o perfil com que o app abriu
     if (data) { setPerfil(data); gravarPerfilLocal(uid, data) }
     else if (!offline) { setPerfil(null); gravarPerfilLocal(uid, null) }

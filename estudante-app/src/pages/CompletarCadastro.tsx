@@ -43,7 +43,7 @@ export function CompletarCadastro({
 }: {
   perfil?: Perfil
   modo?: 'completar' | 'novo'
-  onPronto: () => void
+  onPronto: () => void | Promise<void>
   /** Modo 'novo': desiste do cadastro e volta para o Login. */
   onCancelar?: () => void
   /** Modo 'completar': encerra a sessao e volta para o Login. */
@@ -118,7 +118,7 @@ export function CompletarCadastro({
       .maybeSingle()
 
     if (existente) {
-      await enviarDocumentos(existente.id)
+      await gravarComplementos(existente.id)
       return
     }
 
@@ -143,13 +143,17 @@ export function CompletarCadastro({
       .single()
     if (erroEstudante) throw erroEstudante
 
-    const linhas = linhasDaGrade(grade, estudante.id)
+    await gravarComplementos(estudante.id)
+  }
+
+  const gravarComplementos = async (estudanteId: string) => {
+    const linhas = linhasDaGrade(grade, estudanteId)
     if (linhas.length > 0) {
-      const { error } = await supabase.from('grade_horaria').insert(linhas)
+      const { error } = await supabase.from('grade_horaria').upsert(linhas, { onConflict: 'estudante_id,dia_semana,hora_inicio' })
       if (error) throw error
     }
 
-    await enviarDocumentos(estudante.id)
+    await enviarDocumentos(estudanteId)
   }
 
   /** RF02 — bucket privado, uma pasta por estudante. */
@@ -185,26 +189,32 @@ export function CompletarCadastro({
     setEnviando(true)
     try {
       if (modo === 'novo') {
-        const { data, error } = await supabase.auth.signUp({
-          email: form.email.trim(),
-          password: form.senha,
-          options: { data: { nome: form.nome.trim(), telefone: form.telefone.trim() || null, tipo: 'estudante' } },
-        })
-        if (error) {
-          throw new Error(
-            error.message.includes('already registered')
-              ? 'Já existe uma conta com este e-mail.'
-              : error.message,
-          )
+        const email = form.email.trim()
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session?.user.email?.toLowerCase() === email.toLowerCase()) {
+          await gravarCadastro(session.user.id, email)
+        } else {
+          const { data, error } = await supabase.auth.signUp({
+            email: form.email.trim(),
+            password: form.senha,
+            options: { data: { nome: form.nome.trim(), telefone: form.telefone.trim() || null, tipo: 'estudante' } },
+          })
+          if (error) {
+            throw new Error(
+              error.message.includes('already registered')
+                ? 'Já existe uma conta com este e-mail.'
+                : error.message,
+            )
+          }
+          // Sem sessao, o projeto exige confirmacao de e-mail: o cadastro
+          // nao pode ser gravado agora porque a RLS depende de auth.uid().
+          if (!data.session || !data.user) {
+            toast('Conta criada! Confirme o e-mail e entre para concluir o cadastro.')
+            await onPronto()
+            return
+          }
+          await gravarCadastro(data.user.id, email)
         }
-        // Sem sessao, o projeto exige confirmacao de e-mail: o cadastro
-        // nao pode ser gravado agora porque a RLS depende de auth.uid().
-        if (!data.session || !data.user) {
-          toast('Conta criada! Confirme o e-mail e entre para concluir o cadastro.')
-          onPronto()
-          return
-        }
-        await gravarCadastro(data.user.id, form.email.trim())
       } else {
         if (!perfil) throw new Error('Sessão expirada. Entre novamente.')
         await gravarCadastro(perfil.id, perfil.email ?? null)
@@ -217,7 +227,7 @@ export function CompletarCadastro({
             ? 'Cadastro criado! Envie seus documentos na aba Docs.'
             : 'Cadastro enviado! Envie os documentos restantes na aba Docs.',
       )
-      onPronto()
+      await onPronto()
     } catch (e) {
       toast(erroMsg(e), 'err')
     } finally {

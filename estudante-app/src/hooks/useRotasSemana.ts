@@ -37,7 +37,7 @@ export const NOME_DIA: Record<number, string> = {
  * alocacao e por dia: cada dia pode cair em uma rota diferente, conforme
  * o horario de aula daquele dia.
  */
-export function useRotasSemana() {
+export function useRotasSemana(liberado: boolean) {
   const [dias, setDias] = useState<RotaDoDia[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -45,13 +45,15 @@ export function useRotasSemana() {
     const { data } = await comCache<RotaDoDia[]>('minhas_rotas_semana', () =>
       supabase.rpc('minhas_rotas_semana'),
     )
-    setDias(data ?? [])
+    const diaLocal = new Date().toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' })
+    const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(diaLocal)
+    setDias((data ?? []).map(rota => ({ ...rota, eh_hoje: rota.dia_semana === dia })))
     setLoading(false)
   }, [])
 
   useEffect(() => {
-    refresh()
-  }, [refresh])
+    if (liberado) void refresh()
+  }, [liberado, refresh])
 
   const hoje = dias.find((d) => d.eh_hoje) ?? null
   const comAula = dias.filter((d) => d.hora_inicio_aula !== null)

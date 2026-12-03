@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
+import { useRotas } from '@/hooks/useMotorista'
 import { useAuth, type Perfil as TipoPerfil } from '@/hooks/useAuth'
 import { supabaseConfigurado } from '@/lib/supabase'
 import { BottomNav, type Tab } from '@/components/BottomNav'
@@ -28,8 +29,14 @@ function Aviso({titulo,texto,acao}:{titulo:string;texto:string;acao?:{label:stri
 
 function AppAutenticado({perfil,logout}:{perfil:TipoPerfil;logout:()=>void}) {
   const [tab, setTab] = useState<Tab>('viagem')
+  const [rotaSelecionada, selecionarRota] = useState<string | null>(null)
+  const [mensagensNaoLidas, setMensagensNaoLidas] = useState(false)
   // Internet de volta: as telas montam de novo e trazem os dados atualizados
   const geracao = useRecarregarAoVoltar()
+  const rotas = useRotas()
+  useEffect(() => {
+    if (geracao > 0) void rotas.refresh()
+  }, [geracao, rotas.refresh])
 
   return (
     <div className="mx-auto min-h-screen max-w-lg">
@@ -43,16 +50,16 @@ function AppAutenticado({perfil,logout}:{perfil:TipoPerfil;logout:()=>void}) {
           </span>
           <span className="text-xs text-white/40">· {perfil.nome.split(' ')[0]}</span>
         </span>
-        <SinoNotificacoes onIr={setTab} />
+        <SinoNotificacoes onIr={setTab} aba={tab} onMensagensNaoLidas={setMensagensNaoLidas} />
       </header>
       <div key={geracao} className="contents">
-        {tab === 'viagem' && <Viagem onIrParaCheckIn={()=>setTab('checkin')} />}
-        {tab === 'checkin' && <CheckIn />}
+        {tab === 'viagem' && <Viagem dadosRotas={rotas} selecionada={rotaSelecionada} onSelecionar={selecionarRota} onIrParaCheckIn={()=>setTab('checkin')} />}
+        {tab === 'checkin' && <CheckIn dadosRotas={rotas} selecionada={rotaSelecionada} onSelecionar={selecionarRota} />}
         {tab === 'avisos' && <Avisos />}
         {tab === 'mensagens' && <Conversas />}
         {tab === 'perfil' && <Perfil perfil={perfil} onLogout={logout} />}
       </div>
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav active={tab} onChange={setTab} mensagensNaoLidas={mensagensNaoLidas} />
     </div>
   )
 }

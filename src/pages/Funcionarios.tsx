@@ -218,6 +218,7 @@ export default function Funcionarios() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['perfis'] })
+      qc.invalidateQueries({ queryKey: ['rotas'] })
       toast.sucesso('Status do acesso alterado.')
       fechar()
     },

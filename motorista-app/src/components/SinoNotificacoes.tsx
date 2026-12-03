@@ -50,7 +50,11 @@ function quando(iso: string) {
  * recusados e avisos de rota. Chega em tempo real e guarda a leitura no
  * banco; sem internet mostra o que estava no aparelho.
  */
-export function SinoNotificacoes({ onIr }: { onIr: (t: Tab) => void }) {
+export function SinoNotificacoes({ onIr, aba, onMensagensNaoLidas }: {
+  onIr: (t: Tab) => void
+  aba: Tab
+  onMensagensNaoLidas: (tem: boolean) => void
+}) {
   const [itens, setItens] = useState<Notificacao[]>([])
   const [aberto, setAberto] = useState(false)
 
@@ -67,24 +71,38 @@ export function SinoNotificacoes({ onIr }: { onIr: (t: Tab) => void }) {
 
   useEffect(() => {
     carregar()
+    window.addEventListener('online', carregar)
     const canal = supabase
       .channel('motorista-notificacoes')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notificacao' }, () => carregar())
       .subscribe()
     return () => {
+      window.removeEventListener('online', carregar)
       supabase.removeChannel(canal)
     }
   }, [carregar])
 
   const naoLidas = itens.filter((n) => !n.lida_em).length
 
-  const abrir = async () => {
-    setAberto(true)
-    const ids = itens.filter((n) => !n.lida_em).map((n) => n.id)
-    if (ids.length === 0) return
+  const mensagens = itens.some(n => n.destino === 'mensagens' && !n.lida_em)
+  useEffect(() => onMensagensNaoLidas(mensagens), [mensagens, onMensagensNaoLidas])
+
+  const marcarLidas = useCallback(async (ids: string[]) => {
+    if (!ids.length) return
     const agora = new Date().toISOString()
-    setItens((atual) => atual.map((n) => (ids.includes(n.id) ? { ...n, lida_em: agora } : n)))
-    await supabase.from('notificacao').update({ lida_em: agora }).in('id', ids)
+    const { error } = await supabase.from('notificacao').update({ lida_em: agora }).in('id', ids)
+    if (!error) setItens(atual => atual.map(n => ids.includes(n.id) ? { ...n, lida_em: agora } : n))
+  }, [])
+
+  useEffect(() => {
+    if (aba === 'mensagens') {
+      void marcarLidas(itens.filter(n => n.destino === 'mensagens' && !n.lida_em).map(n => n.id))
+    }
+  }, [aba, itens, marcarLidas])
+
+  const abrir = () => {
+    setAberto(true)
+    void marcarLidas(itens.filter(n => n.destino !== 'mensagens' && !n.lida_em).map(n => n.id))
   }
 
   return (
