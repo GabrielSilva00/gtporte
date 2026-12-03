@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAtualizacaoRota } from '@/hooks/useAtualizacaoRota'
 import { supabase, erroMsg } from '@/lib/supabase'
 import { acoesPendentes, comCache, executarOuEnfileirar } from '@/lib/offline'
 
@@ -48,7 +49,14 @@ export function useMinhaRota(){
     } else setRota(rota)
     setLoading(false)
   }, [])
-  useEffect(()=>{refresh();const iv=setInterval(refresh,60000);return()=>clearInterval(iv)},[refresh])
+  useEffect(() => {
+    void refresh()
+    const intervalo = setInterval(() => {
+      if (!document.hidden) void refresh()
+    }, 30_000)
+    return () => clearInterval(intervalo)
+  }, [refresh])
+  useAtualizacaoRota(rota?.rota?.id ?? null, refresh)
   return {rota,loading,refresh}
 }
 

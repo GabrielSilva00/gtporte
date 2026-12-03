@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mensagemErro, supabase } from '../../lib/supabase'
 import {
@@ -44,8 +44,28 @@ export default function MinhaRota() {
       if (err) throw err
       return r as MinhaRotaTipo | null
     },
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
   })
+
+  const rotaId = data?.rota?.id
+  useEffect(() => {
+    if (!rotaId) return
+
+    const atualizar = () => { void qc.invalidateQueries({ queryKey: ['minha-rota'] }) }
+    const canal = supabase
+      .channel(`situacao-rota-estudante:${rotaId}`)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'rota',
+        filter: `id=eq.${rotaId}`,
+      }, atualizar)
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') atualizar()
+      })
+
+    return () => { void supabase.removeChannel(canal) }
+  }, [qc, rotaId])
 
   // RF16 — avisos publicados pelo motorista da rota
   const { data: avisos } = useQuery({

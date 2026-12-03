@@ -116,12 +116,14 @@ export function Viagem({ dadosRotas, selecionada, onSelecionar, onIrParaCheckIn 
         <div className="flex items-center gap-2 text-white/50"><Users className="h-4 w-4 flex-shrink-0 text-gold-500/60"/><span>{pax.length}/{rota.capacidade_maxima} vagas</span></div>
       </div>
 
-      <div className="flex gap-2">{SITS.map(s=>
-        <button key={s} disabled={busy||rota.situacao_operacional===s} onClick={()=>mudarSit(s)}
+      <div role="group" aria-label="Situação da viagem" className="flex gap-2">{SITS.map(s=>
+        <button key={s} aria-pressed={rota.situacao_operacional===s} disabled={busy||rota.situacao_operacional===s} onClick={()=>mudarSit(s)}
           className={`flex-1 rounded-xl py-2.5 text-xs font-semibold transition-all ${rota.situacao_operacional===s?'bg-gold-500 text-navy-900':'border border-white/10 text-white/60 active:bg-white/10'}`}>
           {ROTULO_SIT[s]}
         </button>)}
       </div>
+
+      <p className="text-xs text-white/50">A situação é atualizada para os estudantes mesmo com o GPS desligado.</p>
 
       <button onClick={toggleGPS} className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all ${track?'bg-emerald-500/20 text-emerald-400 anim-pulse':'border border-white/10 text-white/50'}`}>
         <Navigation className="h-4 w-4"/>{track?'GPS ativo, enviando posição':'Ativar rastreamento GPS'}

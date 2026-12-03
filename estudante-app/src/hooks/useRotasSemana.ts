@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAtualizacaoRota } from '@/hooks/useAtualizacaoRota'
 import { supabase } from '@/lib/supabase'
 import { comCache } from '@/lib/offline'
 
@@ -56,6 +57,7 @@ export function useRotasSemana(liberado: boolean) {
   }, [liberado, refresh])
 
   const hoje = dias.find((d) => d.eh_hoje) ?? null
+  useAtualizacaoRota(liberado ? hoje?.rota_id ?? null : null, refresh)
   const comAula = dias.filter((d) => d.hora_inicio_aula !== null)
   const comRota = dias.filter((d) => d.rota_id !== null)
 

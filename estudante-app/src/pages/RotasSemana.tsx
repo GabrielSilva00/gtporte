@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bus, ChevronRight, Clock, GraduationCap, MapPin, Phone, Users } from 'lucide-react'
 import { useRotasSemana, NOME_DIA, type RotaDoDia } from '@/hooks/useRotasSemana'
 import { Spinner } from '@/components/Spinner'
@@ -20,8 +20,15 @@ export function RotasSemana({ semana, onAbrir }: {
   semana: ReturnType<typeof useRotasSemana>
   onAbrir: (dia: RotaDoDia) => void
 }) {
-  const { dias, hoje, loading } = semana
+  const { dias, hoje, loading, refresh } = semana
   const [soHoje, setSoHoje] = useState(false)
+  useEffect(() => {
+    void refresh()
+    const intervalo = setInterval(() => {
+      if (!document.hidden) void refresh()
+    }, 30_000)
+    return () => clearInterval(intervalo)
+  }, [refresh])
 
   if (loading) {
     return (
