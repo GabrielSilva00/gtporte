@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bus, Check, Clock, MapPin, Phone, AlertTriangle, Send, X, Bell, Navigation, QrCode } from 'lucide-react'
+import { Bus, Check, Clock, MapPin, Phone, AlertTriangle, Send, X, Bell, Navigation, QrCode, RefreshCw } from 'lucide-react'
 import { useMinhaRota, useAvisos, confirmarPresenca, cancelarPresenca, solicitarVolta } from '@/hooks/useEstudante'
 import { Spinner } from '@/components/Spinner'
 import { toast } from '@/components/Toast'
@@ -30,6 +30,7 @@ function RotaDeHoje({ dia }: { dia: RotaDoDia }) {
   const {rota:data,loading,refresh}=useMinhaRota()
   const avisos=useAvisos(data?.rota?.id||null)
   const [busy,setBusy]=useState<string|null>(null)
+  const [atualizando, setAtualizando] = useState(false)
   const [showCanc,setShowCanc]=useState<'ida'|'volta'|null>(null)
   const [showSolVolta,setShowSolVolta]=useState(false)
   const [justificativa,setJustificativa]=useState('')
@@ -79,7 +80,22 @@ function RotaDeHoje({ dia }: { dia: RotaDoDia }) {
     {rota?<div className="card space-y-3 anim-in">
       <div className="flex items-center justify-between">
         <div><p className="text-xs font-semibold text-brand-500 tracking-wider">{rota.codigo}</p><h2 className="text-lg font-bold">{rota.nome}</h2></div>
-        <span className={`chip ${sit==='em_rota'?'bg-ok/10 text-ok':sit==='concluida'?'bg-info/10 text-info':'bg-warn/10 text-warn'}`}>{sit==='em_rota'?'Em rota':sit==='concluida'?'Concluída':'Aguardando'}</span></div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span aria-live="polite" className={`chip ${sit==='em_rota'?'bg-ok/10 text-ok':sit==='concluida'?'bg-info/10 text-info':'bg-warn/10 text-warn'}`}>{sit==='em_rota'?'Em rota':sit==='concluida'?'Concluída':'Aguardando'}</span>
+          <button
+            type="button"
+            aria-label="Atualizar situação da rota"
+            disabled={atualizando}
+            onClick={async () => {
+              setAtualizando(true)
+              try { await refresh() } finally { setAtualizando(false) }
+            }}
+            className="rounded-lg p-2 text-muted"
+          >
+            <RefreshCw className={`h-4 w-4 ${atualizando ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-2 text-sm">
         <div className="flex items-center gap-2 text-muted"><MapPin className="h-4 w-4 text-brand-500/60"/><span className="truncate">{rota.origem} → {rota.destino}</span></div>
         <div className="flex items-center gap-2 text-muted"><Clock className="h-4 w-4 text-brand-500/60"/><span>{fmtHora(rota.horario_partida)} / {fmtHora(rota.horario_retorno)}</span></div>

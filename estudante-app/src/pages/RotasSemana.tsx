@@ -26,7 +26,7 @@ export function RotasSemana({ semana, onAbrir }: {
     void refresh()
     const intervalo = setInterval(() => {
       if (!document.hidden) void refresh()
-    }, 30_000)
+    }, 10_000)
     return () => clearInterval(intervalo)
   }, [refresh])
 

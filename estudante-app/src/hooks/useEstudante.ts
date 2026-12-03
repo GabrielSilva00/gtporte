@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAtualizacaoRota } from '@/hooks/useAtualizacaoRota'
 import { supabase, erroMsg } from '@/lib/supabase'
 import { acoesPendentes, comCache, executarOuEnfileirar } from '@/lib/offline'
@@ -25,8 +25,11 @@ export interface AvisoRota { id:string;rota_id:string;mensagem:string;criado_em:
 
 export function useMinhaRota(){
   const [rota,setRota]=useState<MinhaRota|null>(null);const [loading,setLoading]=useState(true)
-  // Sem internet, mostra a ultima rota guardada no SQLite do aparelho.
+  const consultaAtual = useRef(0)
+  const rotaId = rota?.rota?.id ?? null
+
   const refresh = useCallback(async () => {
+    const consulta = ++consultaAtual.current
     const data = hoje()
     const resposta = await comCache<MinhaRota | null>(`minha_rota:${data}`, () =>
       supabase.rpc('minha_rota', { p_data: data }),
@@ -45,18 +48,25 @@ export function useMinhaRota(){
           presenca.hora_volta = confirmado ? criadoEm : null
         }
       }
+      if (consulta !== consultaAtual.current) return
       setRota({ ...rota, presenca_hoje: presenca })
-    } else setRota(rota)
+    } else {
+      if (consulta !== consultaAtual.current) return
+      setRota(rota)
+    }
     setLoading(false)
   }, [])
   useEffect(() => {
     void refresh()
+  }, [refresh])
+  useEffect(() => {
+    if (rotaId) return
     const intervalo = setInterval(() => {
       if (!document.hidden) void refresh()
     }, 30_000)
     return () => clearInterval(intervalo)
-  }, [refresh])
-  useAtualizacaoRota(rota?.rota?.id ?? null, refresh)
+  }, [rotaId, refresh])
+  useAtualizacaoRota(rotaId, refresh)
   return {rota,loading,refresh}
 }
 

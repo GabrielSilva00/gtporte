@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAtualizacaoRota } from '@/hooks/useAtualizacaoRota'
 import { supabase } from '@/lib/supabase'
 import { comCache } from '@/lib/offline'
@@ -42,10 +42,14 @@ export function useRotasSemana(liberado: boolean) {
   const [dias, setDias] = useState<RotaDoDia[]>([])
   const [loading, setLoading] = useState(true)
 
+  const consultaAtual = useRef(0)
+
   const refresh = useCallback(async () => {
+    const consulta = ++consultaAtual.current
     const { data } = await comCache<RotaDoDia[]>('minhas_rotas_semana', () =>
       supabase.rpc('minhas_rotas_semana'),
     )
+    if (consulta !== consultaAtual.current) return
     const diaLocal = new Date().toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' })
     const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(diaLocal)
     setDias((data ?? []).map(rota => ({ ...rota, eh_hoje: rota.dia_semana === dia })))
@@ -57,7 +61,7 @@ export function useRotasSemana(liberado: boolean) {
   }, [liberado, refresh])
 
   const hoje = dias.find((d) => d.eh_hoje) ?? null
-  useAtualizacaoRota(liberado ? hoje?.rota_id ?? null : null, refresh)
+  useAtualizacaoRota(liberado ? hoje?.rota_id ?? null : null, refresh, false)
   const comAula = dias.filter((d) => d.hora_inicio_aula !== null)
   const comRota = dias.filter((d) => d.rota_id !== null)
 

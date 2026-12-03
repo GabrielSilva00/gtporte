@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react'
 import { supabase } from '@/lib/supabase'
 
 /** Reconsulta a rota do estudante quando o motorista muda a situação da viagem. */
-export function useAtualizacaoRota(rotaId: string | null, atualizar: () => Promise<void>) {
+export function useAtualizacaoRota(rotaId: string | null, atualizar: () => Promise<void>, consultarPeriodicamente = true) {
   const canalId = useId()
   useEffect(() => {
     if (!rotaId) return
@@ -19,6 +19,20 @@ export function useAtualizacaoRota(rotaId: string | null, atualizar: () => Promi
         if (status === 'SUBSCRIBED') void atualizar()
       })
 
-    return () => { void supabase.removeChannel(canal) }
-  }, [rotaId, canalId, atualizar])
+    // Ao trocar do app do motorista para o do estudante, o sistema pode ter
+    // suspendido o WebSocket. Busque o estado atual ao voltar à tela.
+    const atualizarVisivel = () => {
+      if (!document.hidden) void atualizar()
+    }
+    document.addEventListener('visibilitychange', atualizarVisivel)
+    window.addEventListener('focus', atualizarVisivel)
+    const intervalo = consultarPeriodicamente ? window.setInterval(atualizarVisivel, 10_000) : undefined
+
+    return () => {
+      document.removeEventListener('visibilitychange', atualizarVisivel)
+      window.removeEventListener('focus', atualizarVisivel)
+      window.clearInterval(intervalo)
+      void supabase.removeChannel(canal)
+    }
+  }, [rotaId, canalId, atualizar, consultarPeriodicamente])
 }
