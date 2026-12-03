@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAtualizacaoRota } from '@/hooks/useAtualizacaoRota'
+import { useAtualizacaoRota, type SituacaoOperacional } from '@/hooks/useAtualizacaoRota'
 import { supabase, erroMsg } from '@/lib/supabase'
 import { acoesPendentes, comCache, executarOuEnfileirar } from '@/lib/offline'
 
@@ -66,7 +66,14 @@ export function useMinhaRota(){
     }, 30_000)
     return () => clearInterval(intervalo)
   }, [rotaId, refresh])
-  useAtualizacaoRota(rotaId, refresh)
+  const aplicarSituacao = useCallback((id: string, situacao: SituacaoOperacional) => {
+    // Uma resposta iniciada antes do evento pode trazer o status anterior.
+    consultaAtual.current++
+    setRota(atual => atual?.rota?.id === id
+      ? { ...atual, rota: { ...atual.rota, situacao_operacional: situacao } }
+      : atual)
+  }, [])
+  useAtualizacaoRota(rotaId, refresh, aplicarSituacao)
   return {rota,loading,refresh}
 }
 

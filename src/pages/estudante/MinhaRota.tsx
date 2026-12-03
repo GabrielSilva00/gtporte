@@ -59,7 +59,18 @@ export default function MinhaRota() {
         schema: 'public',
         table: 'rota',
         filter: `id=eq.${rotaId}`,
-      }, atualizar)
+      }, ({ new: rota }) => {
+        const situacao = rota.situacao_operacional
+        if (rota.id === rotaId && (situacao === 'aguardando' || situacao === 'em_rota' || situacao === 'concluida')) {
+          // Evita que uma consulta iniciada antes do evento sobrescreva a tela.
+          void qc.cancelQueries({ queryKey: ['minha-rota'], exact: true }, { revert: false, silent: true })
+          qc.setQueryData<MinhaRotaTipo | null>(['minha-rota'], atual => atual?.rota?.id === rotaId
+            ? { ...atual, rota: { ...atual.rota, situacao_operacional: situacao } }
+            : atual)
+        } else {
+          atualizar()
+        }
+      })
       .subscribe(status => {
         if (status === 'SUBSCRIBED') atualizar()
       })

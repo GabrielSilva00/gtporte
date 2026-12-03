@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAtualizacaoRota } from '@/hooks/useAtualizacaoRota'
+import { useAtualizacaoRota, type SituacaoOperacional } from '@/hooks/useAtualizacaoRota'
 import { supabase } from '@/lib/supabase'
 import { comCache } from '@/lib/offline'
 
@@ -13,7 +13,7 @@ export interface RotaDoDia {
   nome: string | null
   horario_partida: string | null
   horario_retorno: string | null
-  situacao_operacional: 'aguardando' | 'em_rota' | 'concluida' | null
+  situacao_operacional: SituacaoOperacional | null
   origem: string | null
   destino: string | null
   motorista: string | null
@@ -61,7 +61,13 @@ export function useRotasSemana(liberado: boolean) {
   }, [liberado, refresh])
 
   const hoje = dias.find((d) => d.eh_hoje) ?? null
-  useAtualizacaoRota(liberado ? hoje?.rota_id ?? null : null, refresh, false)
+  const aplicarSituacao = useCallback((id: string, situacao: SituacaoOperacional) => {
+    consultaAtual.current++
+    setDias(atuais => atuais.map(dia => dia.rota_id === id
+      ? { ...dia, situacao_operacional: situacao }
+      : dia))
+  }, [])
+  useAtualizacaoRota(liberado ? hoje?.rota_id ?? null : null, refresh, aplicarSituacao, false)
   const comAula = dias.filter((d) => d.hora_inicio_aula !== null)
   const comRota = dias.filter((d) => d.rota_id !== null)
 

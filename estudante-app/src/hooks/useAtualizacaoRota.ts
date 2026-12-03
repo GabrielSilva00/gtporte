@@ -1,8 +1,14 @@
 import { useEffect, useId } from 'react'
 import { supabase } from '@/lib/supabase'
 
-/** Reconsulta a rota do estudante quando o motorista muda a situação da viagem. */
-export function useAtualizacaoRota(rotaId: string | null, atualizar: () => Promise<void>, consultarPeriodicamente = true) {
+export type SituacaoOperacional = 'aguardando' | 'em_rota' | 'concluida'
+
+export function useAtualizacaoRota(
+  rotaId: string | null,
+  atualizar: () => Promise<void>,
+  aplicarSituacao: (id: string, situacao: SituacaoOperacional) => void,
+  consultarPeriodicamente = true,
+) {
   const canalId = useId()
   useEffect(() => {
     if (!rotaId) return
@@ -14,7 +20,14 @@ export function useAtualizacaoRota(rotaId: string | null, atualizar: () => Promi
         schema: 'public',
         table: 'rota',
         filter: `id=eq.${rotaId}`,
-      }, () => { void atualizar() })
+      }, ({ new: rota }) => {
+        const situacao = rota.situacao_operacional
+        if (rota.id === rotaId && (situacao === 'aguardando' || situacao === 'em_rota' || situacao === 'concluida')) {
+          aplicarSituacao(rotaId, situacao)
+        } else {
+          void atualizar()
+        }
+      })
       .subscribe(status => {
         if (status === 'SUBSCRIBED') void atualizar()
       })
@@ -34,5 +47,5 @@ export function useAtualizacaoRota(rotaId: string | null, atualizar: () => Promi
       window.clearInterval(intervalo)
       void supabase.removeChannel(canal)
     }
-  }, [rotaId, canalId, atualizar, consultarPeriodicamente])
+  }, [rotaId, canalId, atualizar, aplicarSituacao, consultarPeriodicamente])
 }
