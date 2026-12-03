@@ -191,8 +191,8 @@ export default function MinhaRota() {
               </>
             ) : (
               <>
-                Sua documentação está em <b>análise</b>. A alocação em uma rota só acontece após a
-                aprovação pelo setor de transporte.
+                Sua documentação está em <b>análise</b>. Você pode usar uma rota já vinculada
+                enquanto aguarda a aprovação.
               </>
             )}
           </div>
@@ -217,7 +217,7 @@ export default function MinhaRota() {
               ? alocacao.motivo
               : aprovado
                 ? 'Assim que a próxima distribuição for executada, sua rota aparece aqui.'
-                : 'A alocação acontece depois que seus documentos forem aprovados.'}
+                : 'Você pode consultar a rota assim que a secretaria vincular uma ao seu cadastro.'}
           </p>
         </div>
       )}

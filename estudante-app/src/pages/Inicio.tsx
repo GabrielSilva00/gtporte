@@ -76,7 +76,7 @@ export function Inicio({
   onIr,
 }: {
   estudanteId: string
-  /** Cadastro validado pela secretaria: sem isso, nada de rota nem motorista. */
+  /** Permissão de acesso à rota e ao motorista retornada pelo banco. */
   validado: boolean
   statusCadastro: 'pendente' | 'aprovado' | 'rejeitado' | null
   onIr: (t: Tab) => void
@@ -158,7 +158,7 @@ export function Inicio({
             <p className="mt-0.5 text-xs text-muted">
               {recusados.length > 0
                 ? `${recusados.map((d) => ROTULO_DOC[d.tipo]).join(', ')} recusado(s). Toque para reenviar.`
-                : 'Seu cadastro está na fila de validação. Rota e motorista aparecem depois da aprovação.'}
+                : 'A secretaria está analisando sua documentação.'}
             </p>
           </div>
           <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
@@ -252,8 +252,8 @@ export function Inicio({
         <div className="card-flat anim-in flex items-center gap-3">
           <Lock className="h-7 w-7 shrink-0 text-warn/70" />
           <p className="text-xs text-muted">
-            Rota, motorista e grupo da rota são liberados quando a secretaria validar o seu
-            cadastro.
+            Se os documentos estão em análise, a secretaria pode liberar o acesso ao vincular
+            você a uma rota.
           </p>
         </div>
       ) : (
@@ -281,7 +281,7 @@ export function Inicio({
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold">{a.titulo}</span>
               <span className="block text-[11.5px] text-white/85">
-                {a.id === 'rota' && !validado ? 'Liberado após a validação' : a.descricao}
+                {a.id === 'rota' && !validado ? 'Acesso à rota indisponível' : a.descricao}
               </span>
             </span>
             {a.id === 'rota' && !validado ? (

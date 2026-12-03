@@ -72,7 +72,7 @@ function RotaDeHoje({ dia }: { dia: RotaDoDia }) {
     {est.status_documental!=='aprovado'&&<div className="rounded-2xl bg-warn/10 border border-warn/20 p-4 flex items-start gap-3">
       <AlertTriangle className="h-5 w-5 text-warn flex-shrink-0 mt-0.5"/>
       <div><p className="text-sm font-semibold text-warn">Documentação {est.status_documental==='pendente'?'em análise':'com pendências'}</p>
-        <p className="text-xs text-muted mt-1">Sua alocação depende da aprovação dos documentos obrigatórios.</p></div>
+        <p className="text-xs text-muted mt-1">{rota ? 'Você pode usar a rota vinculada enquanto a secretaria analisa seus documentos.' : 'Acompanhe a análise na seção Documentos.'}</p></div>
     </div>}
 
     {/* Card da rota */}

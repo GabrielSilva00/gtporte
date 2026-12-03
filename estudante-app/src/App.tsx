@@ -21,12 +21,7 @@ import { Conversas } from '@/pages/Conversas'
 import { Perfil } from '@/pages/Perfil'
 import { CompletarCadastro } from '@/pages/CompletarCadastro'
 
-/**
- * Abas que so existem com o cadastro validado. Enquanto o aluno esta na
- * fila de validacao ele usa o app — documentos, perfil, historico e
- * conversa com a secretaria —, mas nenhum dado externo: rota, motorista,
- * veiculo e paradas. O banco reforca a mesma regra (0027).
- */
+// A aba de rota usa a permissão retornada pelo banco.
 const ABAS_RESTRITAS: Tab[] = ['rota']
 
 function AguardandoValidacao({ documentos, onIr }: { documentos: number; onIr: (t: Tab) => void }) {
@@ -37,8 +32,8 @@ function AguardandoValidacao({ documentos, onIr }: { documentos: number; onIr: (
       </div>
       <p className="text-lg font-semibold">Aguardando validação</p>
       <p className="mt-2 text-sm text-muted">
-        Esta seção é liberada quando a secretaria validar o seu cadastro e você for alocado em
-        uma rota.
+        Se seus documentos estão em análise, você poderá acessar esta seção assim que a
+        secretaria vincular uma rota ao seu cadastro.
       </p>
       <p className="mt-3 text-xs text-faint">
         {documentos === 0
